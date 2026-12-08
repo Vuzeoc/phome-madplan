@@ -9,8 +9,6 @@ PHome Madplan laver hver søndag en aftensmadplan for hele ugen ud fra tilbudsav
 fryseren, og hvad familien spiser. Den skriver indkøbslisten sorteret efter butikkens afdelinger, minder jer om at tage kød op af
 fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangler noget.
 
-Alt sættes op i Home Assistants brugerflade. Der skal ikke skrives YAML.
-
 ![I aften](docs/billeder/i-aften.png)
 
 ## Det kan den
