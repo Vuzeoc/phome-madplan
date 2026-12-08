@@ -67,10 +67,6 @@ opvasker og fejlfinding.
 Kalorietallet er et vejledende estimat og ikke rådgivning. Det gælder ikke ved graviditet eller amning. Ved sygdom eller medicin:
 tal med jeres læge.
 
-## Tak
-
-Idéer fra [Clahen86/ha-madplan](https://github.com/Clahen86/ha-madplan) (MIT). Koden er skrevet fra bunden.
-
 ---
 
 ## English summary
