@@ -1,0 +1,401 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PHome Madplan",
+        "description": "Add the family afterwards with **Add person** – and change it any time.",
+        "data": {
+          "ai_task": "AI",
+          "butikker": "Weekly offers for the meal plan",
+          "justering": "Portion adjustment",
+          "skygge": "Trial mode (sends no messages)",
+          "favoritter": "Family favourites"
+        },
+        "data_description": {
+          "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
+          "butikker": "The stores whose weekly offers the plan is based on (from eTilbudsavis, no account needed, Danish stores). The in-store reminder works in every grocery store – also those not picked here.",
+          "justering": "Do you eat more or less than average? 100 % = as recommended for the age.",
+          "skygge": "The meal plan is made in the app's own lists, but no messages are sent. Turn off when you are ready to use it.",
+          "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week."
+        },
+        "sections": {
+          "opvasker": {
+            "name": "Dishwasher (dishwasher tabs)",
+            "description": "Pick the dishwasher's operation state, and the app counts tabs down for every wash (at least 25 min) and puts them on the shopping list. Leave it empty if you don't want it.",
+            "data": {
+              "entitet": "Dishwasher state",
+              "pakke": "Tabs per pack",
+              "graense": "Add to shopping list at"
+            },
+            "data_description": {
+              "entitet": "The entity that is e.g. 'run' or 'on' while the dishwasher is washing (Home Connect: Operation state).",
+              "pakke": "Added when 'Opvasketabs' is ticked off on the list. In the panel you can enter the number you bought.",
+              "graense": "Number of tabs left when 'Opvasketabs' is added to the shopping list."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "navn_mangler": "Enter a name.",
+      "kun_voksne": "A diet can only be chosen for adults (18 and over).",
+      "dato_fortid": "The end date must be after today.",
+      "for_hurtigt": "That is more than 1.5 kg a week. Pick a later end date.",
+      "for_lavt": "Such a low calorie intake needs medical supervision. Pick at least 1,200 kcal (women) or 1,500 kcal (men).",
+      "mindst_en": "Pick at least one store."
+    },
+    "abort": {
+      "single_instance_allowed": "PHome Madplan is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PHome Madplan",
+        "data": {
+          "ai_task": "AI",
+          "butikker": "Weekly offers for the meal plan",
+          "justering": "Portion adjustment",
+          "skygge": "Trial mode (sends no messages)",
+          "favoritter": "Family favourites"
+        },
+        "data_description": {
+          "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
+          "butikker": "The stores whose weekly offers the plan is based on (from eTilbudsavis, no account needed, Danish stores). The in-store reminder works in every grocery store – also those not picked here.",
+          "justering": "Do you eat more or less than average? 100 % = as recommended for the age.",
+          "skygge": "The meal plan is made in the app's own lists, but no messages are sent. Turn off when you are ready to use it.",
+          "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week."
+        },
+        "sections": {
+          "opvasker": {
+            "name": "Dishwasher (dishwasher tabs)",
+            "description": "Pick the dishwasher's operation state, and the app counts tabs down for every wash (at least 25 min) and puts them on the shopping list. Leave it empty if you don't want it.",
+            "data": {
+              "entitet": "Dishwasher state",
+              "pakke": "Tabs per pack",
+              "graense": "Add to shopping list at"
+            },
+            "data_description": {
+              "entitet": "The entity that is e.g. 'run' or 'on' while the dishwasher is washing (Home Connect: Operation state).",
+              "pakke": "Added when 'Opvasketabs' is ticked off on the list. In the panel you can enter the number you bought.",
+              "graense": "Number of tabs left when 'Opvasketabs' is added to the shopping list."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "navn_mangler": "Enter a name.",
+      "kun_voksne": "A diet can only be chosen for adults (18 and over).",
+      "dato_fortid": "The end date must be after today.",
+      "for_hurtigt": "That is more than 1.5 kg a week. Pick a later end date.",
+      "for_lavt": "Such a low calorie intake needs medical supervision. Pick at least 1,200 kcal (women) or 1,500 kcal (men).",
+      "mindst_en": "Pick at least one store."
+    }
+  },
+  "config_subentries": {
+    "person": {
+      "entry_type": "Person",
+      "initiate_flow": {
+        "user": "Add person",
+        "reconfigure": "Edit person"
+      },
+      "step": {
+        "user": {
+          "title": "Add person",
+          "data": {
+            "navn": "First name",
+            "foedt": "Date of birth",
+            "notify": "Phone for messages",
+            "person_entity": "Person (for the in-store reminder)",
+            "kur": "On a diet",
+            "portion": "Portion (share of an adult)",
+            "beskeder": "Messages"
+          },
+          "data_description": {
+            "foedt": "Used to work out the portion, so it follows along as children grow. The AI only gets the age.",
+            "notify": "Optional. Messages about the meal plan, the Saturday question and thawing.",
+            "kur": "Shows weight, goal and calories for this person (adults only).",
+            "portion": "Optional. Empty = by age (e.g. 6 years ≈ 0.62). Set it yourself, e.g. for the youngest: how much of the family's food should we count on?",
+            "beskeder": "Which messages the person gets on the phone. The in-store reminder needs the person above (the phone's location) – only the one in the store gets it."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit person",
+          "data": {
+            "navn": "First name",
+            "foedt": "Date of birth",
+            "notify": "Phone for messages",
+            "person_entity": "Person (for the in-store reminder)",
+            "kur": "On a diet",
+            "portion": "Portion (share of an adult)",
+            "beskeder": "Messages"
+          },
+          "data_description": {
+            "foedt": "Used to work out the portion, so it follows along as children grow. The AI only gets the age.",
+            "notify": "Optional. Messages about the meal plan, the Saturday question and thawing.",
+            "kur": "Shows weight, goal and calories for this person (adults only).",
+            "portion": "Optional. Empty = by age (e.g. 6 years ≈ 0.62). Set it yourself, e.g. for the youngest: how much of the family's food should we count on?",
+            "beskeder": "Which messages the person gets on the phone. The in-store reminder needs the person above (the phone's location) – only the one in the store gets it."
+          }
+        },
+        "kur": {
+          "title": "Diet",
+          "data": {
+            "vaegt": "Current weight",
+            "hoejde": "Height",
+            "koen": "Sex",
+            "tab_kg": "How much do you want to lose",
+            "slutdato": "When do you want to be done",
+            "aktivitet": "How active are you"
+          },
+          "data_description": {
+            "hoejde": "Only used for the recommended calories.",
+            "koen": "Only used for the recommended calories.",
+            "aktivitet": "Only used for the recommended calories."
+          }
+        },
+        "kcal": {
+          "title": "Calories a day",
+          "description": "Guideline estimate: **{forslag} kcal** a day (your use is about {forbrug} kcal). That gives about {ugetab} kg a week. {advarsel}{senere}\n\n*Guideline estimate from your details – you can change the goal any time. Not for pregnancy or breastfeeding. With illness or medication: talk to your doctor.*",
+          "data": {
+            "kcal": "Calories a day"
+          }
+        }
+      },
+      "error": {
+        "navn_mangler": "Enter a name.",
+        "kun_voksne": "A diet can only be chosen for adults (18 and over).",
+        "dato_fortid": "The end date must be after today.",
+        "for_hurtigt": "That is more than 1.5 kg a week. Pick a later end date.",
+        "for_lavt": "Such a low calorie intake needs medical supervision. Pick at least 1,200 kcal (women) or 1,500 kcal (men).",
+        "mindst_en": "Pick at least one store."
+      }
+    }
+  },
+  "selector": {
+    "koen": {
+      "options": {
+        "mand": "Male",
+        "kvinde": "Female"
+      }
+    },
+    "aktivitet": {
+      "options": {
+        "stillesiddende": "Sedentary (office, little exercise)",
+        "let": "Lightly active (exercise 1–3 times a week)",
+        "moderat": "Moderately active (exercise 3–5 times a week)",
+        "meget": "Very active (hard training almost daily)"
+      }
+    },
+    "beskeder": {
+      "options": {
+        "plan": "New meal plan and shopping",
+        "loerdag": "Saturday question and reminders to tick off",
+        "lager": "Stock and thawing",
+        "butik": "In-store reminder",
+        "vaegt": "Weigh-in (diet only)"
+      }
+    }
+  },
+  "services": {
+    "lav_plan": {
+      "name": "Make meal plan",
+      "description": "Makes the meal plan now. Mid-week only the days from today (after 5 pm from tomorrow) to Sunday are planned."
+    },
+    "behandl_svar": {
+      "name": "Handle Saturday answer",
+      "description": "Tell which dishes were not made and what is left over. The AI reads the text.",
+      "fields": {
+        "svar": {
+          "name": "Answer",
+          "description": "E.g. \"tirsdag og torsdag blev ikke lavet\"."
+        },
+        "alt": {
+          "name": "All made",
+          "description": "Ticks off all the week's dishes."
+        }
+      }
+    },
+    "byt_dage": {
+      "name": "Swap two days",
+      "description": "Swaps the dishes of two days (only dishes not eaten yet).",
+      "fields": {
+        "dag_a": {
+          "name": "Day",
+          "description": "The weekday in Danish, e.g. Onsdag."
+        },
+        "dag_b": {
+          "name": "With day",
+          "description": "The weekday in Danish, e.g. Onsdag."
+        }
+      }
+    },
+    "foreslaa_ret": {
+      "name": "Suggest another dish",
+      "description": "Asks the AI for a new suggestion for a day. Changes nothing – save it with Save dish.",
+      "fields": {
+        "dag": {
+          "name": "Day",
+          "description": "The weekday in Danish, e.g. Onsdag."
+        },
+        "oenske": {
+          "name": "Wish",
+          "description": "Optional, e.g. \"something with fish\"."
+        }
+      }
+    },
+    "gem_ret": {
+      "name": "Save dish",
+      "description": "Replaces a day's dish and updates the shopping list.",
+      "fields": {
+        "dag": {
+          "name": "Day",
+          "description": "The weekday in Danish, e.g. Onsdag."
+        },
+        "uid": {
+          "name": "Dish id",
+          "description": "Id of the dish being replaced."
+        },
+        "navn": {
+          "name": "Name",
+          "description": "The new dish's name."
+        },
+        "beskrivelse": {
+          "name": "Recipe",
+          "description": "The new recipe."
+        },
+        "tilfoej": {
+          "name": "Add items",
+          "description": "Items to put on the shopping list."
+        },
+        "fjern": {
+          "name": "Remove items",
+          "description": "Ids of items to take off the shopping list."
+        }
+      }
+    },
+    "en_ret": {
+      "name": "One dish from what we have",
+      "description": "The AI suggests one dish from what you have at home.",
+      "fields": {
+        "har": {
+          "name": "We have",
+          "description": "E.g. \"chicken, rice, pepper\"."
+        },
+        "oenske": {
+          "name": "Wish",
+          "description": "Optional."
+        }
+      }
+    },
+    "hent_tilbud": {
+      "name": "Get offers",
+      "description": "This week's offers in the week's store (or the given one) – used for prices on the shopping list.",
+      "fields": {
+        "butik": {
+          "name": "Store",
+          "description": "Optional, e.g. \"Netto\"."
+        }
+      }
+    },
+    "gem_rester": {
+      "name": "Save leftovers",
+      "description": "Write what is at home or left over, so the next meal plan uses it.",
+      "fields": {
+        "tekst": {
+          "name": "Leftovers",
+          "description": "E.g. \"half a bag of rice, 2 carrots\"."
+        }
+      }
+    },
+    "lager_tilfoej": {
+      "name": "Add to stock",
+      "description": "Adds an item to the freezer, fridge, cupboard or spices.",
+      "fields": {
+        "navn": {
+          "name": "Item",
+          "description": "E.g. \"Minced beef\"."
+        },
+        "sted": {
+          "name": "Place",
+          "description": "fryser (freezer), koel (fridge), skab (cupboard) or krydderi (spices)."
+        },
+        "maengde": {
+          "name": "Amount",
+          "description": "E.g. \"500 g\"."
+        },
+        "optoening": {
+          "name": "Thawing",
+          "description": "Freezer: 1 or 2 days, or frost (cooked frozen)."
+        },
+        "udloeb": {
+          "name": "Expires",
+          "description": "Fridge: expiry date."
+        }
+      }
+    },
+    "lager_taget_op": {
+      "name": "Taken out of the freezer",
+      "description": "Moves an item from the freezer to the fridge.",
+      "fields": {
+        "uid": {
+          "name": "Item id",
+          "description": "Id of the item in the stock list."
+        }
+      }
+    },
+    "registrer_vaegt": {
+      "name": "Log weight",
+      "description": "Saves a weigh-in for a person on a diet.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "The person's id from the setup."
+        },
+        "kg": {
+          "name": "Weight",
+          "description": "In kg."
+        }
+      }
+    },
+    "importer": {
+      "name": "Import from old lists",
+      "description": "One-off move from todo.madplan, todo.kodlager and todo.indkobsliste_2. Only reads the old lists.",
+      "fields": {
+        "overskriv": {
+          "name": "Overwrite",
+          "description": "Replace the app's lists even if they are not empty."
+        },
+        "vaegt_person": {
+          "name": "Weight for person",
+          "description": "Id of the person on a diet who gets the old weigh-ins."
+        }
+      }
+    },
+    "tabs_koebt": {
+      "name": "Dishwasher tabs bought",
+      "description": "Adds the number bought and removes Opvasketabs from the shopping list.",
+      "fields": {
+        "antal": {
+          "name": "Number",
+          "description": "Number of tabs bought."
+        }
+      }
+    },
+    "tabs_saet": {
+      "name": "Set dishwasher tabs",
+      "description": "Sets the number, e.g. after counting the cupboard.",
+      "fields": {
+        "antal": {
+          "name": "Number",
+          "description": "Number of tabs in the cupboard."
+        }
+      }
+    },
+    "butikker": {
+      "name": "Stores with reminder",
+      "description": "The grocery stores around home that the in-store reminder knows (from OpenStreetMap) – nearest first."
+    }
+  }
+}

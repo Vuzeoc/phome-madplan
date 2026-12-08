@@ -1,0 +1,56 @@
+lav_plan:
+behandl_svar:
+  fields:
+    svar: {example: "tirsdag og torsdag, kylling 17/11", selector: {text: {multiline: true}}}
+    alt: {default: false, selector: {boolean: {}}}
+byt_dage:
+  fields:
+    dag_a: {required: true, selector: {select: {options: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]}}}
+    dag_b: {required: true, selector: {select: {options: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]}}}
+foreslaa_ret:
+  fields:
+    dag: {required: true, selector: {select: {options: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]}}}
+    oenske: {selector: {text: {}}}
+gem_ret:
+  fields:
+    dag: {required: true, selector: {select: {options: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]}}}
+    uid: {required: true, selector: {text: {}}}
+    navn: {required: true, selector: {text: {}}}
+    beskrivelse: {required: true, selector: {text: {multiline: true}}}
+    tilfoej: {selector: {object: {}}}
+    fjern: {selector: {object: {}}}
+en_ret:
+  fields:
+    har: {required: true, selector: {text: {}}}
+    oenske: {selector: {text: {}}}
+hent_tilbud:
+  fields:
+    butik: {selector: {text: {}}}
+gem_rester:
+  fields:
+    tekst: {required: true, selector: {text: {}}}
+lager_tilfoej:
+  fields:
+    navn: {required: true, selector: {text: {}}}
+    sted: {required: true, selector: {select: {options: [fryser, koel, skab, krydderi]}}}
+    maengde: {selector: {text: {}}}
+    optoening: {selector: {select: {options: ["1", "2", frost]}}}
+    udloeb: {selector: {date: {}}}
+lager_taget_op:
+  fields:
+    uid: {required: true, selector: {text: {}}}
+registrer_vaegt:
+  fields:
+    person: {required: true, selector: {text: {}}}
+    kg: {required: true, selector: {number: {min: 30, max: 300, step: 0.1, unit_of_measurement: kg, mode: box}}}
+importer:
+  fields:
+    overskriv: {default: false, selector: {boolean: {}}}
+    vaegt_person: {selector: {text: {}}}
+tabs_koebt:
+  fields:
+    antal: {required: true, default: 40, selector: {number: {min: 1, max: 1000, step: 1, unit_of_measurement: stk, mode: box}}}
+tabs_saet:
+  fields:
+    antal: {required: true, selector: {number: {min: 0, max: 1000, step: 1, unit_of_measurement: stk, mode: box}}}
+butikker:

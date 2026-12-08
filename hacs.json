@@ -1,0 +1,6 @@
+{
+  "name": "PHome Madplan",
+  "homeassistant": "2026.11.0",
+  "country": ["DK"],
+  "render_readme": true
+}

@@ -1,0 +1,275 @@
+"""Ugeplanens logik i rene funktioner (tvilling: 'Struktur - Ugentlig AI-madplan og indkøb', tests/tvilling/madplan_automationer.yaml).
+
+Elementer er dicts som todo.get_items giver dem: uid, summary, status, og description/due når de er sat.
+Datoer sammenlignes som ISO-tekst, ligesom i YAML'en.
+"""
+from __future__ import annotations
+
+import re
+from datetime import date, timedelta
+
+from .uge import NAVNE, NOEGLER, kant, trunc90, unik
+
+AI_RET, AI_VARE = "AI-MADPLAN", "AI-INDKOB"
+KOED = re.compile("kød|kylling|okse|svine|kalkun|laks|torsk|fisk|skinke|bacon|pølse|rejer|fars")
+FISK = re.compile("(fisk|rødspætt|torsk|laks|kuller|sej|rødfisk|makrel|sild|ørred|pangasius|rejer|tun)")
+KOED_VARE = re.compile("(?i)(kød|kylling|svine|okse|kalv|flæsk|medister|kotelet|mørbrad|schnitzel|fars|bøf|grydesteg|ribbensteg|"
+                       "underlår|gullasch|nugget|skinke|bacon|pølse|flødekartof)")
+IKKE_KOED_VARE = re.compile("(?i)(bouillon|fond|pålæg|brød|sauce|sovs)")
+ALTID_ORD = ("salt", "olie", "rapsolie")
+ALTID_NAVN = ("peber", "sort peber", "hvid peber", "kværnet peber", "friskkværnet peber", "salt og peber")
+BRUGES = re.compile(r"Bruges (\d{4}-\d{2}-\d{2}): ([^\n]+)")
+
+
+def _d(x: dict, k: str) -> str:
+    return x.get(k) or ""
+
+
+def _er_ret(r: dict) -> bool:
+    return _d(r, "description").startswith(AI_RET)
+
+
+def ingredienser(beskrivelse: str) -> str:
+    return (beskrivelse.split("INGREDIENSER:")[1] if "INGREDIENSER:" in beskrivelse else "").split("FREMGANGSMÅDE:")[0]
+
+
+def ret_navn(tekst: str) -> str:
+    """Første linje før FORBEREDELSESTID: (uden punktum/mellemrum i enderne)."""
+    return tekst.split("FORBEREDELSESTID:")[0].split("\n")[0].strip(" .")
+
+
+def sidste_uges_retter(madplan: list[dict], i_dag: date) -> list[str]:
+    k, d = kant(i_dag).isoformat(), i_dag.isoformat()
+    return [r["summary"].split(" - ", 1)[-1].strip() for r in madplan
+            if _er_ret(r) and ((r["status"] == "completed" and _d(r, "due") < k) or _d(r, "due") == d)]
+
+
+def tidligere_uger(uger: list[dict], uge_start: date) -> list[str]:
+    return [f"{u['uge']}: {', '.join(u['retter'])}" for u in uger if u["uge"] != uge_start.isoformat()]
+
+
+def hjemme_linjer(indkob: list[dict], madplan: list[dict], i_dag: date) -> str:
+    """Varer købt (afkrydset AI-INDKOB) til retter, der ikke blev lavet – uden kød/fisk."""
+    kobt = []
+    for v in indkob:
+        if v["status"] == "completed" and _d(v, "description") == AI_VARE:
+            nm = re.sub(r"\s*\d.*$", "", v["summary"].lower()).strip()
+            if len(nm) >= 3:
+                kobt.append(nm)
+    k, linjer = kant(i_dag).isoformat(), []
+    for r in madplan:
+        if _er_ret(r) and r["status"] != "completed" and _d(r, "due") < k:
+            for l in ingredienser(r["description"]).replace("\n", ",").split(","):
+                if l.strip() and any(n in l.lower() for n in kobt) and not KOED.search(l.lower()):
+                    linjer.append(f"- {l.strip()} ({r['summary'].split(' - ')[0]})")
+    return "\n".join(linjer)
+
+
+def ledige_pakker(lager: list[dict], madplan: list[dict], i_dag: date) -> list[dict]:
+    """Lagerpakker, der kan tilbydes: ingen 'Bruges', 'Bruges' efter i dag, eller 'Bruges' før i dag til en ret, der ikke blev lavet."""
+    ikke_lavet = [re.sub("^[^-]* - ", "", r["summary"]).strip() for r in madplan if r["status"] == "needs_action"]
+    d, ud = i_dag.isoformat(), []
+    for p in lager:
+        b = BRUGES.findall(_d(p, "description"))
+        if not b or b[0][0] > d or (b[0][0] < d and b[0][1].strip() in ikke_lavet):
+            ud.append(p)
+    return ud
+
+
+def _stammer(n: str) -> list[str]:
+    return ["fisk" if FISK.match(w) else (w[:-1] if w.endswith("e") else w) for w in n.split() if len(w) >= 4]
+
+
+def _norm(s: str) -> str:
+    return re.sub("[^a-zæøå ]", " ", s.lower().replace("(rester)", "").replace("(tilbud)", "")).strip()
+
+
+def gentaget(sidste: list[str], data: dict | None) -> list[str]:
+    """Nye retter, der ligner sidste uges (samme navn, eller over halvdelen af ordstammerne fælles; al fisk = fisk)."""
+    if data is None:
+        return []
+    gamle, ud = [_norm(o) for o in sidste], []
+    for k in NOEGLER:
+        navn = ret_navn(data.get(k) or "")
+        n = _norm(navn)
+        a = _stammer(n)
+        for o in gamle:
+            b = _stammer(o)
+            kort = min(len(a), len(b))
+            if n == o or (kort > 0 and sum(x in b for x in a) / kort > 0.5):
+                ud.append(navn)
+    return unik(ud)
+
+
+def varer(indkobsliste: str | None) -> list[str]:
+    linjer = (indkobsliste or "").replace("\r", "").replace(". ", "\n").split("\n")
+    return [s for s in (x.strip(" .-•") for x in linjer) if s]
+
+
+def plan_ok(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER) -> bool:
+    """Alle planens dage har en hel opskrift (≥ 400 tegn med ingredienser, fremgangsmåde og portion), og listen har ≥ 8 varer
+    (færre, når planen starter midt i ugen: 2 pr. dag)."""
+    if data is None:
+        return False
+    for k in dage:
+        o = data.get(k) or ""
+        if len(o) < 400 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o:
+            return False
+    return len(vareliste) >= min(8, 2 * len(dage))
+
+
+def hjemme_filter(vareliste: list[str], hjemme: str, rester: str) -> list[str]:
+    """Dropper varer, hvis sidste ord står i hjemme/rester, samt salt/olie/peber."""
+    h, ud = f"{hjemme} {rester}".lower(), []
+    for v in vareliste:
+        navn = str(v).split(" - ")[0].lower().strip()
+        o = navn.split(" ")[-1]
+        if not (o in ALTID_ORD or navn in ALTID_NAVN or (len(o) >= 3 and o in h)):
+            ud.append(v)
+    return ud
+
+
+def lager_linjer(data: dict, pakker: list[dict]) -> list[str]:
+    """AI'ens fra_lager ('Dag: nummer'); tomt → '(fra lager [N] og [M])' læst i opskrifterne."""
+    if not pakker:
+        return []
+    fl = data.get("fra_lager") or []
+    ud = [s for s in (str(x).strip() for x in (fl if isinstance(fl, list) else str(fl).split("\n"))) if s]
+    if not ud:
+        for k, d in zip(NOEGLER, NAVNE):
+            for m in re.findall(r"lager[^\d\n]{0,3}(\d+)(?:\]?,? og \[?(\d+))?", (data.get(k) or "").split("FREMGANGSMÅDE:")[0]):
+                ud += [f"{d}: {n}" for n in m if n]
+    return ud
+
+
+def lager_brug(linjer: list[str], pakker: list[dict], data: dict, uge_start: date, i_dag: date) -> list[dict]:
+    """Kobler hver linje til en pakke (nummer, ellers navnet) og en dag fra i dag → {uid, beskrivelse med 'Bruges dato: ret'}."""
+    dage = {n.lower(): i for i, n in enumerate(NAVNE)}
+    brugt, ud = [], []
+    for t in map(str, linjer):
+        dag = (t.split(":")[0].split() or [""])[0].lower()
+        rest = t.split(":", 1)[-1]
+        tal = re.findall(r"\d+", rest)
+        nr = int(tal[0]) if tal and 1 <= int(tal[0]) <= len(pakker) and int(tal[0]) not in brugt else 0
+        if nr == 0:
+            nr = next((i for i, p in enumerate(pakker, 1) if i not in brugt and p["summary"].lower() in rest.lower()), 0)
+        if dag in dage and nr > 0 and uge_start + timedelta(days=dage[dag]) >= i_dag:
+            p = pakker[nr - 1]
+            ret = trunc90(ret_navn(data.get(NOEGLER[dage[dag]]) or ""))
+            brugt.append(nr)
+            ud.append({"uid": p["uid"], "beskrivelse": f"{_d(p, 'description').split(chr(10))[0]}\nBruges "
+                                                         f"{(uge_start + timedelta(days=dage[dag])).isoformat()}: {ret}"})
+    return ud
+
+
+def kod_nulstil(pakker: list[dict], brug: list[dict]) -> list[str]:
+    brugte = [b["uid"] for b in brug]
+    return [p["uid"] for p in pakker if "description" in p and re.search("Bruges", p["description"] or "") and p["uid"] not in brugte]
+
+
+def kod_for_sent(pakker: list[dict], brug: list[dict], uge_start: date) -> list[str]:
+    """Kølepakker, der udløber senest ugens søndag og ikke er planlagt – eller planlagt efter udløb."""
+    slut, ud = uge_start + timedelta(days=6), []
+    for p in pakker:
+        u = re.findall(r"udløber (\d{4}-\d{2}-\d{2})", _d(p, "description"))
+        if u and date.fromisoformat(u[0]) <= slut:
+            udd = date.fromisoformat(u[0])
+            b = [x["beskrivelse"] for x in brug if x["uid"] == p["uid"]]
+            br = re.findall(r"Bruges (\d{4}-\d{2}-\d{2})", b[0] if b else "")
+            if not br or date.fromisoformat(br[0]) > udd:
+                pl = date.fromisoformat(br[0]) if br else None
+                ud.append(f"{p['summary']} (udløber {udd.day}/{udd.month}" + (f", planlagt {pl.day}/{pl.month}" if pl else ", ikke planlagt") + ")")
+    return ud
+
+
+def kod_fjernet(vareliste: list[str], pakker: list[dict]) -> list[str]:
+    """Kødvarer, der fjernes fra indkøbslisten, når der er et lager."""
+    return [v for v in vareliste if KOED_VARE.search(v) and not IKKE_KOED_VARE.search(v)] if pakker else []
+
+
+def udloeb_kontrol(data: dict, udloeb: str, uge_start: date) -> tuple[dict, str]:
+    """Varer med udløbsdato i ugen: ligger første ret med varen efter datoen, byttes den med dagens ret. → (ny data, besked)."""
+    orden, msgs = list(NOEGLER), []
+    fra = next((i for i, k in enumerate(NOEGLER) if k in data), 0)  # midt i ugen: dagene før er ikke med
+    for p in udloeb.split(";"):
+        if "=" not in p:
+            continue
+        vare, dato = p.split("=")[0].strip().lower(), p.split("=")[1].strip()
+        ok = len(vare) >= 3 and re.match(r"^\d{4}-\d{2}-\d{2}$", dato)
+        try:
+            d = date.fromisoformat(dato) if ok else uge_start
+        except ValueError:  # bevidst forskel: YAML'en fejlede helt (ingen kontrol); her springes kun den dato over
+            continue
+        di = (d - uge_start).days
+        if ok and fra <= di <= 6:
+            f = -1
+            for i in range(7):
+                txt = (data.get(orden[i]) or "").lower()
+                ingr = txt.split("ingredienser:")[1].split("fremgangsm")[0] if "ingredienser:" in txt else ""
+                if f < 0 and vare in ingr:
+                    f = i
+            if f < 0:
+                msgs.append(f"{vare} udløber {d:%d/%m}, men ingen ret i planen bruger den.")
+            elif f > di:
+                na, nb = ret_navn(data[orden[f]]), ret_navn(data[orden[di]])
+                orden[f], orden[di] = orden[di], orden[f]
+                msgs.append(f"{vare} udløber {d:%d/%m}: {na} er flyttet fra {NAVNE[f]} til {NAVNE[di]}, og {nb} til {NAVNE[f]}.")
+        elif ok and di < 0:
+            msgs.append(f"{vare} udløb {d:%d/%m}, før planens mandag, så den er ikke planlagt – tjek den.")
+        elif ok and di < fra:
+            msgs.append(f"{vare} udløber {d:%d/%m}, før planen starter, så den er ikke planlagt – tjek den.")
+    return {k: (data[orden[NOEGLER.index(k)]] if k in NOEGLER else v) for k, v in data.items()}, " ".join(msgs)
+
+
+FELTER = re.compile(r"\.?\s*(FORBEREDELSESTID|TILBEREDNINGSTID|SAMLET TID|INGREDIENSER|FREMGANG\w*M\wDE|MIN PORTION|"
+                    r"FAMILIENS PORTIONER|TILBEHØR|FORBEREDELSE):")
+
+
+def beskrivelse(tekst: str) -> str:
+    """Opskriften som den gemmes: felterne på egne linjer, og FREMGANGSMÅDE stavet ens (opskriftssiderne læser dem)."""
+    # .strip(): HA's skabeloner fjerner altid mellemrum i enderne af resultatet
+    return (f"{AI_RET}\n" + re.sub(r"(?m)^FREMGANG\w*M\wDE:", "FREMGANGSMÅDE:", FELTER.sub(r"\n\1:", tekst))).strip()
+
+
+def ret_titel(noegle: str, tekst: str, i_dag: date) -> str:
+    dag = "Næste søndag" if noegle == "sondag" and i_dag.weekday() == 6 else NAVNE[NOEGLER.index(noegle)]
+    return f"{dag} - {trunc90(ret_navn(tekst))}".strip()
+
+
+def gamle_retter(madplan: list[dict], i_dag: date) -> list[str]:
+    """AI-retter, der fjernes ved ny plan – undtagen dagens søndagsret (laves planen søndag)."""
+    return [r["uid"] for r in madplan if _er_ret(r) and not (i_dag.weekday() == 6 and _d(r, "due") == i_dag.isoformat())]
+
+
+def gamle_varer(indkob: list[dict]) -> list[str]:
+    return [v["uid"] for v in indkob if _d(v, "description") in (AI_VARE, "Genereret af Gemini")]
+
+
+def historik_retter(data: dict) -> list[str]:
+    return [trunc90(ret_navn(data.get(k) or "")) for k in NOEGLER if k in data]
+
+
+def naeste_sondag(madplan: list[dict], i_dag: date) -> tuple[list[tuple[str, str]], list[str]]:
+    """Mandag–lørdag: "Næste søndag - …" omdøbes til "Søndag - …", og den gamle søndagsret (dato før i dag) fjernes.
+    → (omdøb [(uid, nyt navn)], fjern [uid]). Intet "Næste søndag" = intet sker."""
+    plan = [r for r in madplan if "description" in r and re.search(f"^{AI_RET}", r["description"] or "")]
+    naeste = [r for r in plan if re.search("^Næste søndag - ", r["summary"])]
+    if i_dag.weekday() == 6 or not naeste:
+        return [], []
+    gamle = [r["uid"] for r in plan if re.search("^Søndag - ", r["summary"]) and "due" in r and r["due"] < i_dag.isoformat()]
+    return [(r["uid"], f"Søndag - {r['summary'].split(' - ', 1)[1]}") for r in naeste], gamle
+
+
+def hver_uge(indkob_koebt: list[dict]) -> list[str]:
+    """Egne varer med beskrivelsen HVER-UGE kommer på listen igen, når ugens plan er lavet."""
+    return [v["uid"] for v in indkob_koebt if "description" in v and v["description"] == "HVER-UGE"]
+
+
+def lager_besked(linjer: list[str], brug: list[dict], fjernet: list[str], for_sent: list[str]) -> str:
+    """Beskeden 'Madplan · lager' (tidl. 'Madplan · kødlager'; 'Gemini' → 'AI'en', listen hedder nu Lager)."""
+    return ("AI'en brugte ikke lageret, så der kommer ingen påmindelser om optøning denne uge. " if not brug else "") + (
+        f"{len(linjer) - len(brug)} af {len(linjer)} pakker fra AI'en kunne ikke kobles til en dag fra i dag ({'; '.join(linjer)}). "
+        "De får ingen påmindelse og står stadig på listen Lager – kryds dem selv af, når de bruges. " if 0 < len(brug) < len(linjer) else "") + (
+        f"Fjernet fra indkøbslisten, fordi kødet er hjemme: {', '.join(fjernet)}. Tilføj selv det, der alligevel skal købes. " if fjernet else "") + (
+        f"Kølepakker, der ikke bliver brugt, før de udløber: {'; '.join(for_sent)}. Læg dem i fryseren i tide, eller brug dem tidligere med "
+        "Byt to dage." if for_sent else "")

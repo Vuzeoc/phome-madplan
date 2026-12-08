@@ -1,0 +1,401 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PHome Madplan",
+        "description": "Familien tilføjer du bagefter med **Tilføj person** – og kan altid rette den.",
+        "data": {
+          "ai_task": "AI",
+          "butikker": "Tilbudsaviser til madplanen",
+          "justering": "Portionsjustering",
+          "skygge": "Prøvetilstand (sender ingen beskeder)",
+          "favoritter": "Familiens favoritretter"
+        },
+        "data_description": {
+          "ai_task": "Den AI, der laver madplanen. Google Gemini med en gratis API-nøgle er nok.",
+          "butikker": "Butikkerne, hvis ugetilbud madplanen bygges på (fra eTilbudsavis, uden konto). Påmindelsen i butikken gælder alle dagligvarebutikker – også dem, der ikke er valgt her.",
+          "justering": "Spiser I mere eller mindre end gennemsnittet? 100 % = som anbefalet for alderen.",
+          "skygge": "Madplanen laves i appens egne lister, men der sendes ingen beskeder. Slå fra, når I er klar til at bruge den.",
+          "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge."
+        },
+        "sections": {
+          "opvasker": {
+            "name": "Opvasker (opvasketabs)",
+            "description": "Vælg opvaskerens driftstilstand, så tæller appen opvasketabs ned ved hver vask (mindst 25 min) og sætter dem på indkøbslisten. Lad feltet stå tomt, hvis I ikke vil bruge det.",
+            "data": {
+              "entitet": "Opvaskerens tilstand",
+              "pakke": "Tabs pr. pakke",
+              "graense": "Sæt på indkøbslisten ved"
+            },
+            "data_description": {
+              "entitet": "Den entitet, der står på fx 'run' eller 'on', mens opvaskeren vasker (Home Connect: Driftstilstand).",
+              "pakke": "Lægges til, når 'Opvasketabs' krydses af på listen. I panelet kan I skrive det antal, I købte.",
+              "graense": "Antal tabs tilbage, hvor 'Opvasketabs' kommer på indkøbslisten."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "navn_mangler": "Skriv et navn.",
+      "kun_voksne": "Kur kan kun vælges for voksne (18 år og op).",
+      "dato_fortid": "Slutdatoen skal ligge efter i dag.",
+      "for_hurtigt": "Det er over 1,5 kg om ugen. Vælg en senere slutdato.",
+      "for_lavt": "Så lavt et kalorietal kræver lægeopsyn. Vælg mindst 1.200 kcal (kvinder) eller 1.500 kcal (mænd).",
+      "mindst_en": "Vælg mindst én butik."
+    },
+    "abort": {
+      "single_instance_allowed": "PHome Madplan er allerede sat op."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PHome Madplan",
+        "data": {
+          "ai_task": "AI",
+          "butikker": "Tilbudsaviser til madplanen",
+          "justering": "Portionsjustering",
+          "skygge": "Prøvetilstand (sender ingen beskeder)",
+          "favoritter": "Familiens favoritretter"
+        },
+        "data_description": {
+          "ai_task": "Den AI, der laver madplanen. Google Gemini med en gratis API-nøgle er nok.",
+          "butikker": "Butikkerne, hvis ugetilbud madplanen bygges på (fra eTilbudsavis, uden konto). Påmindelsen i butikken gælder alle dagligvarebutikker – også dem, der ikke er valgt her.",
+          "justering": "Spiser I mere eller mindre end gennemsnittet? 100 % = som anbefalet for alderen.",
+          "skygge": "Madplanen laves i appens egne lister, men der sendes ingen beskeder. Slå fra, når I er klar til at bruge den.",
+          "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge."
+        },
+        "sections": {
+          "opvasker": {
+            "name": "Opvasker (opvasketabs)",
+            "description": "Vælg opvaskerens driftstilstand, så tæller appen opvasketabs ned ved hver vask (mindst 25 min) og sætter dem på indkøbslisten. Lad feltet stå tomt, hvis I ikke vil bruge det.",
+            "data": {
+              "entitet": "Opvaskerens tilstand",
+              "pakke": "Tabs pr. pakke",
+              "graense": "Sæt på indkøbslisten ved"
+            },
+            "data_description": {
+              "entitet": "Den entitet, der står på fx 'run' eller 'on', mens opvaskeren vasker (Home Connect: Driftstilstand).",
+              "pakke": "Lægges til, når 'Opvasketabs' krydses af på listen. I panelet kan I skrive det antal, I købte.",
+              "graense": "Antal tabs tilbage, hvor 'Opvasketabs' kommer på indkøbslisten."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "navn_mangler": "Skriv et navn.",
+      "kun_voksne": "Kur kan kun vælges for voksne (18 år og op).",
+      "dato_fortid": "Slutdatoen skal ligge efter i dag.",
+      "for_hurtigt": "Det er over 1,5 kg om ugen. Vælg en senere slutdato.",
+      "for_lavt": "Så lavt et kalorietal kræver lægeopsyn. Vælg mindst 1.200 kcal (kvinder) eller 1.500 kcal (mænd).",
+      "mindst_en": "Vælg mindst én butik."
+    }
+  },
+  "config_subentries": {
+    "person": {
+      "entry_type": "Person",
+      "initiate_flow": {
+        "user": "Tilføj person",
+        "reconfigure": "Ret person"
+      },
+      "step": {
+        "user": {
+          "title": "Tilføj person",
+          "data": {
+            "navn": "Fornavn",
+            "foedt": "Fødselsdato",
+            "notify": "Telefon til beskeder",
+            "person_entity": "Person (til påmindelse i butikken)",
+            "kur": "På kur",
+            "portion": "Portion (andel af en voksen)",
+            "beskeder": "Beskeder"
+          },
+          "data_description": {
+            "foedt": "Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
+            "notify": "Valgfri. Beskeder om madplanen, lørdagsspørgsmålet og optøning.",
+            "kur": "Viser vægt, mål og kalorier for denne person (kun voksne).",
+            "portion": "Valgfri. Tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv, fx for den yngste: hvor meget af familiens mad skal vi regne med?",
+            "beskeder": "Hvilke beskeder personen får på telefonen. Påmindelse i butikken kræver, at personen er valgt ovenfor (telefonens placering) – så får kun den, der er i butikken, beskeden."
+          }
+        },
+        "reconfigure": {
+          "title": "Ret person",
+          "data": {
+            "navn": "Fornavn",
+            "foedt": "Fødselsdato",
+            "notify": "Telefon til beskeder",
+            "person_entity": "Person (til påmindelse i butikken)",
+            "kur": "På kur",
+            "portion": "Portion (andel af en voksen)",
+            "beskeder": "Beskeder"
+          },
+          "data_description": {
+            "foedt": "Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
+            "notify": "Valgfri. Beskeder om madplanen, lørdagsspørgsmålet og optøning.",
+            "kur": "Viser vægt, mål og kalorier for denne person (kun voksne).",
+            "portion": "Valgfri. Tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv, fx for den yngste: hvor meget af familiens mad skal vi regne med?",
+            "beskeder": "Hvilke beskeder personen får på telefonen. Påmindelse i butikken kræver, at personen er valgt ovenfor (telefonens placering) – så får kun den, der er i butikken, beskeden."
+          }
+        },
+        "kur": {
+          "title": "Kur",
+          "data": {
+            "vaegt": "Nuværende vægt",
+            "hoejde": "Højde",
+            "koen": "Køn",
+            "tab_kg": "Hvor meget vil du tabe",
+            "slutdato": "Hvornår vil du være færdig",
+            "aktivitet": "Hvor aktiv er du"
+          },
+          "data_description": {
+            "hoejde": "Bruges kun til det anbefalede kalorietal.",
+            "koen": "Bruges kun til det anbefalede kalorietal.",
+            "aktivitet": "Bruges kun til det anbefalede kalorietal."
+          }
+        },
+        "kcal": {
+          "title": "Kalorier om dagen",
+          "description": "Vejledende estimat: **{forslag} kcal** om dagen (dit forbrug er ca. {forbrug} kcal). Det giver ca. {ugetab} kg om ugen. {advarsel}{senere}\n\n*Vejledende estimat ud fra dine oplysninger – du kan ændre målet når som helst. Gælder ikke ved graviditet eller amning. Ved sygdom eller medicin: tal med din læge.*",
+          "data": {
+            "kcal": "Kalorier om dagen"
+          }
+        }
+      },
+      "error": {
+        "navn_mangler": "Skriv et navn.",
+        "kun_voksne": "Kur kan kun vælges for voksne (18 år og op).",
+        "dato_fortid": "Slutdatoen skal ligge efter i dag.",
+        "for_hurtigt": "Det er over 1,5 kg om ugen. Vælg en senere slutdato.",
+        "for_lavt": "Så lavt et kalorietal kræver lægeopsyn. Vælg mindst 1.200 kcal (kvinder) eller 1.500 kcal (mænd).",
+        "mindst_en": "Vælg mindst én butik."
+      }
+    }
+  },
+  "selector": {
+    "koen": {
+      "options": {
+        "mand": "Mand",
+        "kvinde": "Kvinde"
+      }
+    },
+    "aktivitet": {
+      "options": {
+        "stillesiddende": "Stillesiddende (kontor, lidt motion)",
+        "let": "Let aktiv (motion 1–3 gange om ugen)",
+        "moderat": "Moderat aktiv (motion 3–5 gange om ugen)",
+        "meget": "Meget aktiv (hård træning næsten dagligt)"
+      }
+    },
+    "beskeder": {
+      "options": {
+        "plan": "Ny madplan og indkøb",
+        "loerdag": "Lørdagsspørgsmål og påmindelser om at krydse af",
+        "lager": "Lager og optøning",
+        "butik": "Påmindelse i butikken",
+        "vaegt": "Vejning (kun på kur)"
+      }
+    }
+  },
+  "services": {
+    "lav_plan": {
+      "name": "Lav madplan",
+      "description": "Laver madplanen nu. Midt i ugen planlægges kun dagene fra i dag (efter kl. 17 fra i morgen) til søndag."
+    },
+    "behandl_svar": {
+      "name": "Behandl lørdagssvar",
+      "description": "Fortæl, hvilke retter der ikke blev lavet, og hvad der er tilovers. AI'en tolker teksten.",
+      "fields": {
+        "svar": {
+          "name": "Svar",
+          "description": "Fx \"tirsdag og torsdag blev ikke lavet, kylling udløber 17/11\"."
+        },
+        "alt": {
+          "name": "Alt er lavet",
+          "description": "Krydser alle ugens retter af."
+        }
+      }
+    },
+    "byt_dage": {
+      "name": "Byt to dage",
+      "description": "Bytter retterne på to dage (kun retter, der ikke er spist).",
+      "fields": {
+        "dag_a": {
+          "name": "Dag",
+          "description": "Ugedagen, fx Onsdag."
+        },
+        "dag_b": {
+          "name": "Med dag",
+          "description": "Ugedagen, fx Onsdag."
+        }
+      }
+    },
+    "foreslaa_ret": {
+      "name": "Foreslå en anden ret",
+      "description": "Beder AI'en om et nyt forslag til en dag. Ændrer intet – svaret kan gemmes med Gem ret.",
+      "fields": {
+        "dag": {
+          "name": "Dag",
+          "description": "Ugedagen, fx Onsdag."
+        },
+        "oenske": {
+          "name": "Ønske",
+          "description": "Valgfrit, fx \"noget med fisk\"."
+        }
+      }
+    },
+    "gem_ret": {
+      "name": "Gem ret",
+      "description": "Erstatter en dags ret og retter indkøbslisten til.",
+      "fields": {
+        "dag": {
+          "name": "Dag",
+          "description": "Ugedagen, fx Onsdag."
+        },
+        "uid": {
+          "name": "Rettens id",
+          "description": "Id'et på den ret, der erstattes."
+        },
+        "navn": {
+          "name": "Navn",
+          "description": "Den nye rets navn."
+        },
+        "beskrivelse": {
+          "name": "Opskrift",
+          "description": "Den nye opskrift."
+        },
+        "tilfoej": {
+          "name": "Tilføj varer",
+          "description": "Varer, der skal på indkøbslisten."
+        },
+        "fjern": {
+          "name": "Fjern varer",
+          "description": "Id'er på varer, der skal af indkøbslisten."
+        }
+      }
+    },
+    "en_ret": {
+      "name": "Én ret af det, vi har",
+      "description": "AI'en foreslår én ret ud fra det, I har hjemme.",
+      "fields": {
+        "har": {
+          "name": "Det har vi",
+          "description": "Fx \"kylling, ris, peberfrugt\"."
+        },
+        "oenske": {
+          "name": "Ønske",
+          "description": "Valgfrit."
+        }
+      }
+    },
+    "hent_tilbud": {
+      "name": "Hent tilbud",
+      "description": "Ugens tilbud i ugens butik (eller den angivne) – bruges til priserne på indkøbslisten.",
+      "fields": {
+        "butik": {
+          "name": "Butik",
+          "description": "Valgfri, fx \"Netto\"."
+        }
+      }
+    },
+    "gem_rester": {
+      "name": "Gem rester",
+      "description": "Skriv, hvad der er hjemme eller til overs, så næste madplan bruger det.",
+      "fields": {
+        "tekst": {
+          "name": "Rester",
+          "description": "Fx \"halv pose ris, 2 gulerødder\"."
+        }
+      }
+    },
+    "lager_tilfoej": {
+      "name": "Tilføj til lageret",
+      "description": "Skriver en vare ind i fryseren, køleskabet, skabet eller krydderierne.",
+      "fields": {
+        "navn": {
+          "name": "Vare",
+          "description": "Fx \"Hakket oksekød\"."
+        },
+        "sted": {
+          "name": "Sted",
+          "description": "fryser, koel, skab eller krydderi."
+        },
+        "maengde": {
+          "name": "Mængde",
+          "description": "Fx \"500 g\"."
+        },
+        "optoening": {
+          "name": "Optøning",
+          "description": "Fryser: 1 eller 2 døgn, eller frost (steges frossen)."
+        },
+        "udloeb": {
+          "name": "Udløber",
+          "description": "Køleskab: udløbsdato."
+        }
+      }
+    },
+    "lager_taget_op": {
+      "name": "Taget op af fryseren",
+      "description": "Flytter en vare fra fryseren til køleskabet.",
+      "fields": {
+        "uid": {
+          "name": "Varens id",
+          "description": "Id'et på varen i lageret."
+        }
+      }
+    },
+    "registrer_vaegt": {
+      "name": "Registrér vægt",
+      "description": "Gemmer en vejning for en person på kur.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Personens id fra opsætningen."
+        },
+        "kg": {
+          "name": "Vægt",
+          "description": "I kg."
+        }
+      }
+    },
+    "importer": {
+      "name": "Importér fra gamle lister",
+      "description": "Engangsflytning fra todo.madplan, todo.kodlager og todo.indkobsliste_2. Læser kun de gamle lister.",
+      "fields": {
+        "overskriv": {
+          "name": "Overskriv",
+          "description": "Erstat appens lister, selv om de ikke er tomme."
+        },
+        "vaegt_person": {
+          "name": "Vægt til person",
+          "description": "Id på personen på kur, der får de gamle vejninger."
+        }
+      }
+    },
+    "tabs_koebt": {
+      "name": "Opvasketabs købt",
+      "description": "Lægger det købte antal til og fjerner Opvasketabs fra indkøbslisten.",
+      "fields": {
+        "antal": {
+          "name": "Antal",
+          "description": "Antal tabs, der er købt."
+        }
+      }
+    },
+    "tabs_saet": {
+      "name": "Ret antal opvasketabs",
+      "description": "Sætter antallet, fx efter at have talt i skabet.",
+      "fields": {
+        "antal": {
+          "name": "Antal",
+          "description": "Antal tabs i skabet."
+        }
+      }
+    },
+    "butikker": {
+      "name": "Butikker med påmindelse",
+      "description": "Dagligvarebutikkerne omkring hjemmet, som påmindelsen i butikken kender (fra OpenStreetMap) – nærmeste først."
+    }
+  }
+}
