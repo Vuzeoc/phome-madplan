@@ -56,16 +56,37 @@ Madplanen og opskrifterne er på dansk, og tilbuddene kommer fra danske butikker
 ## 3. Sæt en AI op (Google Gemini, gratis)
 
 PHome Madplan bruger Home Assistants *AI Task*. Den virker med enhver AI-integration, der giver en `ai_task`-entitet. Gemini er
-gratis, og én madplan om ugen ligger langt under den gratis kvote.
+gratis, og én madplan om ugen ligger langt under den gratis kvote. Det tager omkring 5 minutter.
 
-1. Gå til [Google AI Studio](https://aistudio.google.com/apikey), log ind med en Google-konto, og tryk **Create API key**.
-   Kopiér nøglen.
-2. I Home Assistant: **Indstillinger → Enheder og tjenester → Tilføj integration**, søg på **Google Generative AI** (*Google
+1. Gå til [Google AI Studio](https://aistudio.google.com/apikey), og log ind med en Google-konto.
+2. Tryk **Create API key**, og vælg at lave den i et **nyt projekt** (fx "Madplan"). Kopiér nøglen – den begynder med `AIza`.
+3. I Home Assistant: **Indstillinger → Enheder og tjenester → Tilføj integration**, søg på **Google Generative AI** (*Google
    Gemini*), og indsæt nøglen.
-3. Tjek, at der nu findes en entitet som `ai_task.google_ai_task` (**Indstillinger → Enheder og tjenester → Entiteter**, søg på
+4. Tjek, at der nu findes en entitet som `ai_task.google_ai_task` (**Indstillinger → Enheder og tjenester → Entiteter**, søg på
    `ai_task`).
 
-> Har du allerede en anden AI (OpenAI, Anthropic, Ollama …) med AI Task, kan du bruge den i stedet.
+> **Tip:** Den gratis kvote gælder pr. Google-projekt. Bruger I allerede Gemini til fx stemmestyring eller oplæsning, så giv
+> madplanen sit eget projekt og sin egen nøgle, så de ikke deler kvote.
+
+> **Tip:** Hold nøglen hemmelig – del den aldrig i et skærmbillede eller et forum. Du kan omdøbe AI-entiteten til fx
+> "Gemini madplan", så den er let at finde.
+
+### Hvor mange AI-kald bruger appen?
+
+| Handling | AI-kald |
+|---|---|
+| Ugens madplan (søndag, eller **Lav ny plan nu**) | 1 – og 1 mere, hvis planen ligner sidste uge for meget |
+| Svar på lørdagsspørgsmålet (fri tekst) | 1 |
+| **Byt ret** (hvert forslag, også **Prøv et andet**) | 1 |
+| **Én ret af det, vi har** | 1 |
+| Byt dag, gæster, lager, indkøb, opvasketabs, påmindelser | 0 |
+
+En almindelig uge bruger 2–5 kald. Den gratis kvote er begrænset pr. dag, men ligger langt over det. Er kvoten brugt op, siger
+appen det og prøver selv igen hver hele time kl. 8–21. Googles daglige kvote nulstilles ved midnat amerikansk vestkysttid – det er
+omkring kl. 9 dansk tid.
+
+> Har du allerede en anden AI (OpenAI, Anthropic, Ollama …) med AI Task, kan du bruge den i stedet. OpenAI og Anthropic tager
+> betaling pr. kald – se deres egne priser.
 
 ## 4. Tilføj PHome Madplan
 
