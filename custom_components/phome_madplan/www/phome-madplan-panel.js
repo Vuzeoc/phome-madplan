@@ -1,5 +1,5 @@
 // PHome Madplan – sidepanelet. Registreres af integrationen (__init__._panel → panel_custom).
-// Logikken for afdelinger, tilbud, "bruges på" og gæster er flyttet ordret fra madplan-kort.js (Idéer fra Clahen86/ha-madplan, MIT; koden er egen).
+// Logikken for afdelinger, tilbud, "bruges på" og gæster er flyttet ordret fra madplan-kort.js.
 // Byg: H tools/saml_panel.py (fra www-src/panel-ui.js). Test: node tests/js/test_panel.mjs
 (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -440,6 +440,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         ${!b ? '<p class="dæmp">Henter …</p>' : b.butikker.length ? b.butikker.map(x => `<div class="rk"><span class="tx"><b>${esc(x.navn)}</b><small>${esc(x.adresse || 'uden adresse')}</small></span><span class="pill">${m(x.afstand_m)}</span></div>`).join('')
           : `<p class="dæmp">${b.fejl ? 'Kunne ikke hentes.' : 'Ingen fundet endnu – OpenStreetMap kan være travl; prøv igen senere.'}</p>`}</details></section>`;
     }
+    _tabsArk(hvad) {  // Købt: hvor mange; Ret: talt i skabet
+      const koeb = hvad === 'tabs_koebt', st = this._st();
+      return this._ark(`<h2>${koeb ? 'Opvasketabs købt' : 'Opvasketabs i skabet'}</h2><p class="dæmp" style="margin:0">${koeb ? 'Hvor mange købte du?' : 'Hvor mange er der nu?'}</p>
+        <form class="felt" data-form="${hvad}"><input name="antal" type="number" min="${koeb ? 1 : 0}" max="1000" value="${koeb ? st.tabs_pakke : st.tabs ?? ''}" aria-label="Antal"><button class="knap">Gem</button></form>
+        <div class="knapper"><button class="knap sek" data-luk>Annullér</button></div>`, 'Opvasketabs');
+    }
     _lager() {
       const åbne = this.L.lager.filter(p => p.status === 'needs_action'), d = this._iDag(), grp = {};
       for (const p of åbne) (grp[lagerSted(p)] ||= []).push(p);
@@ -447,11 +453,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         return `<div class="rk"><span class="tx"><b>${esc(p.summary)}</b><small>${esc(l1)}${b ? ` · ${esc(dagNavn(b.dato).toLowerCase())}: ${esc(b.ret)}` : s === 'fryser' || /udløber/.test(l1) ? ' · ikke planlagt' : ''}</small></span>
           ${s === 'fryser' ? `<button class="knap sek lille" data-taget="${esc(p.uid)}">Taget op</button>` : `<button class="knap sek lille" data-brugt="${esc(p.uid)}">Brugt</button>`}</div>`; };
       const op = åbne.filter(p => { const b = bruges(p), n = (String(p.description).match(/Optøning (\d) døgn/) || [])[1]; if (!b || !n) return false; const om = Math.round((fraIso(b.dato) - fraIso(d)) / 864e5); return om >= 1 && om <= Number(n); });
-      const st = this._st(), tabs = 'tabs' in st ? `<section class="kort"><p class="et">${ik('mdi:dishwasher')}Opvasketabs</p>
-        <div class="tæl"><b>${st.tabs ?? '–'}</b><span>${st.tabs == null ? 'ikke talt endnu – skriv, hvor mange I har' : 'tilbage'}${st.tabs_sidst ? ' · sidste vask ' + naar(st.tabs_sidst) : ''}</span></div>
-        <p class="dæmp" style="margin:4px 0 0">Kommer på indkøbslisten ved ${st.tabs_graense} tilbage.</p>
-        <form class="felt" data-form="tabs_koebt"><input name="antal" type="number" min="1" max="1000" value="${st.tabs_pakke}" aria-label="Antal købt"><button class="knap">Købt</button></form>
-        <form class="felt" data-form="tabs_saet"><input name="antal" type="number" min="0" max="1000" placeholder="Talt i skabet" aria-label="Antal i skabet"><button class="knap sek">Ret antal</button></form></section>` : '';
+      const st = this._st(), tabs = 'tabs' in st ? `<section class="kort"><div class="rk" style="border:0;padding:0"><span class="tx">
+        <b>${ik('mdi:dishwasher')} Opvasketabs: ${st.tabs ?? 'ikke talt'}</b><small>${st.tabs_sidst ? 'sidste vask ' + naar(st.tabs_sidst) + ' · ' : ''}kommer på indkøbslisten, når der er ${st.tabs_graense} tilbage</small></span>
+        <span style="display:flex;gap:6px"><button class="knap lille" data-tabs="tabs_koebt">Købt</button><button class="knap sek lille" data-tabs="tabs_saet">Ret</button></span></div></section>` : '';
       return `<div class="grid"><div class="kol">
         ${op.length ? `<section class="kort or"><p class="et">${ik('mdi:snowflake')}Tag op i aften</p>${op.map(p => `<p class="stor">${esc(p.summary)}</p><p class="dæmp">Til ${esc(dagNavn(bruges(p).dato).toLowerCase())}: ${esc(bruges(p).ret)}. Påmindelse kl. 19.</p><button class="knap lille" data-taget="${esc(p.uid)}">${ik('mdi:check')}Taget op</button>`).join('')}</section>` : ''}
         ${tabs}
@@ -555,10 +559,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       if (d.lavet) { const r = this.L.retter.find(x => x.uid === d.lavet), ny = r.status === 'completed' ? 'needs_action' : 'completed';
         if (!await this._todo('update_item', LISTE.retter, {item: r.uid, status: ny})) return;
         return this._toast(ny === 'completed' ? 'Markeret som lavet' : 'Ikke lavet endnu', () => this._todo('update_item', LISTE.retter, {item: r.uid, status: r.status})); }
+      if (d.tabs) return this._tabsArk(d.tabs);
       if (d.vare) { const v = this.L.indkob.find(x => x.uid === d.vare), ny = v.status === 'completed' ? 'needs_action' : 'completed';
-        if (v.description === 'AUTO-TABS' && ny === 'completed' && 'tabs' in this._st())  // spørg, hvor mange der blev købt
-          return this._ark(`<h2>Opvasketabs købt</h2><p class="dæmp" style="margin:0">Hvor mange købte du?</p><form class="felt" data-form="tabs_koebt"><input name="antal" type="number" min="1" max="1000" value="${this._st().tabs_pakke}" aria-label="Antal købt"><button class="knap">Gem</button></form>
-            <div class="knapper"><button class="knap sek" data-luk>Annullér</button></div>`, 'Opvasketabs');
+        if (v.description === 'AUTO-TABS' && ny === 'completed' && 'tabs' in this._st()) return this._tabsArk('tabs_koebt');  // spørg, hvor mange der blev købt
         if (!await this._todo('update_item', LISTE.indkob, {item: v.uid, status: ny})) return;
         return this._toast(ny === 'completed' ? `${del(v.summary)[0]} er i kurven` : `${del(v.summary)[0]} er tilbage på listen`, () => this._todo('update_item', LISTE.indkob, {item: v.uid, status: v.status})); }
       if (d.uge) { const v = this.L.indkob.find(x => x.uid === d.uge); return this._todo('update_item', LISTE.indkob, {item: v.uid, description: v.description === 'HVER-UGE' ? '' : 'HVER-UGE'}); }
