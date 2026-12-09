@@ -332,6 +332,10 @@
         "udloeb": {
           "name": "Expires",
           "description": "Fridge: expiry date."
+        },
+        "antal": {
+          "name": "Number of packs",
+          "description": "Several identical packs – each is stored on its own (can be reserved and taken out separately)."
         }
       }
     },
@@ -396,6 +400,62 @@
     "butikker": {
       "name": "Stores with reminder",
       "description": "The grocery stores around home that the in-store reminder knows (from OpenStreetMap) – nearest first."
+    },
+    "lager_ret": {
+      "name": "Edit stock item",
+      "description": "Changes the name, amount or location of one pack. A reservation for a dish is kept.",
+      "fields": {
+        "uid": {
+          "name": "Item",
+          "description": "The pack's id."
+        },
+        "navn": {
+          "name": "Name",
+          "description": "The item's name."
+        },
+        "maengde": {
+          "name": "Amount",
+          "description": "E.g. 500 g."
+        },
+        "sted": {
+          "name": "Location",
+          "description": "fryser (freezer), koel (fridge), skab (cupboard) or krydderi (spice)."
+        },
+        "optoening": {
+          "name": "Thawing",
+          "description": "1 or 2 days, or frost (cook from frozen)."
+        },
+        "udloeb": {
+          "name": "Expiry date",
+          "description": "Fridge and cupboard."
+        }
+      }
+    },
+    "basisvare": {
+      "name": "Staple",
+      "description": "Staples the family usually has (salt, spices, sauces, dry goods …): add from the catalogue or your own, rename, remove, Ran out (goes on the shopping list) and Restocked.",
+      "fields": {
+        "handling": {
+          "name": "Action",
+          "description": "tilfoej (add), omdoeb (rename), fjern (remove), tom (ran out), fyldt (restocked) or fra_lager."
+        },
+        "id": {
+          "name": "Staple",
+          "description": "The staple's id."
+        },
+        "navn": {
+          "name": "Name",
+          "description": "New name (add/rename)."
+        },
+        "uid": {
+          "name": "Stock item",
+          "description": "The spice in stock to move to staples (fra_lager)."
+        },
+        "status": {
+          "name": "Status",
+          "description": "New staple: hjemme (expected at home) or mangler (missing – goes on the shopping list right away)."
+        }
+      }
     }
   }
 }

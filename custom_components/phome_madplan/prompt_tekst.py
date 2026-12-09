@@ -50,7 +50,7 @@ T_LAGER_REGLER = (
 )
 T_MAENGDER = (
     '\n'
-    'Salt, peber og olie har familien altid – læg dem kun på indkøbslisten, hvis der skal bruges noget særligt.\n'
+    '{basis}\n'
     '{maengder}\n'
     'Laver du med vilje ekstra, så skriv præcis hvad resten bruges til (fx {frokost} næste dag eller en ret senere på ugen) – ellers skal der ikke være rester.\n'
     'Planlæg også rester: lav gerne lidt ekstra én dag (fx ris, kartofler eller kød), som bruges i en ret senere på ugen, og skriv det under FORBEREDELSE. Træk det fra på indkøbslisten, så der ikke købes dobbelt.\n'

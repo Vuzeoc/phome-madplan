@@ -69,3 +69,42 @@ EN_RET = {'navn': {'description': 'Rettens navn', 'required': True, 'selector': 
           'required': True,
           'selector': {'text': {'multiple': True}}}}
 
+# fmt: on
+
+
+def rens(struktur: dict, data) -> tuple[dict | None, str]:
+    """AI'ens svar tjekket mod strukturen, der blev sendt med: (renset svar, "") eller (None, hvad der var galt).
+    Tolerant, hvor det er ufarligt (tal som tekst, én tekst i stedet for en liste, valg med store bogstaver), ellers afvist –
+    så kalderen giver sin "AI'en svarede ikke"-besked, og intet eksisterende ændres."""
+    if not isinstance(data, dict):
+        return None, "svaret er ikke et objekt"
+    ud = dict(data)
+    for felt, d in struktur.items():
+        v, sel = ud.get(felt), d.get("selector") or {}
+        if v is None:
+            if d.get("required"):
+                return None, f"{felt} mangler"
+            continue
+        if "boolean" in sel:
+            if isinstance(v, str) and v.strip().lower() in ("true", "false"):
+                v = v.strip().lower() == "true"
+            if not isinstance(v, bool):
+                return None, f"{felt} er ikke sand/falsk"
+        elif "select" in sel:
+            valg = [str(x).lower() for x in sel["select"].get("options", [])]
+            liste = v if isinstance(v, list) else [v]
+            if not all(isinstance(x, str) and x.strip().lower() in valg for x in liste):
+                return None, f"{felt} har et ugyldigt valg"
+            v = [x.strip().lower() for x in liste] if sel["select"].get("multiple") else liste[0].strip().lower()
+        elif "text" in sel:
+            if (sel.get("text") or {}).get("multiple"):
+                liste = v.split("\n") if isinstance(v, str) else v
+                if not isinstance(liste, list) or not all(isinstance(x, (str, int, float)) for x in liste):
+                    return None, f"{felt} er ikke en liste af tekster"
+                v = [str(x) for x in liste]
+            elif isinstance(v, (int, float)) and not isinstance(v, bool):
+                v = str(v)
+            elif not isinstance(v, str):
+                return None, f"{felt} er ikke tekst"
+        ud[felt] = v
+    return ud, ""

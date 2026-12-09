@@ -134,6 +134,35 @@
   const lagerSted = p => { const l = String(p.description || '').split('\n')[0]; return /^Krydderi/.test(l) ? 'krydderi' : /^I skabet/.test(l) ? 'skab' : /^(På køl|Tøet)/.test(l) ? 'koel' : 'fryser'; };
   const bruges = p => { const m = String(p.description || '').match(/Bruges (\d{4}-\d{2}-\d{2}): ([^\n]+)/); return m ? {dato: m[1], ret: m[2].trim()} : null; };
   const STED = {fryser: ['Fryser', 'mdi:snowflake'], koel: ['Køleskab', 'mdi:fridge-outline'], skab: ['Skab', 'mdi:archive-outline'], krydderi: ['Krydderier', 'mdi:shaker-outline']};
+  // Varenavne som i backend (vare.py): uden mængder, parenteser, størrelsesord og flertal – præcis vare, aldrig et delvist ord
+  const MÆNGDE = /(?<![\p{L}\d_%,.\-])(?:\d+\s*[×x]\s*)?(\d+(?:[.,]\d+)?)(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*(kg|gram|g|ml|cl|dl|liter|l|stk|spsk|tsk|dåser|dåse|pakker|pakke|bundter|bundt|fed|poser|pose|glas|knivspids)?\.?(?![\p{L}\d_%\-])/giu;
+  const STØRRELSE = new Set(['stor', 'store', 'lille', 'små', 'mellemstor', 'mellemstore', 'ca', 'ca.', 'à']);
+  const FLERTAL = {tomater: 'tomat', gulerødder: 'gulerod', kartofler: 'kartoffel', peberfrugter: 'peberfrugt', agurker: 'agurk', citroner: 'citron', æbler: 'æble',
+    pærer: 'pære', bananer: 'banan', porrer: 'porre', champignoner: 'champignon', squasher: 'squash', auberginer: 'aubergine', limefrugter: 'lime'};
+  const varenavn = t => String(t).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(MÆNGDE, ' ').replace(/[^a-zæøåé ]/g, ' ').split(/\s+/)
+    .filter(w => w && !STØRRELSE.has(w)).map(w => FLERTAL[w] || w).join(' ');
+  const udenMængde = t => String(t).replace(MÆNGDE, ' ').replace(/\s+/g, ' ').trim().replace(/^[-·\s]+|[-·\s]+$/g, '');
+  const mængdeAf = t => { MÆNGDE.lastIndex = 0; const m = String(t).match(MÆNGDE); return m ? m.map(x => x.trim()).join(' ') : ''; };
+  const udløb = p => (String(p.description || '').match(/udløber (\d{4}-\d{2}-\d{2})/) || [])[1];
+  const BASIS = 'BASIS:';
+  // Basisvarer at vælge fra – et katalog, ikke en indkøbsliste. Intet er valgt på forhånd; egne varer kan tilføjes.
+  const KATALOG = [
+    ['Salt og peber', ['Salt', 'Flagesalt', 'Sort peber', 'Hvid peber']],
+    ['Tørrede krydderurter', ['Tørret oregano', 'Tørret basilikum', 'Tørret timian', 'Tørret rosmarin', 'Tørret persille', 'Tørret dild', 'Laurbærblade', 'Herbes de Provence']],
+    ['Krydderier', ['Paprika', 'Røget paprika', 'Karry', 'Spidskommen', 'Chiliflager', 'Chilipulver', 'Kanel', 'Garam masala', 'Gurkemeje', 'Stødt koriander', 'Ingefærpulver',
+      'Cayennepeber', 'Muskatnød', 'Allehånde', 'Kardemomme', 'Hvidløgspulver', 'Løgpulver', 'Fennikelfrø', 'Nelliker', 'Tacokrydderi']],
+    ['Olie og eddike', ['Neutral stegeolie', 'Olivenolie', 'Sesamolie', 'Riseddike', 'Balsamico', 'Æblecidereddike', 'Hvidvinseddike', 'Eddike']],
+    ['Asiatiske saucer', ['Østerssauce', 'Lys sojasauce', 'Mørk sojasauce', 'Fiskesauce', 'Hoisinsauce', 'Teriyakisauce', 'Sød chilisauce', 'Sriracha', 'Ketjap manis']],
+    ['Karrypasta og smagsgivere', ['Rød karrypasta', 'Grøn karrypasta', 'Gul karrypasta', 'Miso', 'Sambal oelek', 'Tamarindpasta', 'Harissa', 'Gochujang']],
+    ['Saucer og tilbehør', ['Ketchup', 'Mayonnaise', 'Worcestershiresauce', 'Barbecuesauce', 'Dijonsennep', 'Grov sennep', 'Pesto', 'Tahin', 'Peanutbutter', 'Tabasco', 'Honning']],
+    ['Bouillon og fond', ['Grøntsagsbouillon', 'Hønsebouillon', 'Oksebouillon', 'Fiskebouillon', 'Grøntsagsfond', 'Hønsefond', 'Oksefond', 'Fiskefond']],
+    ['Tørvarer', ['Jasminris', 'Basmatiris', 'Risottoris', 'Grødris', 'Risnudler', 'Ægnudler', 'Pasta', 'Spaghetti', 'Lasagneplader', 'Couscous', 'Bulgur', 'Quinoa', 'Røde linser',
+      'Grønne linser', 'Havregryn']],
+    ['Dåser og glas', ['Kokosmælk', 'Hakkede tomater', 'Tomatpuré', 'Passata', 'Kikærter', 'Kidneybønner', 'Hvide bønner', 'Sorte bønner', 'Majs', 'Bambusskud', 'Oliven', 'Kapers']],
+    ['Bagning og panering', ['Hvedemel', 'Fuldkornshvedemel', 'Rugmel', 'Majsstivelse', 'Kartoffelmel', 'Rasp', 'Pankorasp', 'Bagepulver', 'Natron', 'Tørgær', 'Sukker', 'Rørsukker',
+      'Flormelis', 'Vaniljesukker', 'Kakao']],
+    ['Nødder, frø og tørret frugt', ['Peanuts', 'Cashewnødder', 'Mandler', 'Valnødder', 'Sesamfrø', 'Solsikkekerner', 'Græskarkerner', 'Hørfrø', 'Rosiner', 'Tørrede tranebær']],
+  ];
 
   // "Hvorfor er retten med?" – kun det, lageret, tilbuddene eller familiens svar kan underbygge
   const hvorfor = (ret, lager, butik) => {
@@ -177,6 +206,8 @@ h1{font-size:clamp(26px,4.2vw,40px);line-height:1.12;margin:8px 0 14px;font-weig
 h2{margin:0;font-size:20px}
 .fakta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .fakta span{background:rgba(255,255,255,.04);border:1px solid var(--kant);border-radius:10px;padding:5px 10px;font-size:13px;color:var(--dæmp)}.fakta b{color:var(--tekst);font-weight:600}
+.fakta .tid{color:var(--rav);border-color:var(--rav);font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:6px}.fakta .tid b{color:var(--rav);font-weight:800}.fakta .tid ha-icon{--mdc-icon-size:18px}
+.tider{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.tider div{background:rgba(255,255,255,.03);border:1px solid var(--kant);border-radius:12px;padding:8px 12px;flex:1 1 0;min-width:88px;max-width:170px}.tider small{display:block;font-size:11px;color:var(--dæmp);letter-spacing:.06em;text-transform:uppercase;font-weight:700}.tider b{font-size:22px}.tider .alt{border-color:var(--rav)}.tider .alt b,.tider .alt ha-icon{color:var(--rav)}.tider ha-icon{--mdc-icon-size:20px;margin-right:4px;vertical-align:-3px}
 .knapper{display:flex;gap:10px;flex-wrap:wrap}
 .knap{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;min-height:46px;
  background:linear-gradient(135deg,rgba(92,194,131,.28),rgba(92,194,131,.12));color:#fff;box-shadow:inset 0 0 0 1px rgba(92,194,131,.55)}
@@ -217,6 +248,20 @@ details.kurv summary{cursor:pointer;color:var(--dæmp);font-weight:600;font-size
 .opskrift .ind{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .tilbage{display:inline-flex;align-items:center;gap:6px;color:var(--tu);font-weight:700;padding:8px 0}
 .to{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start}
+.hjem{color:var(--tu);font-size:13px;font-weight:600;white-space:nowrap}
+.ark form>input,.ark .felt input{background:rgba(255,255,255,.04);border:1px solid var(--kant);border-radius:12px;padding:12px 14px;color:var(--tekst);min-width:0}
+.lbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lbar input{flex:1 1 220px;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--kant);border-radius:12px;padding:12px 14px}
+.lfaner{display:flex;flex-wrap:wrap;gap:6px}.lfaner button{padding:8px 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--kant);font-weight:600;font-size:13px;color:#d9c9c0}
+.lfaner button.on{background:var(--tu-b);color:var(--tu);box-shadow:inset 0 0 0 1px rgba(92,194,131,.55)}.lfaner small{opacity:.7;margin-left:4px}
+.ltop{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.lgrp{border-top:1px solid var(--kant);padding:12px 0}.lgrp:first-of-type{border-top:0}.lgrp .rk{border:0;padding:0}
+.lgrp .knapper{gap:6px;margin-top:8px}.pak{margin:8px 0 0 14px;padding-left:12px;border-left:2px solid var(--kant)}.pak .rk{padding:8px 0}
+.lsted{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dæmp);font-weight:700;margin:14px 0 2px}.lsted:first-child{margin-top:0}
+.btab .rk{flex-wrap:wrap}.katalog{display:flex;flex-direction:column;gap:6px}
+.kat{border:1px solid var(--kant);border-radius:12px;padding:0 12px}.kat summary{cursor:pointer;padding:11px 0;font-weight:600;display:flex;gap:8px;align-items:center}
+.kat summary small{margin-left:auto;color:var(--tu);font-weight:600}.kat .valg{padding-bottom:12px}.kat .valg button{min-height:40px;padding:8px 12px}
+.kat .valg button.on{background:var(--tu-b);color:var(--tu);box-shadow:inset 0 0 0 1px rgba(92,194,131,.55)}.kat .valg button[disabled]{opacity:.7;cursor:default}
+.køkken{margin:0 0 4px;color:var(--tu);font-size:14px}.bst{font-size:13px;color:var(--dæmp);min-width:150px}.bst.mangler{color:var(--rav)}
 .ingr{list-style:none;padding:0;margin:0;font-size:18px}.ingr li{padding:9px 0;border-top:1px solid var(--kant)}.ingr li:first-child{border-top:0}
 .trin{list-style:none;padding:0;margin:0;counter-reset:t;font-size:19px;line-height:1.5}
 .trin li{counter-increment:t;display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--kant)}.trin li:first-child{border-top:0}
@@ -224,6 +269,7 @@ details.kurv summary{cursor:pointer;color:var(--dæmp);font-weight:600;font-size
 .port{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .port div{background:rgba(255,255,255,.03);border:1px solid var(--kant);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--dæmp)}.port b{display:block;color:var(--tekst)}
 .slør{position:fixed;inset:0;z-index:30;background:rgba(15,8,16,.7);display:grid;place-items:end center;padding:0 12px}
+@media (min-width:701px){.slør{place-items:center}.ark{border-bottom:1px solid var(--kant);border-radius:20px;padding-bottom:22px}}
 .ark{width:min(560px,100%);background:var(--fast);border:1px solid var(--kant);border-bottom:0;border-radius:20px 20px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;gap:12px;max-height:88vh;overflow-y:auto}
 .valg{display:flex;flex-wrap:wrap;gap:8px}.valg button{padding:10px 14px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--kant);font-weight:600;min-height:44px}
 .valg button.on{box-shadow:inset 0 0 0 1px var(--tu);background:var(--tu-b);color:#fff}
@@ -253,7 +299,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     constructor() { super(); this.L = {retter: [], indkob: [], lager: []}; this.S = {fane: 'i-aften'}; this.tilbud = []; this.hygge = {}; }
     set hass(h) {
       const første = !this._hass; this._hass = h;
-      const st = h.states['sensor.phome_madplan_status'];
+      const st = h.states[this._statusId(h)];
       GRUND = Number(st?.attributes?.portioner) || 2.75; // gæster regnes ud fra familiens egne portioner
       if (første) this._start(); else if (this._statusAendret(h)) this._vis();
     }
@@ -263,7 +309,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     _statusAendret(h) {
       const antal = Object.keys(h.states).length;
       if (antal !== this._antal) { this._antal = antal; this._kurIds = Object.keys(h.states).filter(id => id.startsWith('sensor.') && h.states[id].attributes?.person && 'ugens_maal' in h.states[id].attributes); }
-      const nye = [h.states['sensor.phome_madplan_status'], ...(this._kurIds || []).map(id => h.states[id])];
+      const nye = [h.states[this._statusId(h)], ...(this._kurIds || []).map(id => h.states[id])];
       if (this._sidst && nye.length === this._sidst.length && nye.every((x, i) => x === this._sidst[i])) return false;
       this._sidst = nye; return true;
     }
@@ -273,6 +319,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       this._abon = null; removeEventListener('hashchange', this._hc); removeEventListener('popstate', this._ps); clearInterval(this._ur); this._luk(true);
     }
     _abonner() {
+      Object.assign(LISTE, this._st().entiteter || {});
       this._abon = Object.entries(LISTE).map(([k, e]) => this._hass.connection.subscribeMessage(m => { this.L[k] = m.items || []; this._vis(); }, {type: 'todo/item/subscribe', entity_id: e})
         .catch(err => { this._fejl(`Listen ${e} kan ikke læses: ${err.message || err}`); return null; }));
       addEventListener('hashchange', this._hc); addEventListener('popstate', this._ps);
@@ -289,9 +336,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       this.R.addEventListener('change', e => { if (e.target.tagName === 'SELECT' && e.target.dataset.person !== undefined) { this.S.person = e.target.value; this._vis(); } });
       this.R.addEventListener('toggle', e => {
         if (e.target.dataset?.kurv !== undefined) this.S.kurv = e.target.open;
+        if (e.target.dataset?.kat !== undefined && !this.S.lsøg) { const å = this.S.kåbne ||= [], k = e.target.dataset.kat; e.target.open ? å.includes(k) || å.push(k) : å.splice(å.indexOf(k), 1); }
         if (e.target.dataset?.butikker !== undefined) { this.S.blist = e.target.open; if (e.target.open && !this.blist) this._hentButikker(); }
       }, true);
-      this.R.addEventListener('input', e => { if (e.target.dataset.h) { this.hygge[e.target.dataset.h] = Number(e.target.value) || 0; this._hyggeSum(); } });
+      this.R.addEventListener('input', e => { if (e.target.dataset.lsøg !== undefined) { this.S.lsøg = e.target.value; const k = this.R.querySelector('.lbar ~ .lfaner + .kort');
+          if (k) k.innerHTML = this.S.lfane === 'basis' ? this._basis(this.L.lager.filter(p => p.status === 'needs_action')) : this._lagerListe(this.L.lager.filter(p => p.status === 'needs_action'), this.S.lfane || 'alle'); return; }
+        if (e.target.dataset.h) { this.hygge[e.target.dataset.h] = Number(e.target.value) || 0; this._hyggeSum(); } });
       this.R.addEventListener('keydown', e => { if (e.key === 'Escape' && this.R.getElementById('lag').innerHTML) this._luk(); });
       const h = location.hash.slice(1); if (FANER.some(f => f[0] === h)) this.S.fane = h;
       // Tilbage (mus, Android, browser): lukker først et åbent vindue, derefter forrige fane – appen forlades først til sidst
@@ -314,7 +364,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     }
 
     // ---------- hjælpere ----------
-    _st() { return this._hass.states['sensor.phome_madplan_status']?.attributes || {}; }
+    _st() { return this._hass.states[this._statusId(this._hass)]?.attributes || {}; }
+    // Status-sensoren og listerne findes, også hvis brugeren har omdøbt dem (sensoren fortæller listernes rigtige id'er)
+    _statusId(h) {
+      if (!h.states[this._sid]) this._sid = h.states['sensor.phome_madplan_status'] ? 'sensor.phome_madplan_status'
+        : Object.keys(h.states).find(id => id.startsWith('sensor.') && h.states[id].attributes?.entiteter && 'basis_daekker' in h.states[id].attributes) || 'sensor.phome_madplan_status';
+      return this._sid;
+    }
     _kur() { return Object.entries(this._hass.states).filter(([id, s]) => id.startsWith('sensor.') && s.attributes?.person && 'ugens_maal' in s.attributes).map(([id, s]) => ({...s, entity_id: id})); }
     _iDag() { return iso(new Date()); }
     _retter() { return this.L.retter.filter(r => String(r.description || '').startsWith('AI-MADPLAN') && r.due).sort((a, b) => a.due.localeCompare(b.due)); }
@@ -376,8 +432,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       const kort = r ? (() => {
         const f = felter(r.description), lavet = r.status === 'completed', hv = hvorfor(r, this.L.lager, st.butik), mp = kurPortioner(f['MIN PORTION'], this._kur().map(x => x.attributes.navn)).map(([n, t]) => [n, (t.match(/(\d{3,4})\s*kcal/) || [])[1]]).filter(x => x[1]);
         return `<section class="kort ${lavet ? 'lavet' : 'rav'}"><p class="et">${ik('mdi:silverware-fork-knife')}I aften<span class="pill ${lavet ? 'ok' : 'rav'}">${lavet ? 'Lavet' : dagNavn(d)}</span></p>
-          <div class="dag">${pæn(d)} · ${minutter(f['SAMLET TID'])} min</div><h1>${esc(r.summary.split(' - ').slice(1).join(' - '))}</h1>
-          <div class="fakta"><span><b>${f.ingredienser.length}</b> ingredienser</span>${mp.map(([n, k]) => `<span>${n ? esc(n) : 'Kur-portion'} <b>${k} kcal</b></span>`).join('')}${/GÆSTER: /.test(r.description) ? '<span><b>Med gæster</b></span>' : ''}</div>
+          <div class="dag">${pæn(d)}</div><h1>${esc(r.summary.split(' - ').slice(1).join(' - '))}</h1>
+          <div class="fakta">${minutter(f['SAMLET TID']) ? `<span class="tid">${ik('mdi:clock-outline')}<b>${minutter(f['SAMLET TID'])} min</b> i alt</span>` : ''}<span><b>${f.ingredienser.length}</b> ingredienser</span>${mp.map(([n, k]) => `<span>${n ? esc(n) : 'Kur-portion'} <b>${k} kcal</b></span>`).join('')}${/GÆSTER: /.test(r.description) ? '<span><b>Med gæster</b></span>' : ''}</div>
           <div class="knapper"><button class="knap" data-opskrift="${esc(r.uid)}">${ik('mdi:book-open-variant')}Åbn opskrift</button>
           <button class="knap ${lavet ? 'ok' : 'sek'}" data-lavet="${esc(r.uid)}">${ik('mdi:check')}${lavet ? 'Lavet – fortryd' : 'Markér som lavet'}</button></div>
           ${hv.length ? `<details class="hvorfor"><summary>Hvorfor er retten med?</summary><ul>${hv.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}.</li>`).join('')}</ul></details>` : ''}</section>`;
@@ -446,28 +502,125 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         <form class="felt" data-form="${hvad}"><input name="antal" type="number" min="${koeb ? 1 : 0}" max="1000" value="${koeb ? st.tabs_pakke : st.tabs ?? ''}" aria-label="Antal"><button class="knap">Gem</button></form>
         <div class="knapper"><button class="knap sek" data-luk>Annullér</button></div>`, 'Opvasketabs');
     }
+    // Lageret: overblik øverst (tag op / brug snart), søg + tilføj, faner, ens varer samlet i grupper (hver pakke gemmes stadig for sig)
     _lager() {
-      const åbne = this.L.lager.filter(p => p.status === 'needs_action'), d = this._iDag(), grp = {};
-      for (const p of åbne) (grp[lagerSted(p)] ||= []).push(p);
-      const række = p => { const b = bruges(p), s = lagerSted(p), l1 = String(p.description || '').split('\n')[0];
-        return `<div class="rk"><span class="tx"><b>${esc(p.summary)}</b><small>${esc(l1)}${b ? ` · ${esc(dagNavn(b.dato).toLowerCase())}: ${esc(b.ret)}` : s === 'fryser' || /udløber/.test(l1) ? ' · ikke planlagt' : ''}</small></span>
-          ${s === 'fryser' ? `<button class="knap sek lille" data-taget="${esc(p.uid)}">Taget op</button>` : `<button class="knap sek lille" data-brugt="${esc(p.uid)}">Brugt</button>`}</div>`; };
-      const op = åbne.filter(p => { const b = bruges(p), n = (String(p.description).match(/Optøning (\d) døgn/) || [])[1]; if (!b || !n) return false; const om = Math.round((fraIso(b.dato) - fraIso(d)) / 864e5); return om >= 1 && om <= Number(n); });
-      const st = this._st(), tabs = 'tabs' in st ? `<section class="kort"><div class="rk" style="border:0;padding:0"><span class="tx">
+      const åbne = this.L.lager.filter(p => p.status === 'needs_action'), d = this._iDag(), st = this._st(), fane = this.S.lfane || 'alle';
+      const om = dato => Math.round((fraIso(dato) - fraIso(d)) / 864e5);
+      const op = åbne.filter(p => { const b = bruges(p), n = (String(p.description).match(/Optøning (\d) døgn/) || [])[1]; return b && n && om(b.dato) >= 1 && om(b.dato) <= Number(n); });
+      const snart = åbne.filter(p => udløb(p) && om(udløb(p)) <= 3).sort((a, b) => udløb(a).localeCompare(udløb(b)));
+      const tal = {alle: åbne.length, fryser: 0, koel: 0, skab: 0, basis: (st.basis || []).length};
+      for (const p of åbne) if (p.summary && lagerSted(p) in tal) tal[lagerSted(p)]++;
+      const navne = {alle: 'Alle', fryser: 'Fryser', koel: 'Køleskab', skab: 'Skab', basis: 'Basisvarer'};
+      const top = [op.length ? `<section class="kort or"><p class="et">${ik('mdi:snowflake')}Tag op i aften</p>${op.map(p => `<div class="rk"><span class="tx"><b>${esc(p.summary)}</b><small>Til ${esc(dagNavn(bruges(p).dato).toLowerCase())}: ${esc(bruges(p).ret)} · påmindelse kl. 19</small></span><button class="knap lille" data-taget="${esc(p.uid)}">${ik('mdi:check')}Taget op</button></div>`).join('')}</section>` : '',
+        snart.length ? `<section class="kort rav"><p class="et">${ik('mdi:clock-alert-outline')}Brug snart</p>${snart.map(p => `<div class="rk"><span class="tx"><b>${esc(p.summary)}</b><small>${this._udløbTekst(udløb(p), om(udløb(p)))}${bruges(p) ? ' · ' + esc(dagNavn(bruges(p).dato).toLowerCase()) + ': ' + esc(bruges(p).ret) : ''}</small></span><button class="knap sek lille" data-brugt="${esc(p.uid)}">Brugt</button></div>`).join('')}</section>` : ''].join('');
+      const indhold = fane === 'basis' ? this._basis(åbne) : this._lagerListe(åbne, fane);
+      const tabs = 'tabs' in st ? `<section class="kort"><p class="et">${ik('mdi:spray-bottle')}Husholdning</p><div class="rk" style="border:0;padding:0"><span class="tx">
         <b>${ik('mdi:dishwasher')} Opvasketabs: ${st.tabs ?? 'ikke talt'}</b><small>${st.tabs_sidst ? 'sidste vask ' + naar(st.tabs_sidst) + ' · ' : ''}kommer på indkøbslisten, når der er ${st.tabs_graense} tilbage</small></span>
         <span style="display:flex;gap:6px"><button class="knap lille" data-tabs="tabs_koebt">Købt</button><button class="knap sek lille" data-tabs="tabs_saet">Ret</button></span></div></section>` : '';
-      return `<div class="grid"><div class="kol">
-        ${op.length ? `<section class="kort or"><p class="et">${ik('mdi:snowflake')}Tag op i aften</p>${op.map(p => `<p class="stor">${esc(p.summary)}</p><p class="dæmp">Til ${esc(dagNavn(bruges(p).dato).toLowerCase())}: ${esc(bruges(p).ret)}. Påmindelse kl. 19.</p><button class="knap lille" data-taget="${esc(p.uid)}">${ik('mdi:check')}Taget op</button>`).join('')}</section>` : ''}
-        ${tabs}
-        ${['koel', 'skab', 'krydderi'].map(s => `<section class="kort"><p class="et">${ik(STED[s][1])}${STED[s][0]}<span class="pill tu">${(grp[s] || []).length}</span></p>${(grp[s] || []).map(række).join('') || '<p class="dæmp">Intet skrevet ind.</p>'}</section>`).join('')}
-        </div><div class="kol"><section class="kort"><p class="et">${ik('mdi:snowflake')}Fryser<span class="pill tu">${(grp.fryser || []).length}</span></p>${(grp.fryser || []).map(række).join('') || '<p class="dæmp">Intet skrevet ind.</p>'}</section>
-        <section class="kort"><p class="et">${ik('mdi:plus')}Tilføj vare</p><form data-form="lager">
-          <div class="felt" style="margin-top:0"><input name="navn" placeholder="Vare, fx hakket oksekød" aria-label="Vare" required><input name="maengde" placeholder="Mængde, fx 500 g" aria-label="Mængde"></div>
-          <div class="felt"><select name="sted" aria-label="Sted">${Object.entries(STED).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('')}</select>
-            <select name="optoening" aria-label="Optøning (fryser)"><option value="1">Optøning 1 døgn</option><option value="2">Optøning 2 døgn</option><option value="frost">Steges frosne</option></select>
-            <input name="udloeb" type="date" aria-label="Udløbsdato (køleskab)"></div>
-          <p class="dæmp" style="margin:8px 0">Fryser: vælg optøning. Køleskab: skriv udløbsdato, hvis AI'en skal planlægge med varen. Skab og krydderier tælles som "hjemme".</p>
-          <button class="knap">Tilføj til lageret</button></form></section></div></div>`;
+      return `<div class="kol">${top ? `<div class="ltop">${top}</div>` : ''}
+        <div class="lbar"><input type="search" data-lsøg placeholder="Søg på lageret" aria-label="Søg på lageret" value="${esc(this.S.lsøg || '')}">
+          <button class="knap" data-lny="${fane === 'alle' ? 'fryser' : fane}">${ik('mdi:plus')}Tilføj vare</button></div>
+        <div class="lfaner" role="tablist" aria-label="Lagerets dele">${Object.entries(navne).map(([k, n]) => `<button role="tab" aria-selected="${k === fane}" class="${k === fane ? 'on' : ''}" data-lfane="${k}">${n}<small>${tal[k]}</small></button>`).join('')}</div>
+        <section class="kort">${indhold}</section>${tabs}</div>`;
+    }
+    _udløbTekst(dato, n) { return n < 0 ? `udløb ${fraIso(dato).getDate()}/${fraIso(dato).getMonth() + 1}` : n === 0 ? 'udløber i dag' : n === 1 ? 'udløber i morgen' : `udløber ${dagNavn(dato).toLowerCase()}`; }
+    _køkken(ingr) {  // "Bruger fra jeres køkken: Østerssauce, sojasauce og jasminris"
+      const n = [...new Set(ingr.filter(i => this._hjemme(i)).map(i => udenMængde(i.replace(/\([^)]*\)/g, '')).replace(/^(spsk|tsk|dl|g|kg|ml|l|stk|fed|knivspids)\s+/i, '')))];
+      if (!n.length) return '';
+      const t = n.map((x, i) => i ? x.toLowerCase() : x[0].toUpperCase() + x.slice(1));
+      return `<p class="køkken">${ik('mdi:shaker-outline')} Bruger fra jeres køkken: ${esc(t.length > 1 ? t.slice(0, -1).join(', ') + ' og ' + t.at(-1) : t[0])}</p>`;
+    }
+    _hjemme(ingrediens) { return (this._st().basis_daekker || []).includes(varenavn(ingrediens)); }
+    // Ens varer (samme navn og sted) vises samlet; pakkerne står hver for sig, når gruppen foldes ud
+    _lagerListe(åbne, fane) {
+      const søg = varenavn(this.S.lsøg || ''), steder = fane === 'alle' ? ['fryser', 'koel', 'skab', 'krydderi'] : [fane], d = this._iDag();
+      const del_ = steder.map(s => {
+        const grp = {};
+        for (const p of åbne.filter(p => lagerSted(p) === s)) (grp[varenavn(p.summary) || p.summary] ||= []).push(p);
+        const rækker = Object.entries(grp).filter(([k]) => !søg || k.includes(søg)).sort(([a], [b]) => a.localeCompare(b, 'da')).map(([k, pk]) => this._gruppe(s, k, pk, d)).join('');
+        return rækker ? (fane === 'alle' ? `<p class="lsted">${STED[s][0]}</p>` : '') + rækker : '';
+      }).join('');
+      return del_ || (søg ? `<p class="dæmp">Ingen varer hedder "${esc(this.S.lsøg)}".</p><button class="knap lille" data-lny="${fane === 'alle' ? 'fryser' : fane}">${ik('mdi:plus')}Tilføj "${esc(this.S.lsøg.trim())}"</button>`
+        : `<p class="dæmp">${fane === 'alle' ? 'Lageret er tomt. Tryk Tilføj vare.' : `Intet i ${STED[fane][0].toLowerCase()}.`}</p>`);
+    }
+    _gruppe(s, k, pk, d) {
+      const navn = udenMængde(pk[0].summary) || pk[0].summary, mg = pk.map(p => mængdeAf(p.summary)), ens = mg.every(x => x === mg[0]);
+      const st = pk.length === 1 ? (mg[0] || '') : `${pk.length} ${s === 'fryser' ? 'pakker' : 'stk'}${mg[0] && ens ? ' à ' + mg[0] : mg.some(Boolean) ? ' · ' + mg.filter(Boolean).join(', ') : ''}`;
+      const res = pk.filter(bruges).sort((a, b) => bruges(a).dato.localeCompare(bruges(b).dato));
+      const resT = res.length ? `${res.length === pk.length && pk.length === 1 ? 'reserveret' : res.length + ' reserveret'} til ${[...new Set(res.map(p => dagNavn(bruges(p).dato).toLowerCase()))].join(', ')}` : '';
+      const ud = pk.map(udløb).filter(Boolean).sort()[0], key = s + '|' + k, åben = (this.S.lgrp || []).includes(key);
+      const tekst = [st, resT, ud ? this._udløbTekst(ud, Math.round((fraIso(ud) - fraIso(d)) / 864e5)) : ''].filter(Boolean).join(' · ');
+      const brug = s === 'fryser' ? (pk.length === 1 ? `<button class="knap sek lille" data-taget="${esc(pk[0].uid)}">Tag op</button>` : `<button class="knap sek lille" data-lvælg="${esc(key)}">Tag én op</button>`)
+        : (pk.length === 1 ? `<button class="knap sek lille" data-brugt="${esc(pk[0].uid)}">Brugt</button>` : `<button class="knap sek lille" data-lvælg="${esc(key)}">Brug én</button>`);
+      return `<div class="lgrp"><div class="rk"><span class="tx"><b>${esc(navn)}</b>${tekst ? `<small>${esc(tekst)}</small>` : ''}</span></div>
+        <div class="knapper"><button class="knap sek lille" data-lgrp="${esc(key)}" aria-expanded="${åben}">${åben ? 'Skjul' : pk.length > 1 ? 'Vis pakker' : 'Detaljer'}</button>${brug}</div>
+        ${åben ? `<div class="pak">${pk.map(p => this._pakke(p, s)).join('')}</div>` : ''}</div>`;
+    }
+    _pakke(p, s) {
+      const b = bruges(p), l1 = String(p.description || '').split('\n')[0];
+      return `<div class="rk"><span class="tx"><b>${esc(mængdeAf(p.summary) || p.summary)}</b><small>${esc(l1)}${b ? ` · reserveret til ${esc(dagNavn(b.dato).toLowerCase())}: ${esc(b.ret)}` : ''}</small></span>
+        <span style="display:flex;gap:6px;flex-wrap:wrap">${s === 'fryser' ? `<button class="knap sek lille" data-taget="${esc(p.uid)}">Tag op</button>` : `<button class="knap sek lille" data-brugt="${esc(p.uid)}">Brugt</button>`}
+        <button class="knap sek lille" data-lret="${esc(p.uid)}" aria-label="Ret ${esc(p.summary)}">Ret</button></span></div>`;
+    }
+    // "Tag én op" / "Brug én" med flere pakker: vælg tydeligt hvilken (den, der er reserveret først, står øverst)
+    _vælgPakke(key) {
+      const [s, k] = key.split('|'), pk = this.L.lager.filter(p => p.status === 'needs_action' && lagerSted(p) === s && (varenavn(p.summary) || p.summary) === k)
+        .sort((a, b) => (bruges(a)?.dato || '9').localeCompare(bruges(b)?.dato || '9'));
+      const fryser = s === 'fryser';
+      this._ark(`<h2>${fryser ? 'Tag en pakke op' : 'Brug en pakke'}: ${esc(udenMængde(pk[0]?.summary || ''))}</h2><p class="dæmp" style="margin:0">Vælg pakken${fryser ? ' – den kommer i køleskabet' : ''}.</p>
+        <div class="valg">${pk.map(p => { const b = bruges(p); return `<button data-${fryser ? 'taget' : 'brugt'}="${esc(p.uid)}">${esc(mængdeAf(p.summary) || p.summary)} · ${b ? `reserveret til ${esc(dagNavn(b.dato).toLowerCase())}: ${esc(b.ret)}` : 'ikke reserveret'}</button>`; }).join('')}</div>
+        <button class="knap sek" data-luk>Annullér</button>`, fryser ? 'Tag op' : 'Brug');
+    }
+    // Tilføj vare: felterne afhænger af placeringen (vælges på forhånd ud fra fanen)
+    _lagerNy(sted, navn = this.S.lsøg || '') {
+      const valg = ['fryser', 'koel', 'skab', 'basis'].map(k => `<button class="${k === sted ? 'on' : ''}" data-lny="${k}" aria-pressed="${k === sted}">${k === 'basis' ? 'Basisvare' : STED[k][0]}</button>`).join('');
+      const felt = {
+        fryser: `<input name="navn" placeholder="Vare, fx hakket oksekød" aria-label="Vare" required><div class="felt"><input name="antal" type="number" min="1" max="20" value="1" aria-label="Antal pakker"><input name="maengde" placeholder="Mængde pr. pakke, fx 500 g" aria-label="Mængde pr. pakke"></div>
+          <div class="felt"><select name="optoening" aria-label="Optøning"><option value="1">Optøning 1 døgn</option><option value="2">Optøning 2 døgn</option><option value="frost">Steges frosne</option></select></div>`,
+        koel: `<input name="navn" placeholder="Vare, fx mælk" aria-label="Vare" required><div class="felt"><input name="maengde" placeholder="Mængde, fx 1 l" aria-label="Mængde"><input name="udloeb" type="date" aria-label="Udløbsdato (valgfri)"></div>
+          <p class="dæmp" style="margin:0">Med udløbsdato planlægger AI'en varen før den dato.</p>`,
+        skab: `<input name="navn" placeholder="Vare, fx ris" aria-label="Vare" required><div class="felt"><input name="maengde" placeholder="Mængde, fx 1 kg" aria-label="Mængde"><input name="udloeb" type="date" aria-label="Udløbsdato (valgfri)"></div>`,
+        basis: `<input name="navn" placeholder="Basisvare, fx kardemomme" aria-label="Basisvare" required>
+          <div class="felt"><select name="status" aria-label="Status"><option value="hjemme">Forventes hjemme</option><option value="mangler">Mangler – sæt på indkøbslisten</option></select></div><p class="dæmp" style="margin:0">En basisvare forventes hjemme – den tælles ikke. Den står stadig i opskrifterne, men kommer kun på indkøbslisten, når I trykker "Løbet tør".</p>`}[sted];
+      this._ark(`<h2>Tilføj vare</h2><div class="lfaner">${valg}</div><form data-form="lagerny" data-sted="${sted}" style="display:flex;flex-direction:column;gap:10px">${felt}
+        <button class="knap">${sted === 'basis' ? 'Tilføj basisvare' : sted === 'fryser' ? 'Tilføj til fryseren' : 'Tilføj til lageret'}</button></form><button class="knap sek" data-luk>Annullér</button>`, 'Tilføj vare');
+      const f = this.R.querySelector('.ark input[name=navn]'); if (f) { f.value = navn.trim().replace(/^./, c => c.toUpperCase()); f.focus(); }
+    }
+    _lagerRet(uid) {
+      const p = this.L.lager.find(x => x.uid === uid); if (!p) return;
+      const s = lagerSted(p), l1 = String(p.description || '').split('\n')[0], opt = (l1.match(/Optøning (\d)/) || [])[1] || (/frosne/.test(l1) ? 'frost' : '1');
+      this._ark(`<h2>Ret ${esc(udenMængde(p.summary))}</h2><form data-form="lagerret" data-uid="${esc(uid)}" style="display:flex;flex-direction:column;gap:10px">
+        <input name="navn" value="${esc(udenMængde(p.summary))}" aria-label="Vare" required><input name="maengde" value="${esc(mængdeAf(p.summary))}" placeholder="Mængde" aria-label="Mængde">
+        <div class="felt"><select name="sted" aria-label="Placering">${['fryser', 'koel', 'skab', 'krydderi'].map(k => `<option value="${k}" ${k === s ? 'selected' : ''}>${STED[k][0]}</option>`).join('')}</select>
+          <select name="optoening" aria-label="Optøning (fryser)">${[['1', 'Optøning 1 døgn'], ['2', 'Optøning 2 døgn'], ['frost', 'Steges frosne']].map(([v, t]) => `<option value="${v}" ${v === opt ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          <input name="udloeb" type="date" value="${udløb(p) || ''}" aria-label="Udløbsdato (køleskab/skab)"></div>
+        ${bruges(p) ? `<p class="dæmp" style="margin:0">Reserveret til ${esc(dagNavn(bruges(p).dato).toLowerCase())}: ${esc(bruges(p).ret)} – reservationen bevares.</p>` : ''}
+        <button class="knap">Gem</button></form><div class="knapper"><button class="knap sek" data-lslet="${esc(uid)}">Fjern pakken</button><button class="knap sek" data-luk>Annullér</button></div>`, 'Ret vare');
+    }
+    // Basisvarer: forventes hjemme (ikke talt). Løbet tør → på indkøbslisten; købt/fyldt op → hjemme igen
+    _basis(åbne) {
+      const st = this._st(), liste = st.basis || [], kr = åbne.filter(p => lagerSted(p) === 'krydderi'), søg = varenavn(this.S.lsøg || '');
+      const på = id => this.L.indkob.some(v => v.description === BASIS + id && v.status === 'needs_action');
+      const valgt = new Map(liste.map(b => [varenavn(b.navn), b])), dækket = new Set(st.basis_daekker || []);
+      const rk = liste.filter(b => !søg || varenavn(b.navn).includes(søg)).map(b => { const m = b.status === 'mangler';
+        return `<div class="rk"><span class="tx"><b>${esc(b.navn)}</b>${b.note ? `<small>${esc(b.note)}</small>` : ''}</span>
+          <span class="bst ${m ? 'mangler' : ''}">${m ? (på(b.id) ? 'Mangler · på indkøbslisten' : 'Mangler') : 'Forventes hjemme'}</span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="knap ${m ? '' : 'sek'} lille" data-b="${m ? 'fyldt' : 'tom'}" data-bid="${esc(b.id)}">${m ? 'Fyldt op' : 'Løbet tør'}</button>
+          <button class="knap sek lille" data-bomdoeb="${esc(b.id)}" aria-label="Omdøb ${esc(b.navn)}">Omdøb</button><button class="knap sek lille" data-b="fjern" data-bid="${esc(b.id)}" aria-label="Fjern ${esc(b.navn)}">Fjern</button></span></div>`; }).join('');
+      const kat = KATALOG.map(([k, varer]) => {
+        const vis = varer.filter(v => !søg || varenavn(v).includes(søg)); if (!vis.length) return '';
+        const n = varer.filter(v => valgt.has(varenavn(v))).length, åben = søg || (this.S.kåbne || []).includes(k);
+        return `<details class="kat" data-kat="${esc(k)}" ${åben ? 'open' : ''}><summary>${esc(k)}<small>${n ? `${n} valgt` : ''}</small></summary><div class="valg">${vis.map(v => {
+          const b = valgt.get(varenavn(v)), dæk = !b && dækket.has(varenavn(v));
+          return `<button class="${b || dæk ? 'on' : ''}" ${b ? `data-b="fjern" data-bid="${esc(b.id)}"` : dæk ? 'disabled' : `data-bvælg="${esc(v)}"`} aria-pressed="${!!(b || dæk)}">${b || dæk ? '✓ ' : ''}${esc(v)}${dæk ? ' <small>(dækket)</small>' : ''}</button>`; }).join('')}</div></details>`; }).join('');
+      return `<p class="et">${ik('mdi:shaker-outline')}Jeres køkken<span class="pill tu">${liste.length} valgt</span></p>
+        <p class="dæmp" style="margin:4px 0 8px">Basisvarer forventes hjemme og tælles ikke. Madplanen bruger dem aktivt i opskrifterne (med mængde), men de kommer kun på indkøbslisten, når I trykker "Løbet tør".${st.basis ? '' : ' Indtil I vælger noget, regner madplanen med salt, peber og olie.'}</p>
+        ${rk ? `<div class="btab">${rk}</div>` : søg && !kat ? `<p class="dæmp">Ingen basisvarer hedder "${esc(this.S.lsøg)}".</p><button class="knap lille" data-lny="basis">${ik('mdi:plus')}Tilføj "${esc(this.S.lsøg.trim())}" som egen vare</button>` : ''}
+        <p class="lsted" style="margin-top:18px">Vælg fra kataloget</p><p class="dæmp" style="margin:0 0 8px">Tryk på det, I normalt har. Intet er valgt på forhånd. Mangler en vare, så tryk Tilføj vare → Basisvare.</p>
+        <div class="katalog">${kat}</div>
+        <p class="dæmp" style="margin:12px 0 0">Ved allergier: tjek altid varedeklarationen – et varenavn alene garanterer ikke, at produktet passer.</p>
+        ${kr.length ? `<p class="lsted" style="margin-top:18px">Krydderier registreret på lageret</p><p class="dæmp" style="margin:0 0 6px">Registreret på lager = skrevet ind med mængde. Gør dem til basisvarer, hvis I bare vil regne med, at de er hjemme – mængden gemmes som note.</p>
+          ${kr.map(p => `<div class="rk"><span class="tx"><b>${esc(p.summary)}</b></span><button class="knap sek lille" data-bfra="${esc(p.uid)}">Gør til basisvare</button></div>`).join('')}` : ''}`;
     }
     _vaegt() {
       const kur = this._kur(); if (!kur.length) return '<section class="kort"><p class="dæmp">Ingen er på kur. Sæt flueben i "På kur" for en voksen under Familie.</p></section>';
@@ -510,8 +663,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         ['Resten af familien', 'Deler resten af retten.' + (tilpas ? ' ' + tilpas : '')]].filter(x => x[1]);
       this.R.getElementById('lag').innerHTML = `<div class="opskrift" role="dialog" aria-modal="true" aria-labelledby="opn" data-uid="${esc(uid)}"><div class="ind">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><button class="tilbage" data-luk>${ik('mdi:arrow-left')}Tilbage</button><span class="dæmp" style="margin:0">${this._lås ? 'Skærmen holdes tændt' : ''}</span></div>
-        <div><div class="dag">${pæn(r.due)} · ${minutter(f['SAMLET TID'])} min (forberedelse ${minutter(f.FORBEREDELSESTID)}, tilberedning ${minutter(f.TILBEREDNINGSTID)})</div><h1 id="opn">${esc(r.summary.split(' - ').slice(1).join(' - '))}</h1></div>
-        <div class="to"><section class="kort"><p class="et">${ik('mdi:format-list-bulleted')}Ingredienser til familien</p><ul class="ingr">${f.ingredienser.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>
+        <div><div class="dag">${pæn(r.due)}</div><h1 id="opn">${esc(r.summary.split(' - ').slice(1).join(' - '))}</h1>
+          <div class="tider">${[['alt', 'I alt', f['SAMLET TID']], ['', 'Forberedelse', f.FORBEREDELSESTID], ['', 'Tilberedning', f.TILBEREDNINGSTID]].filter(x => minutter(x[2])).map(([k, n, t]) => `<div class="${k}"><small>${n}</small>${k ? ik('mdi:clock-outline') : ''}<b>${minutter(t)} min</b></div>`).join('')}</div></div>
+        <div class="to"><section class="kort"><p class="et">${ik('mdi:format-list-bulleted')}Ingredienser til familien</p>${this._køkken(f.ingredienser)}<ul class="ingr">${f.ingredienser.map(i => `<li>${esc(i)}${this._hjemme(i) ? '<span class="hjem"> · Forventes hjemme</span>' : ''}</li>`).join('')}</ul></section>
         <section class="kort"><p class="et">${ik('mdi:chef-hat')}Sådan gør du</p><ol class="trin">${f.trin.map(t => `<li><span>${esc(t)}</span></li>`).join('')}</ol></section></div>
         ${port.length ? `<section class="kort"><p class="et">${ik('mdi:account-group')}Portioner</p><div class="port">${port.map(([n, t]) => `<div><b>${n}</b>${esc(t)}</div>`).join('')}</div>
           ${f.FORBEREDELSE && !/^(intet|ingen)\.?$/i.test(f.FORBEREDELSE) ? `<p class="dæmp" style="margin:12px 0 0"><b style="color:var(--tekst)">Forberedelse:</b> ${esc(f.FORBEREDELSE)}</p>` : ''}</section>` : ''}
@@ -560,14 +714,28 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         if (!await this._todo('update_item', LISTE.retter, {item: r.uid, status: ny})) return;
         return this._toast(ny === 'completed' ? 'Markeret som lavet' : 'Ikke lavet endnu', () => this._todo('update_item', LISTE.retter, {item: r.uid, status: r.status})); }
       if (d.tabs) return this._tabsArk(d.tabs);
+      if (d.lfane) { this.S.lfane = d.lfane; return this._vis(); }
+      if (d.lgrp) { const g = this.S.lgrp ||= []; g.includes(d.lgrp) ? g.splice(g.indexOf(d.lgrp), 1) : g.push(d.lgrp); return this._vis(); }
+      if (d.lvælg) return this._vælgPakke(d.lvælg);
+      if (d.lny) return this._lagerNy(d.lny, this.R.querySelector('.ark input[name=navn]')?.value ?? this.S.lsøg ?? '');  // skift placering: navnet bliver stående
+      if (d.lret) return this._lagerRet(d.lret);
+      if (d.lslet) { const p = this.L.lager.find(x => x.uid === d.lslet); this._luk(); if (p && await this._todo('remove_item', LISTE.lager, {item: [p.uid]})) this._toast(`${p.summary} er fjernet`); return; }
+      if (d.bvælg) { const k = e.target.closest('button'); k.disabled = true;  // ét tryk = én vare; fejler det, kan der trykkes igen
+        if (!await this._ok(this._kald('basisvare', {handling: 'tilfoej', navn: d.bvælg}))) k.disabled = false; return; }
+      if (d.b) { const b = (this._st().basis || []).find(x => x.id === d.bid); if (!b) return;
+        if (!await this._ok(this._kald('basisvare', {handling: d.b, id: b.id}))) return;
+        return this._toast(d.b === 'tom' ? `${b.navn} er på indkøbslisten` : d.b === 'fyldt' ? `${b.navn}: forventes hjemme` : `${b.navn} er fjernet fra basisvarerne`); }
+      if (d.bomdoeb) { const b = (this._st().basis || []).find(x => x.id === d.bomdoeb); if (!b) return;
+        return this._ark(`<h2>Omdøb basisvare</h2><form class="felt" data-form="bomdoeb" data-bid="${esc(b.id)}"><input name="navn" value="${esc(b.navn)}" aria-label="Navn" required><button class="knap">Gem</button></form><button class="knap sek" data-luk>Annullér</button>`, 'Omdøb'); }
+      if (d.bfra) { if (await this._ok(this._kald('basisvare', {handling: 'fra_lager', uid: d.bfra}))) this._toast('Flyttet til basisvarer'); return; }
       if (d.vare) { const v = this.L.indkob.find(x => x.uid === d.vare), ny = v.status === 'completed' ? 'needs_action' : 'completed';
         if (v.description === 'AUTO-TABS' && ny === 'completed' && 'tabs' in this._st()) return this._tabsArk('tabs_koebt');  // spørg, hvor mange der blev købt
         if (!await this._todo('update_item', LISTE.indkob, {item: v.uid, status: ny})) return;
         return this._toast(ny === 'completed' ? `${del(v.summary)[0]} er i kurven` : `${del(v.summary)[0]} er tilbage på listen`, () => this._todo('update_item', LISTE.indkob, {item: v.uid, status: v.status})); }
       if (d.uge) { const v = this.L.indkob.find(x => x.uid === d.uge); return this._todo('update_item', LISTE.indkob, {item: v.uid, description: v.description === 'HVER-UGE' ? '' : 'HVER-UGE'}); }
-      if (d.tøm !== undefined) { const u = this.L.indkob.filter(v => v.status === 'completed' && !v.description).map(v => v.uid); if (u.length) await this._todo('remove_item', LISTE.indkob, {item: u}); return; }
-      if (d.taget) { if (await this._ok(this._kald('lager_taget_op', {uid: d.taget}))) this._toast('Taget op – ligger nu i køleskabet'); return; }
-      if (d.brugt) { const p = this.L.lager.find(x => x.uid === d.brugt); if (!await this._todo('update_item', LISTE.lager, {item: p.uid, status: 'completed'})) return;
+      if (d.tøm !== undefined) { const u = this.L.indkob.filter(v => v.status === 'completed' && (!v.description || v.description.startsWith(BASIS))).map(v => v.uid); if (u.length) await this._todo('remove_item', LISTE.indkob, {item: u}); return; }
+      if (d.taget) { this._luk(); if (await this._ok(this._kald('lager_taget_op', {uid: d.taget}))) this._toast('Taget op – ligger nu i køleskabet'); return; }
+      if (d.brugt) { this._luk(); const p = this.L.lager.find(x => x.uid === d.brugt); if (!await this._todo('update_item', LISTE.lager, {item: p.uid, status: 'completed'})) return;
         return this._toast(`${p.summary} er brugt`, () => this._todo('update_item', LISTE.lager, {item: p.uid, status: 'needs_action'})); }
       if (d.alt !== undefined) return this._ok(this._kald('behandl_svar', {alt: true}));
       if (d.lavplan) { if (d.lavplan === 'spørg') this.S.bekræftPlan = true; else if (d.lavplan === 'nej') this.S.bekræftPlan = false;
@@ -593,6 +761,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       }
       if (hvad === 'vare') { const v = fd.vare.trim(); if (!v) return; form.reset(); if (!await this._todo('add_item', LISTE.indkob, {item: v[0].toUpperCase() + v.slice(1)})) form.vare.value = v; return; }
       if (hvad === 'rester') { if (await this._ok(this._kald('gem_rester', {tekst: fd.tekst || ''}))) this._toast('Gemt – det bruges i næste plan'); return; }
+      if (hvad === 'lagerny') { const sted = form.dataset.sted, navn = (fd.navn || '').trim(); if (!navn) return;
+        const ok = sted === 'basis' ? await this._ok(this._kald('basisvare', {handling: 'tilfoej', navn, status: fd.status || 'hjemme'}))
+          : await this._ok(this._kald('lager_tilfoej', {navn, sted, ...(fd.maengde ? {maengde: fd.maengde} : {}), ...(sted === 'fryser' ? {optoening: fd.optoening, antal: Math.min(20, Math.max(1, Number(fd.antal) || 1))} : {}),
+            ...(sted !== 'fryser' && fd.udloeb ? {udloeb: fd.udloeb} : {})}));
+        if (!ok) return; this.S.lsøg = ''; this._luk(); this._vis(); return this._toast(sted === 'fryser' && Number(fd.antal) > 1 ? `${fd.antal} pakker ${navn} er lagt i fryseren` : `${navn} er skrevet ind`); }
+      if (hvad === 'lagerret') { const navn = (fd.navn || '').trim(); if (!navn) return;
+        const data = {uid: form.dataset.uid, navn, maengde: fd.maengde || '', sted: fd.sted, ...(fd.sted === 'fryser' ? {optoening: fd.optoening} : fd.udloeb && fd.sted !== 'krydderi' ? {udloeb: fd.udloeb} : {})};
+        if (!await this._ok(this._kald('lager_ret', data))) return; this._luk(); return this._toast(`${navn} er rettet`); }
+      if (hvad === 'bomdoeb') { const navn = (fd.navn || '').trim(); if (!navn) return; if (!await this._ok(this._kald('basisvare', {handling: 'omdoeb', id: form.dataset.bid, navn}))) return; this._luk(); return; }
       if (hvad === 'lager') { const data = {navn: fd.navn.trim(), sted: fd.sted, ...(fd.maengde ? {maengde: fd.maengde} : {}), ...(fd.sted === 'fryser' ? {optoening: fd.optoening} : {}), ...(fd.sted === 'koel' && fd.udloeb ? {udloeb: fd.udloeb} : {})};
         if (!data.navn) return; if (!await this._ok(this._kald('lager_tilfoej', data))) return; form.reset(); return this._toast(`${data.navn} er skrevet ind`); }
       if (hvad === 'vaegt') { const kg = Number(String(fd.kg).replace(',', '.')); if (!(kg > 30 && kg < 300)) return this._fejl('Skriv vægten i kg, fx 82,4');
@@ -661,6 +838,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     }
   }
   const kort = r => r ? r.summary.split(' - ').slice(1).join(' - ').split(' med ')[0] : '';
-  Object.assign(PHomeMadplanPanel, {naar, kurPortioner, afdeling, bedsteTilbud, medGaester, gaester, brugesPaa, felter, hvorfor, lagerSted, laesTilbud, setGrund: g => { GRUND = g; }});
+  Object.assign(PHomeMadplanPanel, {varenavn, udenMængde, mængdeAf, naar, kurPortioner, afdeling, bedsteTilbud, medGaester, gaester, brugesPaa, felter, hvorfor, lagerSted, laesTilbud, setGrund: g => { GRUND = g; }});
   if (!customElements.get('phome-madplan-panel')) customElements.define('phome-madplan-panel', PHomeMadplanPanel);
 })();

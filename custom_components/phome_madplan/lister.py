@@ -34,20 +34,23 @@ class Liste:
         for f in self.lyttere:
             f()
 
+    gem = _gem
+
     def alle(self, status: str | None = None) -> list[dict]:
         return [dict(p) for p in self.punkter if status is None or p["status"] == status]
 
-    async def tilfoej(self, summary: str, description: str | None = None, due: str | None = None) -> str:
+    # Ændringer i hukommelsen (uden await): en samlet ændring tjekker og retter alt, før noget gemmes, så en anden
+    # telefon eller planen aldrig ser – eller skriver ind i – en halv ændring. Gem bagefter med gem().
+    def ny(self, summary: str, description: str | None = None, due: str | None = None) -> str:
         p = {"uid": str(uuid.uuid4()), "summary": summary, "status": "needs_action"}
         if description:
             p["description"] = description
         if due:
             p["due"] = due
         self.punkter.append(p)
-        await self._gem()
         return p["uid"]
 
-    async def ret(self, uid: str, **felter) -> None:
+    def saet(self, uid: str, **felter) -> bool:
         for p in self.punkter:
             if p["uid"] == uid:
                 foer = p["status"]
@@ -60,11 +63,23 @@ class Liste:
                     p["completed"] = dt_util.now().isoformat()
                 elif p["status"] == "needs_action":
                     p.pop("completed", None)
-                break
+                return True
+        return False
+
+    def slet(self, uids: list[str]) -> None:
+        self.punkter = [p for p in self.punkter if p["uid"] not in uids]
+
+    async def tilfoej(self, summary: str, description: str | None = None, due: str | None = None) -> str:
+        uid = self.ny(summary, description, due)
+        await self._gem()
+        return uid
+
+    async def ret(self, uid: str, **felter) -> None:
+        self.saet(uid, **felter)
         await self._gem()
 
     async def fjern(self, uids: list[str]) -> None:
-        self.punkter = [p for p in self.punkter if p["uid"] not in uids]
+        self.slet(uids)
         await self._gem()
 
     async def flyt(self, uid: str, efter: str | None) -> None:

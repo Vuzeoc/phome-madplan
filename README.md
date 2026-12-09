@@ -20,7 +20,10 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 - **Portioner efter alder** – børnenes portioner følger med, når de bliver ældre (NNR 2023). Familien deler retten, og kun den, der
   er på kur, får en afvejet portion.
 - **Indkøbsliste i afdelinger** med tilbudspriser, "bruges på"-dage, faste varer hver uge og en kurv til det, der er købt.
-- **Lager** – fryser, køleskab, skab og krydderier. Påmindelse kl. 19 om at tage kød op, og varer med udløbsdato planlægges først.
+- **Lager** – fryser, køleskab og skab med søgning og faner; ens pakker vises samlet, men gemmes hver for sig. Påmindelse kl. 19 om at
+  tage kød op (følger med, når dage eller retter byttes), og varer med udløbsdato planlægges først.
+- **Basisvarer – jeres køkken** – vælg fra et katalog med saucer, krydderier, olie, bouillon, tørvarer, dåser m.m. AI'en bruger dem
+  aktivt i opskrifterne (med mængde), men de kommer kun på indkøbslisten, når I trykker "Løbet tør".
 - **Lørdagsspørgsmålet** – lørdag kl. 19 spørger den, hvilke retter der ikke blev lavet, så resterne kommer med i næste uge.
 - **Byt dag, byt ret, gæster og "én ret af det, vi har"** – AI'en foreslår, I bestemmer.
 - **Påmindelse i butikken** – står man i en dagligvarebutik (supermarked, købmand eller kiosk – hele Danmark, fra OpenStreetMap)
@@ -32,8 +35,10 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 | Ugeplan | Indkøb |
 |---|---|
 | ![Ugeplan](docs/billeder/ugeplan.png) | ![Indkøb](docs/billeder/indkob.png) |
-| **Lager** | **Vægt og kost** |
-| ![Lager](docs/billeder/lager.png) | ![Vægt og kost](docs/billeder/vaegt.png) |
+| **Lager** | **Basisvarer** |
+| ![Lager](docs/billeder/lager.png) | ![Basisvarer](docs/billeder/basisvarer.png) |
+| **Vægt og kost** | |
+| ![Vægt og kost](docs/billeder/vaegt.png) | |
 
 <p align="center"><img src="docs/billeder/mobil-i-aften.png" alt="På mobilen" width="300">&nbsp;&nbsp;<img src="docs/billeder/mobil-indkob.png" alt="Indkøb på mobilen" width="300"></p>
 
@@ -61,7 +66,8 @@ opvasker og fejlfinding.
 - **Tilbud** hentes fra eTilbudsavis (Tjek) uden konto. Det er en uofficiel adgang, som kan ændre sig uden varsel.
 - **Butikker** til påmindelsen hentes fra OpenStreetMap (Overpass) – kun områdets hjørner sendes, aldrig jeres position. Hvert
   område hentes én gang og huskes en måned.
-- **AI'en** får familiens fornavne og alder, men aldrig fødselsdato, vægt eller højde.
+- **AI'en** får familiens fornavne og alder, for personer på kur også køn og dagligt kaloriemål, samt jeres lager, basisvarer og
+  indkøbsliste – men aldrig fødselsdato, vægt eller højde.
 - Alt andet bliver i jeres Home Assistant.
 
 Kalorietallet er et vejledende estimat og ikke rådgivning. Det gælder ikke ved graviditet eller amning. Ved sygdom eller medicin:
@@ -73,7 +79,8 @@ tal med jeres læge.
 
 PHome Madplan is a Home Assistant custom integration that plans the family's dinners for the week with an AI (any AI Task
 entity, e.g. Google Gemini on the free tier), based on this week's offers in Danish supermarkets, your freezer stock and your
-family's ages. It writes the shopping list by store section, reminds you to thaw meat, asks on Saturday which dishes were not
+family's ages – and the staples you pick from a catalogue (sauces, spices, oils, dry goods), which it uses actively without putting
+them on the list. It writes the shopping list by store section, reminds you to thaw meat, asks on Saturday which dishes were not
 made, and pings only the person standing in a grocery store. Optional: diet tracking per person and dishwasher-tab counting.
 Everything is set up in the UI (config flow, one subentry per family member). The app and the AI prompts are in Danish; the
 setup screens are translated to English. See the [installation guide](docs/INSTALLATION.md) (Danish).

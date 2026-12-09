@@ -85,9 +85,19 @@ def min_portion(personer: list[dict]) -> str:
     return f'MIN PORTION: Én portion for hver person på kur ({_og(kur)}), fx "{kur[0]}: …; {kur[1]}: …". {regel}\n'
 
 
+def basis_linje(basisvarer: list[str] | None, kort: bool = False) -> str:
+    """Basisvarerne til AI'en. None = den gamle faste tekst om salt, peber og olie."""
+    if basisvarer is None:
+        return "Salt, peber og olie er altid hjemme." if kort else \
+            "Salt, peber og olie har familien altid – læg dem kun på indkøbslisten, hvis der skal bruges noget særligt."
+    from .basis import tekst  # noqa: PLC0415
+    return tekst(basisvarer)
+
+
 def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: float, butikker: list[str],
             tilbud: dict[str, list[str]], madplan: list[dict], indkob: list[dict], hjemme_linjer: str, rester: str,
-            pakker: list[dict], tidligere_uger: list[str], favoritter: str = "", dage: tuple[str, ...] = NOEGLER) -> str:
+            pakker: list[dict], tidligere_uger: list[str], favoritter: str = "", dage: tuple[str, ...] = NOEGLER,
+            basisvarer: list[str] | None = None) -> str:
     """personer: navn, alder, kur, kcal, koen, portion. tilbud: butiksnavn → linjer. Lister i todo.get_items-form."""
     k, d = kant(i_dag).isoformat(), i_dag.isoformat()
     kur = [p["navn"] for p in personer if p.get("kur")]
@@ -112,7 +122,7 @@ def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: fl
         dele.append(T.T_LAGER.lstrip())
         dele += [f"[{i}] {p['summary']} ({(p.get('description') or '').split(chr(10))[0].lower()})\n" for i, p in enumerate(pakker, 1)]
         dele.append(T.T_LAGER_REGLER.lstrip())
-    dele.append(T.T_MAENGDER.lstrip().format(maengder=maengder(personer, portioner),
+    dele.append(T.T_MAENGDER.lstrip().format(maengder=maengder(personer, portioner), basis=basis_linje(basisvarer),
                                               frokost=f"{_gen(kur[0])} frokost" if kur else "frokost"))
     dele.append("\n".join(f"{b.upper()} TILBUD:\n{chr(10).join(tilbud.get(b) or []) or INGEN}" for b in butikker))
     dele += [T.T_EFTER_TILBUD, "; ".join(tidligere_uger) if tidligere_uger else "ingen gemt endnu",

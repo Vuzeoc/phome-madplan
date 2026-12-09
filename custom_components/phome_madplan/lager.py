@@ -20,8 +20,9 @@ def pakker(lager: list[dict], madplan: list[dict], i_dag: date) -> list[dict]:
         if not m:
             continue
         ret, due, st = m[0][1].strip(), m[0][0], ""
-        for r in madplan:
-            if "due" in r and r["summary"].split(" - ", 1)[-1].strip() == ret:
+        rid = ret_id(p)
+        for r in madplan:  # retten med id'et (følger med, når dage byttes); ældre pakker uden id: retten med navnet
+            if "due" in r and (r["uid"] == rid if rid else r["summary"].split(" - ", 1)[-1].strip() == ret):
                 due, st = r["due"], r["status"]
         dato = date.fromisoformat(due[:10])
         om = (dato - i_dag).days
@@ -88,3 +89,56 @@ def taget_op(p: dict, i_dag: date) -> str:
     """Ny beskrivelse, når en vare er taget op af fryseren: på køl (ingen flere påmindelser), 'Bruges'-linjen bevares."""
     linjer = (p.get("description") or "").split("\n")
     return "\n".join([f"Tøet op (taget op {i_dag:%d/%m})"] + linjer[1:])
+
+
+# ---------- reservationer: "Bruges dato: ret" + "Ret-id: uid" (retten, pakken er lagt til side til) ----------
+RET_ID = re.compile(r"^Ret-id: (\S+)$", re.M)
+
+
+def ret_id(p: dict) -> str | None:
+    m = RET_ID.search(p.get("description") or "")
+    return m.group(1) if m else None
+
+
+def reserver(p: dict, dato: str, ret: str, uid: str | None) -> str:
+    """Ny beskrivelse: pakkens egen første linje (som den er NU – fx "Tøet op") + reservationen."""
+    l1 = (p.get("description") or "").split("\n")[0]
+    return f"{l1}\nBruges {dato[:10]}: {ret}" + (f"\nRet-id: {uid}" if uid else "")
+
+
+def frigiv(p: dict) -> str:
+    return (p.get("description") or "").split("\n")[0]
+
+
+def _til(p: dict, ret: dict, navn: str) -> bool:
+    """Er pakken reserveret til retten? Efter id, ellers (ældre pakker) efter navn."""
+    rid, b = ret_id(p), BRUGES.findall(p.get("description") or "")
+    return rid == ret["uid"] if rid else bool(b) and b[0][1].strip() == navn
+
+
+def flyt(lager_aabne: list[dict], ret: dict, navn: str, ny_dato: str) -> list[tuple[str, str]]:
+    """Retten er flyttet til en anden dag (byt to dage): dens pakker følger med – ny dato, samme ret. → [(uid, beskrivelse)]."""
+    return [(p["uid"], reserver(p, ny_dato, navn, ret["uid"])) for p in lager_aabne if _til(p, ret, navn)]
+
+
+def ny_ret(lager_aabne: list[dict], gammel: dict, gammel_navn: str, ny_uid: str, ny_navn: str, dato: str, ingredienser: list[str]) -> list[tuple[str, str]]:
+    """Retten er erstattet (byt ret, gæster, fortryd) af en ny ret (ny_uid). Pakker til den gamle ret beholdes, hvis den nye ret bruger
+    samme vare, ellers frigives de. Frie pakker i fryser/køl, som den nye ret bruger, reserveres (én pr. ingrediens). → [(uid, beskrivelse)]."""
+    from .vare import dele  # noqa: PLC0415
+    brug = {dele(i)[0] for i in ingredienser} - {""}
+    ud, frigivet, daekket = [], [], set()
+    for p in lager_aabne:
+        if _til(p, gammel, gammel_navn):
+            if (n := dele(p["summary"])[0]) in brug:
+                ud.append((p["uid"], reserver(p, dato, ny_navn, ny_uid)))
+                daekket.add(n)
+            else:
+                ud.append((p["uid"], frigiv(p)))
+                frigivet.append(p)
+    frie = frigivet + [p for p in lager_aabne if p not in frigivet and not BRUGES.search(p.get("description") or "")
+                       and sted(p) in ("fryser", "koel")]
+    for p in frie:
+        if (n := dele(p["summary"])[0]) in brug and n not in daekket:
+            ud = [x for x in ud if x[0] != p["uid"]] + [(p["uid"], reserver(p, dato, ny_navn, ny_uid))]
+            daekket.add(n)
+    return ud

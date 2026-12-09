@@ -1,6 +1,7 @@
 {
   "domain": "phome_madplan",
   "name": "PHome Madplan",
+  "categories": ["productivity_information.shopping_groceries", "productivity_information.calendars_todos"],
   "after_dependencies": ["ai_task", "conversation", "frontend", "http", "notify", "panel_custom", "person", "todo"],
   "codeowners": ["@Vuzeoc"],
   "config_flow": true,
@@ -11,5 +12,5 @@
   "issue_tracker": "https://github.com/Vuzeoc/phome-madplan/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.2.2"
+  "version": "0.2.3"
 }

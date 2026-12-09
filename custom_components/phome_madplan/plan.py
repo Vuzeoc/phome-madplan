@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 
+from . import basis, vare
 from .uge import NAVNE, NOEGLER, kant, trunc90, unik
 
 AI_RET, AI_VARE = "AI-MADPLAN", "AI-INDKOB"
@@ -16,8 +17,6 @@ FISK = re.compile("(fisk|rødspætt|torsk|laks|kuller|sej|rødfisk|makrel|sild|�
 KOED_VARE = re.compile("(?i)(kød|kylling|svine|okse|kalv|flæsk|medister|kotelet|mørbrad|schnitzel|fars|bøf|grydesteg|ribbensteg|"
                        "underlår|gullasch|nugget|skinke|bacon|pølse|flødekartof)")
 IKKE_KOED_VARE = re.compile("(?i)(bouillon|fond|pålæg|brød|sauce|sovs)")
-ALTID_ORD = ("salt", "olie", "rapsolie")
-ALTID_NAVN = ("peber", "sort peber", "hvid peber", "kværnet peber", "friskkværnet peber", "salt og peber")
 BRUGES = re.compile(r"Bruges (\d{4}-\d{2}-\d{2}): ([^\n]+)")
 
 
@@ -102,30 +101,34 @@ def gentaget(sidste: list[str], data: dict | None) -> list[str]:
 
 
 def varer(indkobsliste: str | None) -> list[str]:
-    linjer = (indkobsliste or "").replace("\r", "").replace(". ", "\n").split("\n")
-    return [s for s in (x.strip(" .-•") for x in linjer) if s]
+    linjer = str(indkobsliste or "").replace("\r", "").replace(". ", "\n").split("\n")
+    return [s for s in (x.strip(" .-•") for x in linjer) if s and not re.match(r"(?i)(ingen|intet)\b", s)]
 
 
-def plan_ok(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER) -> bool:
-    """Alle planens dage har en hel opskrift (≥ 400 tegn med ingredienser, fremgangsmåde og portion), og listen har ≥ 8 varer
-    (færre, når planen starter midt i ugen: 2 pr. dag)."""
-    if data is None:
+def plan_ok(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> bool:
+    """Opskrifter og indkøb tjekkes hver for sig. Alle planens dage skal have en hel opskrift (≥ 400 tegn med ingredienser,
+    fremgangsmåde og portion), og feltet indkobsliste skal findes. Listen skal have ≥ 8 varer (2 pr. dag ved halv uge) –
+    undtagen når familien har noget hjemme (lager, rester, købte varer): så kan planen være dækket uden indkøb."""
+    if data is None or not isinstance(data.get("indkobsliste"), str):
         return False
     for k in dage:
         o = data.get(k) or ""
-        if len(o) < 400 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o:
+        if not isinstance(o, str) or len(o) < 400 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o:
             return False
-    return len(vareliste) >= min(8, 2 * len(dage))
+    return har_hjemme or len(vareliste) >= min(8, 2 * len(dage))
 
 
-def hjemme_filter(vareliste: list[str], hjemme: str, rester: str) -> list[str]:
-    """Dropper varer, hvis sidste ord står i hjemme/rester, samt salt/olie/peber."""
-    h, ud = f"{hjemme} {rester}".lower(), []
+def hjemme_filter(vareliste: list[str], hjemme: str, rester: str, basisvarer: list[str] | None = None) -> list[str]:
+    """Indkøbslisten minus det, der er hjemme: samme vare (præcist navn eller kontrolleret synonym) – aldrig et delvist ord.
+    Mængder trækkes fra, når enhederne kan sammenlignes (1 kg ris − 100 g hjemme = 900 g); ellers bevares varen med "tjek lager".
+    Aktive basisvarer (fx salt, sort peber, olie til stegning) kommer ikke på listen."""
+    daekket = basis.daekker(basis.aktive(None) if basisvarer is None else basisvarer)
+    h, ud = vare.hjemme_poster(hjemme, rester), []
     for v in vareliste:
-        navn = str(v).split(" - ")[0].lower().strip()
-        o = navn.split(" ")[-1]
-        if not (o in ALTID_ORD or navn in ALTID_NAVN or (len(o) >= 3 and o in h)):
-            ud.append(v)
+        if vare.dele(v)[0] in daekket:
+            continue
+        if (m := vare.mangler(v, h)) is not None:
+            ud.append(m)
     return ud
 
 

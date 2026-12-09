@@ -21,7 +21,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import ai_struktur, butik, byt, familie, lager, plan, prompt, svar, tilbud, uge, vaegt
+from . import ai_struktur, basis, butik, byt, familie, lager, plan, prompt, svar, tilbud, uge, vaegt, vare
 from .const import (
     BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE,
     CONF_FAVORITTER, TABS_MAERKE, VASK_MIN_S, P_FOEDT, P_KCAL, P_KOEN, P_KUR, P_NAVN, P_NOTIFY,
@@ -32,7 +32,7 @@ from .lister import LISTER, Liste
 _LOGGER = logging.getLogger(__name__)
 SIDE = "/phome-madplan"
 STANDARD = {"svar_givet": False, "afventer": False, "rester": "", "udloeb": "", "rester_gaet": "", "butik": "", "begrundelse": "",
-            "svar": "", "svar_status": "", "historik": [], "vaegt": {}, "fliser": {}, "tabs": None, "tabs_sidst": None}
+            "svar": "", "svar_status": "", "historik": [], "vaegt": {}, "fliser": {}, "tabs": None, "tabs_sidst": None, "basis": None}
 SVARKNAPPER = [{"action": "MADPLAN_SVAR", "title": "Svar", "behavior": "textInput", "textInputButtonTitle": "Send",
                 "textInputPlaceholder": "fx tirsdag og torsdag, kylling 17/11"}, {"action": "MADPLAN_ALT_LAVET", "title": "Alt er lavet"}]
 
@@ -72,6 +72,7 @@ class Madplan:
             def foerste(_nu: datetime) -> None:
                 self._opgave(self.lav_plan("start"))
             self.entry.async_on_unload(async_call_later(self.hass, FOERSTE_PLAN_S, foerste))
+        self.lister["indkob"].lyttere.append(self._basis_koebt)
         if o := self.opvasker:
             self.entry.async_on_unload(async_track_state_change_event(self.hass, [o[OPV_ENTITET]], self._opvask))
             self.lister["indkob"].lyttere.append(lambda: self._opgave(self._tabs_liste()))
@@ -113,6 +114,10 @@ class Madplan:
                        "beskeder": x.get(P_BESKEDER, list(BESKEDER)), "person_entity": x.get(P_PERSON)})
         return ud
 
+    def basis_aktive(self) -> list[str]:
+        """Basisvarerne, der forventes hjemme (før listen er sat op: salt, peber og olie)."""
+        return basis.aktive(self.t.get("basis"))
+
     def portioner(self) -> float:
         return familie.portioner([(p["foedt"], p["fast"]) for p in self.personer()], self.i_dag(), self.entry.data.get(CONF_JUSTERING, 100))
 
@@ -132,8 +137,10 @@ class Madplan:
         except (HomeAssistantError, ValueError, TimeoutError) as e:
             _LOGGER.warning("Madplan: AI-kaldet '%s' fejlede: %s", opgave, e)
             return None
-        data = (r or {}).get("data")
-        return data if isinstance(data, dict) else None
+        data, fejl = ai_struktur.rens(struktur, (r or {}).get("data"))
+        if fejl:  # manglende felter eller forkerte typer: som et svar, der ikke kom – intet ændres
+            _LOGGER.warning("Madplan: AI-svaret '%s' kunne ikke bruges: %s", opgave, fejl)
+        return data
 
     async def besked(self, titel: str | None, tekst: str, data: dict | None = None, til: list[dict] | None = None, *, slags: str) -> None:
         """slags: plan, loerdag, lager, butik eller vaegt – kun personer, der har valgt den slags, får beskeden."""
@@ -193,7 +200,16 @@ class Madplan:
         if self._laas.locked():
             return "kører allerede"
         async with self._laas:
-            return await self._lav_plan(kilde)
+            try:
+                return await self._lav_plan(kilde)
+            except Exception:  # noqa: BLE001 – en uventet fejl (fx et ændret tilbuds-API) må ikke stoppe ugens plan til næste søndag
+                _LOGGER.exception("Madplan: planen kunne ikke laves")
+                if not self.t["afventer"]:  # én besked – ikke en hver time
+                    await self.besked("Madplanen kunne ikke laves", "Der skete en uventet fejl. Den gamle madplan og indkøbsliste er "
+                                      "beholdt. Jeg prøver automatisk igen hver hele time kl. 8-21.", slags="plan")
+                self.t["afventer"] = True  # nye retter, der nåede at komme på, fjernes som gamle ved næste forsøg
+                await self._gem()
+                return "uventet fejl – prøver igen hver time"
 
     async def _lav_plan(self, kilde: str) -> str:
         R, I, L = self.lister["retter"], self.lister["indkob"], self.lister["lager"]
@@ -220,7 +236,7 @@ class Madplan:
                                butikker=[BUTIKKER[b] for b in valgte], tilbud={BUTIKKER[b]: tl[b] for b in valgte}, madplan=madplan,
                                indkob=indkob, hjemme_linjer=hl, rester=rester, pakker=pk,
                                tidligere_uger=plan.tidligere_uger(self.t["historik"], us), favoritter=self.entry.data.get(CONF_FAVORITTER, ""),
-                               dage=dage)
+                               dage=dage, basisvarer=self.basis_aktive())
         struktur = {k: v for k, v in copy.deepcopy(ai_struktur.UGEPLAN).items() if k not in uge.NOEGLER or k in dage}
         struktur["butik"]["description"] = f"Den valgte butik for ugen – præcis {' eller '.join(BUTIKKER[b] for b in valgte)}."
         data = await self.ai("Familiens ugentlige madplan", tekst, struktur)
@@ -231,50 +247,64 @@ class Madplan:
                                  f"{', '.join(sidste)}.", struktur) or data
         stadig = plan.gentaget(sidste, data)
         varer = plan.varer((data or {}).get("indkobsliste"))
-        if not plan.plan_ok(data, varer, dage):
+        if not plan.plan_ok(data, varer, dage, har_hjemme=bool(pk or rester.strip() or hl.strip())):
             self.t["afventer"] = True  # først: så prøves der igen hver time, uanset om beskeden når frem
             await self._gem()
             await self.besked("Madplanen kunne ikke laves", "AI'en svarede ikke med en hel madplan. Den gamle madplan og indkøbsliste er "
                               "beholdt. Jeg prøver automatisk igen hver hele time kl. 8-21.", slags="plan")
             return "AI'en svarede ikke med en hel madplan – den gamle er beholdt"
-        self.t["afventer"] = self.t["svar_givet"] = False
-        varer = plan.hjemme_filter(varer, hl, rester)
+        varer = plan.hjemme_filter(varer, hl, rester, self.basis_aktive())
         ll = plan.lager_linjer(data, pk)
         lb = plan.lager_brug(ll, pk, data, us, i_dag)
         nulstil, for_sent, kf = plan.kod_nulstil(pk, lb), plan.kod_for_sent(pk, lb, us), plan.kod_fjernet(varer, pk)
         varer = [v for v in varer if v not in kf]
         data, udl_besked = plan.udloeb_kontrol(data, self.t["udloeb"], us)
+        # Herfra rettes alt i hukommelsen på listerne, SOM DE ER NU (ingen await), så det, familien ændrede under AI-kaldet
+        # (byttede dage, nye varer, kød taget op), bevares, og ingen ser en halv plan. Derefter gemmes hver liste én gang.
+        madplan, indkob, nu_lager = R.alle(), I.alle(), {p["uid"]: p for p in L.alle()}
         gamle_r, gamle_v = plan.gamle_retter(madplan, i_dag), plan.gamle_varer(indkob)
         if fra:  # midt i ugen: ugens retter før planens første dag bliver stående (spist eller i aften)
             start = (us + timedelta(days=fra)).isoformat()
             gamle_r = [r["uid"] for r in madplan if r["uid"] in gamle_r and (r.get("due") or "")[:10] >= start]
-        # nye før gamle fjernes, så en fejl aldrig koster en opskrift
+        ret_navn = {}  # rettens navn → (id, dato) – udløbskontrollen kan have byttet dagene, efter at lageret blev fordelt
         for i, k in enumerate(uge.NOEGLER):
-            if k not in dage:
-                continue
-            await R.tilfoej(plan.ret_titel(k, data[k], i_dag), plan.beskrivelse(data[k]), (us + timedelta(days=i)).isoformat())
+            if k in dage:
+                dato = (us + timedelta(days=i)).isoformat()
+                ret_navn[uge.trunc90(plan.ret_navn(data[k]))] = (R.ny(plan.ret_titel(k, data[k], i_dag), plan.beskrivelse(data[k]), dato), dato)
         for v in varer:
-            await I.tilfoej(v, plan.AI_VARE)
-        await R.fjern(gamle_r)
-        await I.fjern(gamle_v)
+            I.ny(v, plan.AI_VARE)
+        R.slet(gamle_r)
+        I.slet(gamle_v)
         self.t.update(butik=str(data.get("butik") or "").strip()[:40], begrundelse=str(data.get("begrundelse") or "").strip()[:255],
                       rester_gaet=str(data.get("gaettede_rester") or "").replace("\n", " ").strip()[:255], rester="", udloeb="")
         for b in lb:
-            await L.ret(b["uid"], description=b["beskrivelse"])
+            if (p := nu_lager.get(b["uid"])) is not None:
+                dato, ret = plan.BRUGES.findall(b["beskrivelse"])[0]
+                uid, dato = ret_navn.get(ret.strip(), (None, dato))
+                L.saet(b["uid"], description=lager.reserver(p, dato, ret, uid))
         for uid in nulstil:
-            p = next(x for x in pk if x["uid"] == uid)
-            await L.ret(uid, description=(p.get("description") or "").split("\n")[0])
+            if (p := nu_lager.get(uid)) is not None:
+                L.saet(uid, description=lager.frigiv(p))
+        gl = (i_dag - timedelta(days=30)).isoformat()  # brugte pakker gemmes ikke for evigt
+        L.slet([p["uid"] for p in L.punkter if p["status"] == "completed" and (p.get("completed") or "")[:10] < gl])
         foer = next((u["retter"] for u in self.t["historik"] if u["uge"] == us.isoformat()), [])[:fra] if fra else []
         self.t["historik"] = ([{"uge": us.isoformat(), "retter": foer + plan.historik_retter(data)}]
                               + [u for u in self.t["historik"] if u["uge"] != us.isoformat()])[:4]
         for uid in plan.hver_uge(I.alle("completed")):
-            await I.ret(uid, status="needs_action")
+            I.saet(uid, status="needs_action")
+        # Genstart eller fejl midt i gemningen: tilstanden siger "lav planen igen" (næste hele time), indtil alle lister er gemt.
+        self.t["afventer"] = self.t["svar_givet"] = True
+        await self._store.async_save(self.t)
+        for liste in (R, I, L):
+            await liste.gem()
+        self.t["afventer"] = self.t["svar_givet"] = False
         await self._gem()
         if stadig:
             await self.besked("Madplanen ligner sidste uge", f"Selv efter et nyt forsøg minder disse retter om sidste uge: {', '.join(stadig)}. "
                               "Lav madplanen igen, hvis I vil have nye.", slags="plan")
         butik = str(data.get("butik") or "?").strip()
-        await self.besked(f"Ny madplan klar · handl i {butik}", f"Familiens madplan for ugen fra {us.isoformat()} er klar. Alle 7 opskrifter og "
+        await self.besked(f"Ny madplan klar · handl i {butik}", f"Familiens madplan for {f'ugen fra {us.isoformat()}' if not fra else uge.NAVNE[fra].lower() + ' til søndag'} er klar. "
+                          f"{'Alle' if not fra else 'De'} {len(dage)} opskrifter og "
                           "indkøbslisten er opdateret. Sæt flueben, når varerne kommer i kurven.", {"url": f"{SIDE}#indkob", "clickAction": f"{SIDE}#indkob"}, slags="plan")
         if udl_besked.strip():
             await self.besked("Madplan · udløbsdato", udl_besked, slags="plan")
@@ -314,8 +344,12 @@ class Madplan:
                 return self.t["svar_status"]
             self.t["svar_status"] = "AI'en læser svaret …"
             await self._gem()
-            forstaaet, ikke, rester, udloeb = svar.tolk(await self.ai("Madplan lørdagssvar", svar.prompt(
-                i_dag, retter, t, self.t["rester"], self.t["udloeb"]), ai_struktur.SVAR))
+            ai = await self.ai("Madplan lørdagssvar", svar.prompt(i_dag, retter, t, self.t["rester"], self.t["udloeb"]), ai_struktur.SVAR)
+            if ai is None:  # AI'en er nede eller kvoten brugt op – svaret kan være helt fint
+                self.t["svar_status"] = "AI'en svarede ikke brugbart, så svaret er ikke læst. Intet er ændret – prøv igen om lidt."
+                await self._gem()
+                return self.t["svar_status"]
+            forstaaet, ikke, rester, udloeb = svar.tolk(ai)
             if not forstaaet:
                 self.t["svar_status"] = svar.ikke_forstaaet(t)
                 await self._gem()
@@ -349,6 +383,73 @@ class Madplan:
             await self.lister["retter"].ret(uid, summary=navn)
         if omdoeb and fjern:
             await self.lister["retter"].fjern(fjern)
+
+    # ---------- basisvarer ("forventes hjemme" – ikke et lager med mængder) ----------
+    def _basis_varer(self, bid: str) -> list[dict]:
+        """Indkøbsvarerne, der hører til basisvaren (beskrivelsen BASIS:<id> er den stabile forbindelse)."""
+        return [p for p in self.lister["indkob"].punkter if p.get("description") == basis.MAERKE + bid]
+
+    @callback
+    def _basis_koebt(self) -> None:
+        """Krydses basisvarens indkøbsvare af, er den fyldt op igen. (At varen slettes fra listen, betyder ikke, at den er købt.)"""
+        aendret = False
+        for b in self.t.get("basis") or []:
+            if b["status"] == basis.MANGLER and any(p["status"] == "completed" for p in self._basis_varer(b["id"])):
+                b["status"], aendret = basis.HJEMME, True
+        if aendret:
+            self._opgave(self._gem())
+
+    async def basisvare(self, handling: str, bid: str | None = None, navn: str | None = None, uid: str | None = None,
+                        status: str = basis.HJEMME) -> None:
+        """tilfoej (fra kataloget eller egen vare), omdoeb, fjern, tom ("Løbet tør"), fyldt ("Fyldt op") og fra_lager (et krydderi på lageret
+        bliver en basisvare; mængden gemmes som note). Alt tjekkes og rettes uden await imellem – to telefoner giver ikke dubletter."""
+        t, I, L = self.t, self.lister["indkob"], self.lister["lager"]
+        if t["basis"] is None and handling not in ("tilfoej", "fra_lager"):
+            raise HomeAssistantError("Vælg først en basisvare")
+        if handling in ("tilfoej", "fra_lager"):
+            p = next((x for x in L.punkter if x["uid"] == uid), None) if handling == "fra_lager" else None
+            if handling == "fra_lager" and p is None:
+                raise HomeAssistantError("Varen findes ikke på lageret")
+            ny_navn = (navn or "").strip() or (vare.uden_maengde(p["summary"]) if p else "")
+            if not ny_navn:
+                raise HomeAssistantError("Skriv et navn")
+            if any(vare.norm(b["navn"]) == vare.norm(ny_navn) for b in t["basis"] or []):
+                raise HomeAssistantError(f"{ny_navn} står allerede på listen")
+            note = f"Fra lageret: {p['summary']}" + (f" ({p['description']})" if p.get("description") else "") if p else ""
+            # første valg starter listen – først her, efter alle tjek (en fejl må ikke tømme salt/peber/olie-antagelsen)
+            t["basis"] = (t["basis"] or []) + [b := basis.ny(ny_navn, note)]
+            if p:
+                L.slet([p["uid"]])
+                await L.gem()
+            if status == basis.MANGLER:  # tilføjet som "mangler": straks på indkøbslisten, som "Løbet tør"
+                await self.basisvare("tom", b["id"])
+                return
+            await self._gem()
+            return
+        b = next((x for x in t["basis"] if x["id"] == bid), None)
+        if b is None:
+            raise HomeAssistantError("Basisvaren findes ikke")
+        if handling == "omdoeb":
+            if not (navn or "").strip():
+                raise HomeAssistantError("Skriv et navn")
+            b["navn"] = navn.strip()[:60]
+        elif handling == "fjern":  # indkøbsvaren bliver stående – den kan være skrevet på med vilje
+            t["basis"] = [x for x in t["basis"] if x["id"] != bid]
+        elif handling == "tom":
+            b["status"] = basis.MANGLER
+            varer = self._basis_varer(bid)
+            if not any(p["status"] == "needs_action" for p in varer):
+                if varer:  # købt før og stadig i kurven: på listen igen
+                    I.saet(varer[0]["uid"], status="needs_action")
+                else:
+                    I.ny(b["navn"], basis.MAERKE + bid)
+                await I.gem()
+        elif handling == "fyldt":
+            b["status"] = basis.HJEMME
+            if aabne := [p["uid"] for p in self._basis_varer(bid) if p["status"] == "needs_action"]:
+                I.slet(aabne)
+                await I.gem()
+        await self._gem()
 
     # ---------- opvasketabs (kun når en opvasker er valgt i indstillingerne) ----------
     async def _opvask(self, ev: Event) -> None:

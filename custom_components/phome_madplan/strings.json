@@ -332,6 +332,10 @@
         "udloeb": {
           "name": "Udløber",
           "description": "Køleskab: udløbsdato."
+        },
+        "antal": {
+          "name": "Antal pakker",
+          "description": "Flere ens pakker – hver gemmes for sig (kan reserveres og tages op hver for sig)."
         }
       }
     },
@@ -396,6 +400,62 @@
     "butikker": {
       "name": "Butikker med påmindelse",
       "description": "Dagligvarebutikkerne omkring hjemmet, som påmindelsen i butikken kender (fra OpenStreetMap) – nærmeste først."
+    },
+    "lager_ret": {
+      "name": "Ret vare på lageret",
+      "description": "Retter navn, mængde eller placering af én pakke. En reservation til en ret bevares.",
+      "fields": {
+        "uid": {
+          "name": "Vare",
+          "description": "Pakkens id."
+        },
+        "navn": {
+          "name": "Navn",
+          "description": "Varens navn."
+        },
+        "maengde": {
+          "name": "Mængde",
+          "description": "Fx 500 g."
+        },
+        "sted": {
+          "name": "Placering",
+          "description": "fryser, koel (køleskab), skab eller krydderi."
+        },
+        "optoening": {
+          "name": "Optøning",
+          "description": "1 eller 2 døgn, eller frost."
+        },
+        "udloeb": {
+          "name": "Udløbsdato",
+          "description": "Køleskab og skab."
+        }
+      }
+    },
+    "basisvare": {
+      "name": "Basisvare",
+      "description": "Basisvarer, familien normalt har (salt, krydderier, saucer, tørvarer …): tilføj fra kataloget eller egne varer, omdøb, fjern, Løbet tør (kommer på indkøbslisten) og Fyldt op.",
+      "fields": {
+        "handling": {
+          "name": "Handling",
+          "description": "tilfoej, omdoeb, fjern, tom (løbet tør), fyldt (fyldt op) eller fra_lager."
+        },
+        "id": {
+          "name": "Basisvare",
+          "description": "Basisvarens id."
+        },
+        "navn": {
+          "name": "Navn",
+          "description": "Nyt navn (tilføj/omdøb)."
+        },
+        "uid": {
+          "name": "Vare på lageret",
+          "description": "Krydderiet på lageret, der skal flyttes til basisvarer (fra_lager)."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Ny basisvare: hjemme (forventes hjemme) eller mangler (kommer straks på indkøbslisten)."
+        }
+      }
     }
   }
 }

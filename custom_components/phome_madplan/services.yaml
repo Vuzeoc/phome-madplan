@@ -36,6 +36,22 @@ lager_tilfoej:
     maengde: {selector: {text: {}}}
     optoening: {selector: {select: {options: ["1", "2", frost]}}}
     udloeb: {selector: {date: {}}}
+    antal: {default: 1, selector: {number: {min: 1, max: 20, step: 1, mode: box}}}
+lager_ret:
+  fields:
+    uid: {required: true, selector: {text: {}}}
+    navn: {selector: {text: {}}}
+    maengde: {selector: {text: {}}}
+    sted: {selector: {select: {options: [fryser, koel, skab, krydderi]}}}
+    optoening: {selector: {select: {options: ["1", "2", frost]}}}
+    udloeb: {selector: {date: {}}}
+basisvare:
+  fields:
+    handling: {required: true, selector: {select: {options: [tilfoej, omdoeb, fjern, tom, fyldt, fra_lager]}}}
+    id: {selector: {text: {}}}
+    navn: {selector: {text: {}}}
+    uid: {selector: {text: {}}}
+    status: {default: hjemme, selector: {select: {options: [hjemme, mangler]}}}
 lager_taget_op:
   fields:
     uid: {required: true, selector: {text: {}}}

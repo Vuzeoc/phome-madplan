@@ -1,4 +1,5 @@
 """sensor.phome_madplan_status (butik, afventer, svar, rester, historik) og én vægtsensor pr. person på kur."""
+import copy
 from datetime import timedelta
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -8,8 +9,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers import entity_registry as er
 
-from . import stemme
+from . import basis, stemme
 from .const import DOMAIN
+from .lister import ENTITETER
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
@@ -35,6 +37,8 @@ class _Basis(SensorEntity):
 class Status(_Basis):
     _attr_name = "Madplan status"
     _attr_icon = "mdi:chef-hat"
+    # store lister: panelet får dem, men de gemmes ikke i historikken (HA's grænse er 16 KB pr. tilstand)
+    _unrecorded_attributes = frozenset({"basis", "basis_daekker", "historik", "entiteter"})
 
     def __init__(self, mp) -> None:
         super().__init__(mp)
@@ -48,10 +52,14 @@ class Status(_Basis):
     @property
     def extra_state_attributes(self) -> dict:
         t = self.mp.t
-        return {k: t[k] for k in ("afventer", "svar_givet", "svar", "svar_status", "rester", "udloeb", "rester_gaet", "butik", "begrundelse", "historik")} | {
-            "skygge": self.mp.skygge, "portioner": self.mp.portioner()} | ({
+        # kopi: listerne (basisvarer, historik) ændres på stedet – samme objekt = HA ser ingen ændring, og panelet opdateres ikke
+        return copy.deepcopy({k: t[k] for k in ("afventer", "svar_givet", "svar", "svar_status", "rester", "udloeb", "rester_gaet", "butik", "begrundelse", "historik")} | {
+            "skygge": self.mp.skygge, "portioner": self.mp.portioner(), "basis": t.get("basis"),
+            "basis_daekker": sorted(basis.daekker(self.mp.basis_aktive())),
+            "entiteter": {k: er.async_get(self.hass).async_get_entity_id("todo", DOMAIN, f"{self.mp.entry.entry_id}_{k}") or v
+                          for k, v in ENTITETER.items()}} | ({
             "tabs": t["tabs"], "tabs_sidst": t["tabs_sidst"], "tabs_graense": int(o.get("graense", 10)), "tabs_pakke": int(o.get("pakke", 40)),
-            } if (o := self.mp.opvasker) else {})
+            } if (o := self.mp.opvasker) else {}))
 
 
 class Tabs(_Basis):

@@ -190,20 +190,40 @@ Har din opvasker en integration i Home Assistant (fx Home Connect for Bosch/Siem
 2. **Opvaskerens tilstand**: den entitet, der står på `run`, `running` eller `on`, mens den vasker (Home Connect:
    *Driftstilstand*, fx `sensor.<navn>_operation_state`).
 3. **Tabs pr. pakke** (fx 40) og **Sæt på indkøbslisten ved** (fx 10).
-4. Skriv, hvor mange I har, under **Madplan → Lager → Opvasketabs → Ret antal**.
+4. Skriv, hvor mange I har, under **Madplan → Lager → Husholdning → Opvasketabs → Ret**.
 
 Hver vask på mindst 25 minutter tæller én ned (skyl tæller ikke). Ved grænsen kommer *Opvasketabs* på indkøbslisten. Krydser
 du den af i Madplan, spørger den, hvor mange du købte. Lader du feltet stå tomt, findes funktionen slet ikke.
 
-## 11. Lageret
+## 11. Lageret og basisvarer
 
-Under **Madplan → Lager** skriver I, hvad I har:
+Under **Madplan → Lager** står øverst **Tag op i aften** og **Brug snart**, derefter søgefelt, **Tilføj vare** og fanerne
+Alle · Fryser · Køleskab · Skab · Basisvarer. Tryk **Tilføj vare** på en fane, så er placeringen valgt på forhånd:
 
-- **Fryser** – vælg optøning (1 eller 2 døgn, eller "steges frosne"). Madplanen bruger pakkerne og minder jer om at tage dem op.
-- **Køleskab** – skriv udløbsdatoen, så planlægges varen før den udløber.
-- **Skab og krydderier** – tæller som "hjemme", så de ikke kommer på indkøbslisten.
+- **Fryser** – navn, antal pakker, mængde pr. pakke og optøning (1 eller 2 døgn, eller "steges frosne"). Flere pakker gemmes hver
+  for sig, men vises samlet (fx *Hakket svinekød · 2 pakker à 500 g · 1 reserveret til torsdag*). **Vis pakker** viser hver pakke med
+  **Tag op** og **Ret** (navn, mængde, placering). Madplanen reserverer pakkerne til ugens retter og minder jer om at tage dem op – byttes
+  en dag eller en ret, følger reservationen med.
+- **Køleskab og skab** – navn, mængde og evt. udløbsdato, så varen planlægges før den udløber.
 
 ![Lager](billeder/lager.png)
+
+### Basisvarer – jeres køkken
+
+Basisvarer er det, I normalt har: salt, krydderier, saucer, olie, bouillon, tørvarer, dåser, bagevarer og nødder. De tælles ikke –
+de *forventes* hjemme. Vælg dem fra kataloget under **Lager → Basisvarer** (intet er valgt på forhånd), eller tilføj egne med
+**Tilføj vare → Basisvare**.
+
+- Madplanen **bruger dem aktivt**: AI'en foretrækker retter, der passer til det, I har (fx østerssauce og jasminris til kylling og
+  broccoli på tilbud), men presser aldrig en vare ind bare for at bruge den. Opskriften viser *Bruger fra jeres køkken: …*.
+- Basisvarer står i opskriften med mængde (*2 tsk paprika · Forventes hjemme*), men kommer ikke på indkøbslisten.
+- **Løbet tør** sætter varen på indkøbslisten (én gang, også fra flere telefoner). Krydses den af som købt, er den hjemme igen.
+  **Fyldt op** gør det samme direkte.
+- Varianter er forskellige varer: østerssauce, fiskesauce og sojasauce dækker ikke hinanden.
+- Indtil I vælger noget, regner madplanen med salt, peber og olie.
+- **Allergier:** et varenavn garanterer ikke, at produktet passer – tjek altid varedeklarationen.
+
+![Basisvarer](billeder/basisvarer.png)
 
 ## 12. Stemme, sensorer og automationer
 
