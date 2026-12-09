@@ -1,8 +1,8 @@
 {
   "domain": "phome_madplan",
   "name": "PHome Madplan",
-  "categories": ["productivity_information.shopping_groceries", "productivity_information.calendars_todos"],
   "after_dependencies": ["ai_task", "conversation", "frontend", "http", "notify", "panel_custom", "person", "todo"],
+  "categories": ["productivity_information.shopping_groceries", "productivity_information.calendars_todos"],
   "codeowners": ["@Vuzeoc"],
   "config_flow": true,
   "dependencies": [],
