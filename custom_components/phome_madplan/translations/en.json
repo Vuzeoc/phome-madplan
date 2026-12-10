@@ -9,14 +9,16 @@
           "butikker": "Weekly offers for the meal plan",
           "justering": "Portion adjustment",
           "skygge": "Trial mode (sends no messages)",
-          "favoritter": "Family favourites"
+          "favoritter": "Family favourites",
+          "moduler": "Modules"
         },
         "data_description": {
           "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
           "butikker": "The stores whose weekly offers the plan is based on (from eTilbudsavis, no account needed, Danish stores). The in-store reminder works in every grocery store – also those not picked here.",
           "justering": "Do you eat more or less than average? 100 % = as recommended for the age.",
           "skygge": "The meal plan is made in the app's own lists, but no messages are sent. Turn off when you are ready to use it.",
-          "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week."
+          "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week.",
+          "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept."
         },
         "sections": {
           "opvasker": {
@@ -57,14 +59,16 @@
           "butikker": "Weekly offers for the meal plan",
           "justering": "Portion adjustment",
           "skygge": "Trial mode (sends no messages)",
-          "favoritter": "Family favourites"
+          "favoritter": "Family favourites",
+          "moduler": "Modules"
         },
         "data_description": {
           "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
           "butikker": "The stores whose weekly offers the plan is based on (from eTilbudsavis, no account needed, Danish stores). The in-store reminder works in every grocery store – also those not picked here.",
           "justering": "Do you eat more or less than average? 100 % = as recommended for the age.",
           "skygge": "The meal plan is made in the app's own lists, but no messages are sent. Turn off when you are ready to use it.",
-          "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week."
+          "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week.",
+          "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept."
         },
         "sections": {
           "opvasker": {
@@ -110,14 +114,16 @@
             "person_entity": "Person (for the in-store reminder)",
             "kur": "On a diet",
             "portion": "Portion (share of an adult)",
-            "beskeder": "Messages"
+            "beskeder": "Messages",
+            "madpakker": "Packed lunches per week"
           },
           "data_description": {
-            "foedt": "Used to work out the portion, so it follows along as children grow. The AI only gets the age.",
+            "foedt": "Pick the date – on a phone the phone's own date picker opens. Used to work out the portion, so it follows the children as they grow. The AI only gets the age.",
             "notify": "Optional. Messages about the meal plan, the Saturday question and thawing.",
             "kur": "Shows weight, goal and calories for this person (adults only).",
             "portion": "Optional. Empty = by age (e.g. 6 years ≈ 0.62). Set it yourself, e.g. for the youngest: how much of the family's food should we count on?",
-            "beskeder": "Which messages the person gets on the phone. The in-store reminder needs the person above (the phone's location) – only the one in the store gets it."
+            "beskeder": "Which messages the person gets on the phone. The in-store reminder needs the person above (the phone's location) – only the one in the store gets it.",
+            "madpakker": "Optional. Number of packed lunches per week (e.g. 5). Used when the Packed lunches module is on – the AI includes them in the weekly plan."
           }
         },
         "reconfigure": {
@@ -129,14 +135,16 @@
             "person_entity": "Person (for the in-store reminder)",
             "kur": "On a diet",
             "portion": "Portion (share of an adult)",
-            "beskeder": "Messages"
+            "beskeder": "Messages",
+            "madpakker": "Packed lunches per week"
           },
           "data_description": {
-            "foedt": "Used to work out the portion, so it follows along as children grow. The AI only gets the age.",
+            "foedt": "Pick the date – on a phone the phone's own date picker opens. Used to work out the portion, so it follows the children as they grow. The AI only gets the age.",
             "notify": "Optional. Messages about the meal plan, the Saturday question and thawing.",
             "kur": "Shows weight, goal and calories for this person (adults only).",
             "portion": "Optional. Empty = by age (e.g. 6 years ≈ 0.62). Set it yourself, e.g. for the youngest: how much of the family's food should we count on?",
-            "beskeder": "Which messages the person gets on the phone. The in-store reminder needs the person above (the phone's location) – only the one in the store gets it."
+            "beskeder": "Which messages the person gets on the phone. The in-store reminder needs the person above (the phone's location) – only the one in the store gets it.",
+            "madpakker": "Optional. Number of packed lunches per week (e.g. 5). Used when the Packed lunches module is on – the AI includes them in the weekly plan."
           }
         },
         "kur": {
@@ -169,7 +177,8 @@
         "dato_fortid": "The end date must be after today.",
         "for_hurtigt": "That is more than 1.5 kg a week. Pick a later end date.",
         "for_lavt": "Such a low calorie intake needs medical supervision. Pick at least 1,200 kcal (women) or 1,500 kcal (men).",
-        "mindst_en": "Pick at least one store."
+        "mindst_en": "Pick at least one store.",
+        "dato_ugyldig": "Pick or type a valid date of birth (not in the future)."
       }
     }
   },
@@ -195,6 +204,13 @@
         "lager": "Stock and thawing",
         "butik": "In-store reminder",
         "vaegt": "Weigh-in (diet only)"
+      }
+    },
+    "moduler": {
+      "options": {
+        "basisvarer": "Staples – your kitchen",
+        "faste": "Breakfast and lunch – regular items with a rhythm",
+        "madpakker": "Packed lunches"
       }
     }
   },
@@ -437,7 +453,7 @@
       "fields": {
         "handling": {
           "name": "Action",
-          "description": "tilfoej (add), omdoeb (rename), fjern (remove), tom (ran out), fyldt (restocked) or fra_lager."
+          "description": "tilfoej (add), omdoeb (rename), fjern (remove), tom (ran out), fyldt (restocked), fra_lager or rytme (regular items)."
         },
         "id": {
           "name": "Staple",
@@ -454,6 +470,28 @@
         "status": {
           "name": "Status",
           "description": "New staple: hjemme (expected at home) or mangler (missing – goes on the shopping list right away)."
+        },
+        "liste": {
+          "name": "List",
+          "description": "basis (your kitchen – dinners assume them) or faste (breakfast and lunch – shopping by rhythm only)."
+        },
+        "uger": {
+          "name": "Rhythm",
+          "description": "Regular items: on the list every N weeks (0 = only when Ran out)."
+        }
+      }
+    },
+    "feedback": {
+      "name": "Feedback on a dish",
+      "description": "The family's opinion of a dish: igen (make again), kedelig (bland), lang (took too long) or boern (the kids liked it). The same again removes it. The AI uses it in the next meal plans.",
+      "fields": {
+        "uid": {
+          "name": "Dish",
+          "description": "The dish's id in the meal plan."
+        },
+        "type": {
+          "name": "Feedback",
+          "description": "igen, kedelig, lang or boern."
         }
       }
     }

@@ -9,14 +9,16 @@
           "butikker": "Tilbudsaviser til madplanen",
           "justering": "Portionsjustering",
           "skygge": "Prøvetilstand (sender ingen beskeder)",
-          "favoritter": "Familiens favoritretter"
+          "favoritter": "Familiens favoritretter",
+          "moduler": "Moduler"
         },
         "data_description": {
           "ai_task": "Den AI, der laver madplanen. Google Gemini med en gratis API-nøgle er nok.",
           "butikker": "Butikkerne, hvis ugetilbud madplanen bygges på (fra eTilbudsavis, uden konto). Påmindelsen i butikken gælder alle dagligvarebutikker – også dem, der ikke er valgt her.",
           "justering": "Spiser I mere eller mindre end gennemsnittet? 100 % = som anbefalet for alderen.",
           "skygge": "Madplanen laves i appens egne lister, men der sendes ingen beskeder. Slå fra, når I er klar til at bruge den.",
-          "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge."
+          "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge.",
+          "moduler": "Vælg de dele, I vil bruge. Slår I et fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes."
         },
         "sections": {
           "opvasker": {
@@ -57,14 +59,16 @@
           "butikker": "Tilbudsaviser til madplanen",
           "justering": "Portionsjustering",
           "skygge": "Prøvetilstand (sender ingen beskeder)",
-          "favoritter": "Familiens favoritretter"
+          "favoritter": "Familiens favoritretter",
+          "moduler": "Moduler"
         },
         "data_description": {
           "ai_task": "Den AI, der laver madplanen. Google Gemini med en gratis API-nøgle er nok.",
           "butikker": "Butikkerne, hvis ugetilbud madplanen bygges på (fra eTilbudsavis, uden konto). Påmindelsen i butikken gælder alle dagligvarebutikker – også dem, der ikke er valgt her.",
           "justering": "Spiser I mere eller mindre end gennemsnittet? 100 % = som anbefalet for alderen.",
           "skygge": "Madplanen laves i appens egne lister, men der sendes ingen beskeder. Slå fra, når I er klar til at bruge den.",
-          "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge."
+          "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge.",
+          "moduler": "Vælg de dele, I vil bruge. Slår I et fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes."
         },
         "sections": {
           "opvasker": {
@@ -110,14 +114,16 @@
             "person_entity": "Person (til påmindelse i butikken)",
             "kur": "På kur",
             "portion": "Portion (andel af en voksen)",
-            "beskeder": "Beskeder"
+            "beskeder": "Beskeder",
+            "madpakker": "Madpakker om ugen"
           },
           "data_description": {
-            "foedt": "Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
+            "foedt": "Vælg datoen – på telefonen åbner telefonens egen datovælger. Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
             "notify": "Valgfri. Beskeder om madplanen, lørdagsspørgsmålet og optøning.",
             "kur": "Viser vægt, mål og kalorier for denne person (kun voksne).",
             "portion": "Valgfri. Tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv, fx for den yngste: hvor meget af familiens mad skal vi regne med?",
-            "beskeder": "Hvilke beskeder personen får på telefonen. Påmindelse i butikken kræver, at personen er valgt ovenfor (telefonens placering) – så får kun den, der er i butikken, beskeden."
+            "beskeder": "Hvilke beskeder personen får på telefonen. Påmindelse i butikken kræver, at personen er valgt ovenfor (telefonens placering) – så får kun den, der er i butikken, beskeden.",
+            "madpakker": "Valgfri. Antal madpakker om ugen (fx 5). Bruges, når modulet Madpakker er slået til – AI'en laver dem med i ugeplanen."
           }
         },
         "reconfigure": {
@@ -129,14 +135,16 @@
             "person_entity": "Person (til påmindelse i butikken)",
             "kur": "På kur",
             "portion": "Portion (andel af en voksen)",
-            "beskeder": "Beskeder"
+            "beskeder": "Beskeder",
+            "madpakker": "Madpakker om ugen"
           },
           "data_description": {
-            "foedt": "Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
+            "foedt": "Vælg datoen – på telefonen åbner telefonens egen datovælger. Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
             "notify": "Valgfri. Beskeder om madplanen, lørdagsspørgsmålet og optøning.",
             "kur": "Viser vægt, mål og kalorier for denne person (kun voksne).",
             "portion": "Valgfri. Tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv, fx for den yngste: hvor meget af familiens mad skal vi regne med?",
-            "beskeder": "Hvilke beskeder personen får på telefonen. Påmindelse i butikken kræver, at personen er valgt ovenfor (telefonens placering) – så får kun den, der er i butikken, beskeden."
+            "beskeder": "Hvilke beskeder personen får på telefonen. Påmindelse i butikken kræver, at personen er valgt ovenfor (telefonens placering) – så får kun den, der er i butikken, beskeden.",
+            "madpakker": "Valgfri. Antal madpakker om ugen (fx 5). Bruges, når modulet Madpakker er slået til – AI'en laver dem med i ugeplanen."
           }
         },
         "kur": {
@@ -169,7 +177,8 @@
         "dato_fortid": "Slutdatoen skal ligge efter i dag.",
         "for_hurtigt": "Det er over 1,5 kg om ugen. Vælg en senere slutdato.",
         "for_lavt": "Så lavt et kalorietal kræver lægeopsyn. Vælg mindst 1.200 kcal (kvinder) eller 1.500 kcal (mænd).",
-        "mindst_en": "Vælg mindst én butik."
+        "mindst_en": "Vælg mindst én butik.",
+        "dato_ugyldig": "Vælg eller skriv en gyldig fødselsdato (ikke i fremtiden)."
       }
     }
   },
@@ -195,6 +204,13 @@
         "lager": "Lager og optøning",
         "butik": "Påmindelse i butikken",
         "vaegt": "Vejning (kun på kur)"
+      }
+    },
+    "moduler": {
+      "options": {
+        "basisvarer": "Basisvarer – jeres køkken",
+        "faste": "Morgenmad og frokost – faste varer med rytme",
+        "madpakker": "Madpakker"
       }
     }
   },
@@ -437,7 +453,7 @@
       "fields": {
         "handling": {
           "name": "Handling",
-          "description": "tilfoej, omdoeb, fjern, tom (løbet tør), fyldt (fyldt op) eller fra_lager."
+          "description": "tilfoej, omdoeb, fjern, tom (løbet tør), fyldt (fyldt op), fra_lager eller rytme (faste varer)."
         },
         "id": {
           "name": "Basisvare",
@@ -454,6 +470,28 @@
         "status": {
           "name": "Status",
           "description": "Ny basisvare: hjemme (forventes hjemme) eller mangler (kommer straks på indkøbslisten)."
+        },
+        "liste": {
+          "name": "Liste",
+          "description": "basis (jeres køkken – aftensmaden regner med dem) eller faste (morgenmad og frokost – kun indkøb efter rytme)."
+        },
+        "uger": {
+          "name": "Rytme",
+          "description": "Faste varer: på listen hver N. uge (0 = kun ved Løbet tør)."
+        }
+      }
+    },
+    "feedback": {
+      "name": "Feedback på en ret",
+      "description": "Familiens mening om en ret: igen (lav igen), kedelig (for lidt smag), lang (for lang tid) eller boern (børnene kunne lide den). Samme igen fjerner den. AI'en bruger det i de næste madplaner.",
+      "fields": {
+        "uid": {
+          "name": "Ret",
+          "description": "Rettens id på madplanen."
+        },
+        "type": {
+          "name": "Feedback",
+          "description": "igen, kedelig, lang eller boern."
         }
       }
     }

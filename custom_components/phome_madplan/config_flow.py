@@ -21,7 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from . import familie as F
 from .const import (
-    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_NAVN,
+    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
     P_NOTIFY, P_PERSON, P_PORTION, P_SLUT, P_START, P_TAB, P_VAEGT, SUB_PERSON,
 )
 
@@ -42,6 +42,8 @@ def _hoved_schema(d: dict) -> vol.Schema:
             min=50, max=150, step=5, unit_of_measurement="%", mode=sel.NumberSelectorMode.SLIDER)),
         vol.Optional(CONF_FAVORITTER, description={"suggested_value": d.get(CONF_FAVORITTER)}): sel.TextSelector(
             sel.TextSelectorConfig(multiline=True)),
+        vol.Required(CONF_MODULER, default=d.get(CONF_MODULER, list(STANDARD_MODULER))): sel.SelectSelector(sel.SelectSelectorConfig(
+            options=list(MODULER), multiple=True, translation_key="moduler")),
         vol.Required(CONF_SKYGGE, default=d.get(CONF_SKYGGE, True)): sel.BooleanSelector(),
         vol.Optional(CONF_OPVASKER): section(vol.Schema({
             vol.Optional(OPV_ENTITET, description={"suggested_value": o.get(OPV_ENTITET)}): sel.EntitySelector(
@@ -117,14 +119,20 @@ class PersonFlow(ConfigSubentryFlow):
         fejl: dict = {}
         if user_input is not None:
             user_input[P_NAVN] = user_input[P_NAVN].strip()
+            foedt = F.dato_fra_tekst(user_input.get(P_FOEDT), _i_dag())
             if not user_input[P_NAVN]:
                 fejl = {P_NAVN: "navn_mangler"}
+            elif foedt is None:
+                fejl = {P_FOEDT: "dato_ugyldig"}
             else:
+                user_input[P_FOEDT] = foedt.isoformat()  # gemmes som før (ÅÅÅÅ-MM-DD)
                 fejl = F.valider_person(date.fromisoformat(user_input[P_FOEDT]), user_input[P_KUR], _i_dag())
             if not fejl:
                 self._data = {k: v for k, v in g.items() if k in KUR_FELTER} | user_input
                 if P_PORTION not in user_input:
                     self._data.pop(P_PORTION, None)  # feltet tømt = efter alder igen
+                if P_MADPAKKER not in user_input:
+                    self._data.pop(P_MADPAKKER, None)  # feltet tømt = ingen madpakker
                 if user_input[P_KUR]:
                     return await self.async_step_kur()
                 self._data = {k: v for k, v in self._data.items() if k not in KUR_FELTER}
@@ -133,13 +141,16 @@ class PersonFlow(ConfigSubentryFlow):
         notify = sorted(f"notify.{s}" for s in self.hass.services.async_services_for_domain("notify") if s.startswith("mobile_app_"))
         schema = vol.Schema({
             vol.Required(P_NAVN, default=d.get(P_NAVN, vol.UNDEFINED)): sel.TextSelector(),
-            vol.Required(P_FOEDT, default=d.get(P_FOEDT, vol.UNDEFINED)): sel.DateSelector(),
+            # datofelt (type=date): telefonens egen datovælger (hjul/årsvalg) – ikke HA's kalender, hvor man bladrer måned for måned
+            vol.Required(P_FOEDT, default=d.get(P_FOEDT, vol.UNDEFINED)): sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.DATE)),
             vol.Optional(P_NOTIFY, description={"suggested_value": d.get(P_NOTIFY)}): sel.SelectSelector(
                 sel.SelectSelectorConfig(options=notify, custom_value=True)),
             vol.Optional(P_PERSON, description={"suggested_value": d.get(P_PERSON)}): sel.EntitySelector(
                 sel.EntitySelectorConfig(domain="person")),
             vol.Required(P_BESKEDER, default=d.get(P_BESKEDER, list(BESKEDER))): sel.SelectSelector(sel.SelectSelectorConfig(
                 options=list(BESKEDER), multiple=True, translation_key="beskeder")),
+            vol.Optional(P_MADPAKKER, description={"suggested_value": d.get(P_MADPAKKER)}): sel.NumberSelector(sel.NumberSelectorConfig(
+                min=0, max=7, step=1, mode=sel.NumberSelectorMode.BOX)),
             vol.Optional(P_PORTION, description={"suggested_value": d.get(P_PORTION)}): sel.NumberSelector(sel.NumberSelectorConfig(
                 min=0, max=2, step=0.05, mode=sel.NumberSelectorMode.BOX)),
             vol.Required(P_KUR, default=d.get(P_KUR, False)): sel.BooleanSelector(),

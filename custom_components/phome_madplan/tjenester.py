@@ -77,7 +77,7 @@ def registrer(hass: HomeAssistant) -> None:
         if hjemme:
             k["hjemme"] = "; ".join(x for x in (k["hjemme"], "; ".join(hjemme)) if x)
         data = await mp.ai("Byt en ret i madplanen", byt.foreslaa_prompt(k, c.data["dag"], c.data.get("oenske"), mp.personer(), mp.portioner(),
-                                                                         mp.basis_aktive()),
+                                                                         mp.basis_aktive(), mp.ekstra()),
                            ai_struktur.BYT_RET)
         res = byt.foreslaa_resultat(data, k["gammel"]["uid"]) if data else None
         if res is None:
@@ -110,7 +110,7 @@ def registrer(hass: HomeAssistant) -> None:
     async def en_ret(c: ServiceCall):
         mp = _mp(hass)
         data = await mp.ai("En ret ud fra køleskabet", byt.en_ret_prompt(c.data["har"], c.data.get("oenske"), mp.personer(), mp.portioner(),
-                                                                         mp.basis_aktive()),
+                                                                         mp.basis_aktive(), mp.ekstra(feedback=False)),
                            ai_struktur.EN_RET)
         if data is None:
             raise ServiceValidationError("AI'en svarede ikke – prøv igen")
@@ -183,7 +183,14 @@ def registrer(hass: HomeAssistant) -> None:
 
     async def basisvare(c: ServiceCall):
         try:
-            await _mp(hass).basisvare(c.data["handling"], c.data.get("id"), c.data.get("navn"), c.data.get("uid"), c.data.get("status", "hjemme"))
+            await _mp(hass).basisvare(c.data["handling"], c.data.get("id"), c.data.get("navn"), c.data.get("uid"), c.data.get("status", "hjemme"),
+                                      c.data.get("liste", "basis"), c.data.get("uger"))
+        except HomeAssistantError as e:
+            raise ServiceValidationError(str(e)) from e
+
+    async def feedback(c: ServiceCall):
+        try:
+            return {"slaaet_til": await _mp(hass).feedback(c.data["uid"], c.data["type"])}
         except HomeAssistantError as e:
             raise ServiceValidationError(str(e)) from e
 
@@ -242,7 +249,10 @@ def registrer(hass: HomeAssistant) -> None:
                               vol.Required("beskrivelse"): cv.string, vol.Optional("tilfoej"): [cv.string], vol.Optional("fjern"): [cv.string]}, S.NONE),
         ("en_ret", en_ret, {vol.Required("har"): cv.string, vol.Optional("oenske"): cv.string}, S.ONLY),
         ("butikker", butikker, {}, S.ONLY),
-        ("basisvare", basisvare, {vol.Required("handling"): vol.In(["tilfoej", "omdoeb", "fjern", "tom", "fyldt", "fra_lager"]),
+        ("feedback", feedback, {vol.Required("uid"): cv.string, vol.Required("type"): vol.In(["igen", "kedelig", "lang", "boern"])}, S.OPTIONAL),
+        ("basisvare", basisvare, {vol.Required("handling"): vol.In(["tilfoej", "omdoeb", "fjern", "tom", "fyldt", "fra_lager", "rytme"]),
+                                  vol.Optional("liste", default="basis"): vol.In(["basis", "faste"]),
+                                  vol.Optional("uger"): vol.All(vol.Coerce(int), vol.Range(0, 8)),
                                   vol.Optional("id"): cv.string, vol.Optional("navn"): cv.string, vol.Optional("uid"): cv.string,
                                   vol.Optional("status", default="hjemme"): vol.In(["hjemme", "mangler"])}, S.NONE),
         ("hent_tilbud", hent_tilbud, {vol.Optional("butik"): cv.string}, S.ONLY),

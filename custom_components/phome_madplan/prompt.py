@@ -97,7 +97,7 @@ def basis_linje(basisvarer: list[str] | None, kort: bool = False) -> str:
 def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: float, butikker: list[str],
             tilbud: dict[str, list[str]], madplan: list[dict], indkob: list[dict], hjemme_linjer: str, rester: str,
             pakker: list[dict], tidligere_uger: list[str], favoritter: str = "", dage: tuple[str, ...] = NOEGLER,
-            basisvarer: list[str] | None = None) -> str:
+            basisvarer: list[str] | None = None, ekstra: str = "") -> str:
     """personer: navn, alder, kur, kcal, koen, portion. tilbud: butiksnavn → linjer. Lister i todo.get_items-form."""
     k, d = kant(i_dag).isoformat(), i_dag.isoformat()
     kur = [p["navn"] for p in personer if p.get("kur")]
@@ -128,4 +128,38 @@ def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: fl
     dele += [T.T_EFTER_TILBUD, "; ".join(tidligere_uger) if tidligere_uger else "ingen gemt endnu",
              T.T_FORMAT.format(min_portion=min_portion(personer), andre=_og(ikke_kur) if ikke_kur else "hele familien",
                                favoritter=f"FAMILIENS FAVORITTER: {favoritter.strip()}\n" if favoritter.strip() else "")]
+    if ekstra.strip():
+        dele.append("\n\n" + ekstra.strip())
     return "".join(dele).strip()
+
+
+SMAG = ("SMAG: Hver ret skal smage af noget. Byg en aromatisk base (fx løg, hvidløg, ingefær eller chili), krydr i flere trin, og balancér salt, "
+        "syre (citron, lime, eddike), fedt og sødme eller varme. Woks, gryderetter og saucer skal have flere smagsgivere end én – fx soja + "
+        "hvidløg + chili + lime, ikke kun soja. Afslut med syre eller friske urter, hvor det passer. Brug først de smagsgivere, familien har "
+        "hjemme (basisvarerne), og køb højst 2 nye smagsgivere om ugen. Retterne skal stadig være børnevenlige: noget stærkt kan stå ved siden "
+        "af. Skriv alle smagsgivere i ingredienserne med mængde, og brug dem i fremgangsmåden.")
+FEEDBACK = {"igen": "Vil gerne have igen (tidligst 4 uger efter, i en ny udgave)", "kedelig": "Var for kedelige – giv retter i den stil mere smag",
+            "lang": "Tog for lang tid – vælg hurtigere retter i den stil", "boern": "Børnene kunne lide"}
+
+
+def madpakke_tekst(personer: list[dict], hverdage: list[str], faste: list[str]) -> str:
+    """Madpakkerne til AI'en: hvem, hvor mange, på hvilke hverdage – og hvad der allerede købes som faste varer."""
+    hvem = [f"{p['navn']} ({p['alder']} år): {p['madpakker']} om ugen" for p in personer if p.get("madpakker")]
+    return ("MADPAKKER: Lav også madpakker til " + "; ".join(hvem) + f" på disse hverdage: {', '.join(hverdage)}. Byg dem efter madpakkehånden "
+            "(brød, protein, grønt, frugt og lidt ost eller fedt), og brug gerne rester fra aftensmaden dagen før (fx frikadeller eller kylling) – "
+            "skriv så i aftensmadens opskrift, at der laves lidt ekstra. Varier pålæg og frugt hen over ugen, og hold det børnevenligt. "
+            "Skriv madpakkerne i feltet madpakker, én linje pr. hverdag som 'Mandag: …'. Skriv i feltet madpakke_indkob KUN det ekstra, der skal "
+            "købes til madpakkerne, én vare og samlet mængde pr. linje – ikke det, aftensmaden allerede køber."
+            + (f" FASTE VARER, familien køber efter deres egen rytme (de er hjemme eller står allerede på indkøbslisten) – brug dem, men læg dem "
+               f"IKKE på madpakke_indkob: "
+               f"{', '.join(faste)}." if faste else ""))
+
+
+def feedback_tekst(feedback: list[dict]) -> str:
+    """Familiens feedback på tidligere retter (seneste først) til AI'en. Tom = ingen tekst."""
+    linjer = []
+    for k, navn in FEEDBACK.items():
+        retter = list(dict.fromkeys(f["ret"] for f in reversed(feedback) if f["type"] == k))[:8]
+        if retter:
+            linjer.append(f"- {navn}: {', '.join(retter)}")
+    return ("FAMILIENS FEEDBACK PÅ TIDLIGERE RETTER (brug det, men gentag ingen ret fra de sidste 4 uger):\n" + "\n".join(linjer)) if linjer else ""

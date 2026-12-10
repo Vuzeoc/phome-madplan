@@ -22,6 +22,11 @@ UGEPLAN = {'mandag': {'description': 'Mandagens komplette opskrift', 'required':
                'required': False,
                'selector': {'text': {'multiple': True}}}}
 
+MADPAKKER = {'madpakker': {'description': "Ugens madpakker, én linje pr. hverdag, fx 'Mandag: rugbrød med frikadelle (rest), agurk, æble'",
+                           'required': False, 'selector': {'text': None}},
+             'madpakke_indkob': {'description': 'Kun det ekstra, der skal købes til madpakkerne, én vare og mængde pr. linje. Tom, hvis intet.',
+                                 'required': False, 'selector': {'text': None}}}
+
 SVAR = {'forstaaet': {'description': 'Forstod du svaret?', 'required': True, 'selector': {'boolean': {}}},
  'ikke_lavet': {'description': 'Ugedage hvor retten IKKE blev lavet',
                 'required': True,
@@ -80,7 +85,7 @@ def rens(struktur: dict, data) -> tuple[dict | None, str]:
         return None, "svaret er ikke et objekt"
     ud = dict(data)
     for felt, d in struktur.items():
-        v, sel = ud.get(felt), d.get("selector") or {}
+        v, sel, fejl = ud.get(felt), d.get("selector") or {}, ""
         if v is None:
             if d.get("required"):
                 return None, f"{felt} mangler"
@@ -89,22 +94,31 @@ def rens(struktur: dict, data) -> tuple[dict | None, str]:
             if isinstance(v, str) and v.strip().lower() in ("true", "false"):
                 v = v.strip().lower() == "true"
             if not isinstance(v, bool):
-                return None, f"{felt} er ikke sand/falsk"
+                fejl = f"{felt} er ikke sand/falsk"
         elif "select" in sel:
             valg = [str(x).lower() for x in sel["select"].get("options", [])]
             liste = v if isinstance(v, list) else [v]
             if not all(isinstance(x, str) and x.strip().lower() in valg for x in liste):
-                return None, f"{felt} har et ugyldigt valg"
-            v = [x.strip().lower() for x in liste] if sel["select"].get("multiple") else liste[0].strip().lower()
+                fejl = f"{felt} har et ugyldigt valg"
+            else:
+                v = [x.strip().lower() for x in liste] if sel["select"].get("multiple") else liste[0].strip().lower()
         elif "text" in sel:
+            tekster = isinstance(v, list) and all(isinstance(x, (str, int, float)) and not isinstance(x, bool) for x in v)
             if (sel.get("text") or {}).get("multiple"):
-                liste = v.split("\n") if isinstance(v, str) else v
-                if not isinstance(liste, list) or not all(isinstance(x, (str, int, float)) for x in liste):
-                    return None, f"{felt} er ikke en liste af tekster"
-                v = [str(x) for x in liste]
+                if isinstance(v, str) or tekster:
+                    v = [str(x) for x in (v.split("\n") if isinstance(v, str) else v)]
+                else:
+                    fejl = f"{felt} er ikke en liste af tekster"
             elif isinstance(v, (int, float)) and not isinstance(v, bool):
                 v = str(v)
+            elif tekster:  # én linje pr. element (fx madpakker som liste) – samme tekst
+                v = "\n".join(str(x) for x in v)
             elif not isinstance(v, str):
-                return None, f"{felt} er ikke tekst"
+                fejl = f"{felt} er ikke tekst"
+        if fejl:
+            if d.get("required"):
+                return None, fejl
+            ud.pop(felt, None)  # valgfrit felt i forkert form: kun det droppes – resten af svaret bruges
+            continue
         ud[felt] = v
     return ud, ""

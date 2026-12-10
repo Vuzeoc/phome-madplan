@@ -11,6 +11,9 @@ OPV_ENTITET, OPV_PAKKE, OPV_GRAENSE = "entitet", "pakke", "graense"
 TABS_MAERKE = "AUTO-TABS"  # beskrivelsen på indkøbslistens "Opvasketabs" (samme som den gamle YAML)
 VASK_MIN_S = 25 * 60  # en vask bruger én tab; skyl (~16 min) bruger ingen
 CONF_FAVORITTER = "favoritter"  # fri tekst til AI'en: retter familien godt kan lide
+CONF_MODULER = "moduler"  # valgfrie dele; fra = ude af prompt, rytme og panel (data bevares)
+MODULER = ("basisvarer", "faste", "madpakker")
+STANDARD_MODULER = ("basisvarer",)  # opsætninger fra før modulerne: som i dag
 CONF_SKYGGE = "skygge"  # True: regner og skriver i egne lister, men sender ingen beskeder
 
 # En person (subentry)
@@ -25,6 +28,7 @@ P_HOEJDE = "hoejde"
 P_KOEN = "koen"
 P_AKTIVITET = "aktivitet"
 P_PORTION = "portion"
+P_MADPAKKER = "madpakker"  # valgfri: madpakker om ugen (0-7) – bruges kun, når modulet madpakker er slået til
 P_BESKEDER = "beskeder"
 P_TAB = "tab_kg"
 P_SLUT = "slutdato"

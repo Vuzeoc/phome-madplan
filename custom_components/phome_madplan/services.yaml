@@ -47,11 +47,17 @@ lager_ret:
     udloeb: {selector: {date: {}}}
 basisvare:
   fields:
-    handling: {required: true, selector: {select: {options: [tilfoej, omdoeb, fjern, tom, fyldt, fra_lager]}}}
+    handling: {required: true, selector: {select: {options: [tilfoej, omdoeb, fjern, tom, fyldt, fra_lager, rytme]}}}
+    liste: {default: basis, selector: {select: {options: [basis, faste]}}}
+    uger: {selector: {number: {min: 0, max: 8, step: 1, mode: box}}}
     id: {selector: {text: {}}}
     navn: {selector: {text: {}}}
     uid: {selector: {text: {}}}
     status: {default: hjemme, selector: {select: {options: [hjemme, mangler]}}}
+feedback:
+  fields:
+    uid: {required: true, selector: {text: {}}}
+    type: {required: true, selector: {select: {options: [igen, kedelig, lang, boern]}}}
 lager_taget_op:
   fields:
     uid: {required: true, selector: {text: {}}}

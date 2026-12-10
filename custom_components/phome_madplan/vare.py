@@ -63,6 +63,14 @@ def tekst(tal: float, grund: str) -> str:
     return f"{t(tal)} {grund}"
 
 
+def laeg_sammen(a: str, b: str) -> str | None:
+    """Samme vare to gange ('Agurk - 1 stk' + 'Agurk - 2 stk') → én linje med den samlede mængde. None = ikke samme vare/enhed."""
+    (na, qa), (nb, qb) = dele(a), dele(b)
+    if not na or na != nb or not qa or not qb or qa[1] != qb[1]:
+        return None
+    return f"{str(a).split(' - ', 1)[0].strip()} - {tekst(qa[0] + qb[0], qa[1])}"
+
+
 def hjemme_poster(*tekster: str) -> list[tuple[str, tuple[float, str] | None]]:
     """Det, der er hjemme (ingredienslinjer, lagerets navne og familiens egen tekst) → (navn, mængde) pr. post."""
     ud = []

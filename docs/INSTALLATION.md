@@ -113,7 +113,8 @@ På PHome Madplans side: **Tilføj person** – én gang pr. familiemedlem (ogs�
 | Felt | Forklaring |
 |---|---|
 | **Fornavn** | Bruges i opskrifterne ("Mads får en hel portion"). |
-| **Fødselsdato** | Bruges til portionen, så den vokser med børnene. AI'en får kun alderen. |
+| **Fødselsdato** | Bruges til portionen, så den vokser med børnene. På telefonen åbner telefonens egen datovælger. AI'en får kun alderen. |
+| **Madpakker om ugen** | Valgfri: antal madpakker (fx 5). Bruges, når modulet *Madpakker* er slået til. |
 | **Telefon til beskeder** | Valgfri: `notify.mobile_app_…` for personens telefon (afsnit 7). |
 | **Person** | Valgfri: personens `person.…` – kræves til påmindelsen i butikken (afsnit 8). |
 | **Beskeder** | Hvilke beskeder personen vil have: madplan, lørdagsspørgsmål, lager, butik, vægt. |
@@ -224,6 +225,23 @@ de *forventes* hjemme. Vælg dem fra kataloget under **Lager → Basisvarer** (i
 - **Allergier:** et varenavn garanterer ikke, at produktet passer – tjek altid varedeklarationen.
 
 ![Basisvarer](billeder/basisvarer.png)
+
+### Moduler: morgenmad, frokost og madpakker
+
+Under **PHome Madplan → ⚙ Konfigurér → Moduler** vælger I, hvad I vil bruge: *Basisvarer*, *Morgenmad og frokost* og *Madpakker*.
+Slår I et modul fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes.
+
+- **Morgenmad og frokost** – fanen af samme navn under Lager. Vælg de varer, I køber fast (brød, pålæg, mejeri, morgenmad, frugt),
+  og en rytme pr. vare: hver uge, hver 2.–8. uge eller kun ved *Løbet tør*. Søndag kommer de varer, der efter rytmen slipper op i
+  den kommende uge, selv på indkøbslisten. Har I stadig varen, så slet den fra listen – så venter den en rytme mere. Køber I den,
+  starter rytmen forfra. Aftensmaden regner aldrig med de faste varer.
+- **Madpakker** – sæt *Madpakker om ugen* på personen (afsnit 5). AI'en laver madpakker til hverdagene i planen efter
+  madpakkehånden (brød, protein, grønt, frugt, lidt ost eller fedt) og bruger gerne rester fra aftensmaden. Faste varer købes ikke
+  igen; resten kommer på indkøbslisten, og samme vare lægges sammen med aftensmadens. Madpakken vises i ugeplanen og som
+  *Madpakke i morgen*. Fridage og ferier trækkes ikke fra (et fast antal om ugen).
+
+**Feedback på retter:** I opskriften kan I trykke *Lav igen*, *For kedelig*, *For lang tid* eller *Børnene kunne lide den*. AI'en
+bruger det i de næste planer (tryk igen for at fjerne det).
 
 ## 12. Stemme, sensorer og automationer
 

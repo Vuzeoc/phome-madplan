@@ -12,6 +12,7 @@ from . import basis, vare
 from .uge import NAVNE, NOEGLER, kant, trunc90, unik
 
 AI_RET, AI_VARE = "AI-MADPLAN", "AI-INDKOB"
+AI_MADPAKKE = "AI-MADPAKKE"  # madpakkens varer – eget mærke, så "byt ret" ikke fjerner dem som aftensmadens
 KOED = re.compile("kød|kylling|okse|svine|kalkun|laks|torsk|fisk|skinke|bacon|pølse|rejer|fars")
 FISK = re.compile("(fisk|rødspætt|torsk|laks|kuller|sej|rødfisk|makrel|sild|ørred|pangasius|rejer|tun)")
 KOED_VARE = re.compile("(?i)(kød|kylling|svine|okse|kalv|flæsk|medister|kotelet|mørbrad|schnitzel|fars|bøf|grydesteg|ribbensteg|"
@@ -245,7 +246,17 @@ def gamle_retter(madplan: list[dict], i_dag: date) -> list[str]:
 
 
 def gamle_varer(indkob: list[dict]) -> list[str]:
-    return [v["uid"] for v in indkob if _d(v, "description") in (AI_VARE, "Genereret af Gemini")]
+    return [v["uid"] for v in indkob if _d(v, "description") in (AI_VARE, AI_MADPAKKE, "Genereret af Gemini")]
+
+
+def madpakker(tekst: str | None, uge_start: date) -> dict[str, str]:
+    """AI'ens 'Mandag: …'-linjer → {dato: madpakke}. Linjer uden en kendt hverdag springes over."""
+    ud = {}
+    for linje in str(tekst or "").replace("\r", "").split("\n"):
+        dag, _, indhold = linje.strip(" -•").partition(":")
+        if (d := dag.strip().capitalize()) in NAVNE[:5] and indhold.strip():
+            ud[(uge_start + timedelta(days=NAVNE.index(d))).isoformat()] = indhold.strip()[:300]
+    return ud
 
 
 def historik_retter(data: dict) -> list[str]:

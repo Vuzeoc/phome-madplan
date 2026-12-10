@@ -16,7 +16,9 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 - **Ugeplan fra tilbud** – søndag kl. 7 laves ugens 7 aftensmåltider ud fra ugens tilbud (REMA 1000, Lidl, Netto, Bilka, føtex,
   Kvickly, SuperBrugsen, 365discount, MENY, SPAR m.fl.), jeres lager og rester. Starter I midt i ugen, laves den første plan fra
   i dag til søndag.
-- **Opskrifter i køkkenet** – ingredienser, trin og portioner. Skærmen holdes tændt, mens opskriften er åben.
+- **Opskrifter med smag** – AI'en bygger retterne med en aromatisk base, flere smagsgivere og balance mellem salt, syre, fedt og
+  sødme. Skærmen holdes tændt, mens opskriften er åben.
+- **Feedback på retter** – "Lav igen", "For kedelig", "For lang tid", "Børnene kunne lide den". AI'en bruger det i de næste planer.
 - **Portioner efter alder** – børnenes portioner følger med, når de bliver ældre (NNR 2023). Familien deler retten, og kun den, der
   er på kur, får en afvejet portion.
 - **Indkøbsliste i afdelinger** med tilbudspriser, "bruges på"-dage, faste varer hver uge og en kurv til det, der er købt.
@@ -24,6 +26,10 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
   tage kød op (følger med, når dage eller retter byttes), og varer med udløbsdato planlægges først.
 - **Basisvarer – jeres køkken** – vælg fra et katalog med saucer, krydderier, olie, bouillon, tørvarer, dåser m.m. AI'en bruger dem
   aktivt i opskrifterne (med mængde), men de kommer kun på indkøbslisten, når I trykker "Løbet tør".
+- **Morgenmad og frokost (valgfri)** – faste varer som rugbrød, pålæg, mælk og havregryn med en rytme ("hver uge", "hver 3. uge").
+  De kommer selv på indkøbslisten søndag, når de slipper op – har I dem stadig, så slet dem bare fra listen.
+- **Madpakker (valgfri)** – vælg antal madpakker om ugen pr. person. AI'en planlægger dem efter madpakkehånden, gerne med rester fra
+  aftensmaden, og køber kun det ekstra.
 - **Lørdagsspørgsmålet** – lørdag kl. 19 spørger den, hvilke retter der ikke blev lavet, så resterne kommer med i næste uge.
 - **Byt dag, byt ret, gæster og "én ret af det, vi har"** – AI'en foreslår, I bestemmer.
 - **Påmindelse i butikken** – står man i en dagligvarebutik (supermarked, købmand eller kiosk – hele Danmark, fra OpenStreetMap)
