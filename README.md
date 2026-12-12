@@ -15,10 +15,17 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 
 - **Ugeplan fra tilbud** – søndag kl. 7 laves ugens 7 aftensmåltider ud fra ugens tilbud (REMA 1000, Lidl, Netto, Bilka, føtex,
   Kvickly, SuperBrugsen, 365discount, MENY, SPAR m.fl.), jeres lager og rester. Starter I midt i ugen, laves den første plan fra
-  i dag til søndag.
+  i dag til søndag. Ugeplanen viser øverst, hvad der er på tilbud, og hvilke varer der går igen i flere retter.
+- **Tilbud med gratis nøgler** – tilbuddene kommer fra ShelfAtlas og Prej med jeres egne gratis nøgler. REMA 1000 virker også uden
+  nøgle. Svarer én kilde ikke, prøves den næste. Uden nøgler laves madplanen uden tilbud (undtagen REMA 1000).
+- **Ét sted eller flere steder** – vælg, om I handler i én butik om ugen (den, hvis tilbud passer bedst), eller om hver tilbudsvare
+  skal købes, hvor den er billigst. En butik mere kommer kun med, når den sparer mindst det beløb, I vælger.
+- **Styr næste plan** – markér dage uden aftensmad (ingen, spiser ude, finder selv, rester), lås op til 3 varer, der skal bruges,
+  eller vælg en spar-uge, hvor de samme friske varer går igen. Sæt maks tid for en ret på hverdage og i weekenden.
 - **Opskrifter med smag** – AI'en bygger retterne med en aromatisk base, flere smagsgivere og balance mellem salt, syre, fedt og
   sødme. Skærmen holdes tændt, mens opskriften er åben.
-- **Feedback på retter** – "Lav igen", "For kedelig", "For lang tid", "Børnene kunne lide den". AI'en bruger det i de næste planer.
+- **Feedback på retter** – "Lav igen", "Familiefavorit", "For kedelig", "For lang tid", "Børnene kunne lide den". AI'en bruger
+  det i de næste planer.
 - **Portioner efter alder** – børnenes portioner følger med, når de bliver ældre (NNR 2023). Familien deler retten, og kun den, der
   er på kur, får en afvejet portion.
 - **Indkøbsliste i afdelinger** med tilbudspriser, "bruges på"-dage, faste varer hver uge og en kurv til det, der er købt.
@@ -30,8 +37,13 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
   De kommer selv på indkøbslisten søndag, når de slipper op – har I dem stadig, så slet dem bare fra listen.
 - **Madpakker (valgfri)** – vælg antal madpakker om ugen pr. person. AI'en planlægger dem efter madpakkehånden, gerne med rester fra
   aftensmaden, og køber kun det ekstra.
-- **Lørdagsspørgsmålet** – lørdag kl. 19 spørger den, hvilke retter der ikke blev lavet, så resterne kommer med i næste uge.
+- **Lørdagsspørgsmålet** – lørdag kl. 19 spørger den, hvilke retter der ikke blev lavet, så resterne kommer med i næste uge. Ét tryk
+  på "Alt blev lavet" er nok, eller vælg det, I sprang over.
 - **Byt dag, byt ret, gæster og "én ret af det, vi har"** – AI'en foreslår, I bestemmer.
+- **Flyt eller drop dagens ret** – bliver det ikke til noget i aften, kan retten flyttes eller droppes. Ved drop foreslår AI'en,
+  hvad de købte varer kan bruges til, og det, I ikke har købt endnu, fjernes fra indkøbslisten.
+- **Hele ugen på I aften** – aftenens ret står øverst, og ugens andre retter står småt under, så alle opskrifter kan åbnes
+  derfra – også på telefonen.
 - **Påmindelse i butikken** – står man i en dagligvarebutik (supermarked, købmand eller kiosk – hele Danmark, fra OpenStreetMap)
   i 3 minutter, får kun den, der er der, en besked med det, der mangler.
 - **Kur (valgfri)** – vægt, mål, dagsbudget, hyggeberegner og et vejledende kalorietal pr. person.
@@ -56,7 +68,9 @@ Kort fortalt:
    `custom_components/phome_madplan` til `/config/custom_components/`.
 2. Genstart Home Assistant.
 3. Sæt en AI op, der kan lave opgaver (fx **Google Gemini** med en gratis API-nøgle).
-4. **Indstillinger → Enheder og tjenester → Tilføj integration → PHome Madplan**, og tilføj familien med **Tilføj person**.
+4. Hent gratis nøgler til tilbuddene fra [ShelfAtlas](https://shelfatlas.com/pricing) og/eller [Prej](https://prej.dk/api)
+   (valgfrit – REMA 1000 virker uden).
+5. **Indstillinger → Enheder og tjenester → Tilføj integration → PHome Madplan**, og tilføj familien med **Tilføj person**.
 
 👉 **[Den grundige installationsguide](docs/INSTALLATION.md)** gennemgår hvert trin, også telefoner, påmindelse i butikken, kur,
 opvasker og fejlfinding.
@@ -65,11 +79,15 @@ opvasker og fejlfinding.
 
 - Home Assistant 2026.11 eller nyere.
 - En AI-integration med *AI Task* (fx Google Gemini – gratis nøgle fra Google AI Studio er nok).
+- Valgfrit: gratis nøgler fra ShelfAtlas og Prej til tilbuddene.
 - Valgfrit: Home Assistant-appen på telefonerne (beskeder og påmindelse i butikken).
 
 ## Data og privatliv
 
-- **Tilbud** hentes fra eTilbudsavis (Tjek) uden konto. Det er en uofficiel adgang, som kan ændre sig uden varsel.
+- **Tilbud** hentes højst én gang om dagen pr. butik med jeres egne nøgler: tilbudsdata fra [ShelfAtlas](https://shelfatlas.com)
+  (REMA 1000, Lidl, Netto, Bilka, føtex, MENY, SPAR m.fl.) og [Prej](https://prej.dk) (Coop-butikkerne og nemlig). For REMA 1000
+  bruges REMA's egen app som sidste reserve – en uofficiel adgang, som kan ændre sig uden varsel. Der sendes kun butikkens navn,
+  aldrig noget om jer.
 - **Butikker** til påmindelsen hentes fra OpenStreetMap (Overpass) – kun områdets hjørner sendes, aldrig jeres position. Hvert
   område hentes én gang og huskes en måned.
 - **AI'en** får familiens fornavne og alder, for personer på kur også køn og dagligt kaloriemål, samt jeres lager, basisvarer og
@@ -84,7 +102,8 @@ tal med jeres læge.
 ## English summary
 
 PHome Madplan is a Home Assistant custom integration that plans the family's dinners for the week with an AI (any AI Task
-entity, e.g. Google Gemini on the free tier), based on this week's offers in Danish supermarkets, your freezer stock and your
+entity, e.g. Google Gemini on the free tier), based on this week's offers in Danish supermarkets (free keys from ShelfAtlas and
+Prej; REMA 1000 works without a key), your freezer stock and your
 family's ages – and the staples you pick from a catalogue (sauces, spices, oils, dry goods), which it uses actively without putting
 them on the list. It writes the shopping list by store section, reminds you to thaw meat, asks on Saturday which dishes were not
 made, and pings only the person standing in a grocery store. Optional: diet tracking per person and dishwasher-tab counting.

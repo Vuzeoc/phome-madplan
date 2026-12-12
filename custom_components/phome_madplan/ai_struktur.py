@@ -61,6 +61,8 @@ BYT_RET = {'navn': {'description': 'Rettens navn', 'required': True, 'selector':
              'required': True,
              'selector': {'text': {'multiple': True}}}}
 
+DROP = {'forslag': {'description': 'Ét konkret forslag, højst 160 tegn', 'required': True, 'selector': {'text': None}}}
+
 EN_RET = {'navn': {'description': 'Rettens navn', 'required': True, 'selector': {'text': None}},
  'tid': {'description': 'Samlet tid, fx 30 minutter', 'required': True, 'selector': {'text': None}},
  'ingredienser': {'description': 'Alle ingredienser med mængde, ét element pr. ingrediens',

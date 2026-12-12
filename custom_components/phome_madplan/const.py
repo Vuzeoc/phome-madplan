@@ -11,6 +11,14 @@ OPV_ENTITET, OPV_PAKKE, OPV_GRAENSE = "entitet", "pakke", "graense"
 TABS_MAERKE = "AUTO-TABS"  # beskrivelsen på indkøbslistens "Opvasketabs" (samme som den gamle YAML)
 VASK_MIN_S = 25 * 60  # en vask bruger én tab; skyl (~16 min) bruger ingen
 CONF_FAVORITTER = "favoritter"  # fri tekst til AI'en: retter familien godt kan lide
+CONF_HANDEL = "handel"  # "et": én butik om ugen (billigst samlet); "flere": hver vare dér, hvor den er billigst
+CONF_SPAR_GRAENSE = "spar_graense"  # flere steder: en butik mere kun, når AI'en skønner, den sparer mindst så mange kr
+STANDARD_SPAR = 75
+CONF_SHELFATLAS = "shelfatlas_noegle"  # husstandens egen gratis nøgle (ugens tilbud); uden nøgle ingen tilbud
+CONF_PREJ = "prej_noegle"
+CONF_TID_HVERDAG = "tid_hverdag"  # maks minutter for en ret mandag–fredag
+CONF_TID_WEEKEND = "tid_weekend"  # maks minutter lørdag og søndag
+STANDARD_TID = (45, 60)
 CONF_MODULER = "moduler"  # valgfrie dele; fra = ude af prompt, rytme og panel (data bevares)
 MODULER = ("basisvarer", "faste", "madpakker")
 STANDARD_MODULER = ("basisvarer",)  # opsætninger fra før modulerne: som i dag
@@ -38,9 +46,9 @@ P_START = "startdato"
 # Hvilke beskeder en person kan få (vælges pr. person; standard: alle)
 BESKEDER = ("plan", "loerdag", "lager", "butik", "vaegt")
 
-# Dagligvarekæder hos Tjek (eTilbudsavis' offentlige aviser, ingen konto). Hentet 8/12-2026 fra /v2/dealers?country_id=DK (308 kæder;
+# Dagligvarekæder. Nøglerne er de gamle Tjek-id'er (de står i brugernes opsætning); tilbud.KILDER siger, hvor tilbuddene hentes. Listen fra 8/12-2026 (308 kæder;
 # her alle dagligvarekæder med fysiske butikker + nemlig. Fravalgt: Coop.dk (kun net), Salling (stormagasin), fakta Tyskland.
-# Fakta, Irma og Aldi findes ikke mere i Danmark (lukket/overtaget 2023). Kun til tilbudsaviserne – butikspåmindelsen bruger OpenStreetMap.
+# Fakta, Irma og Aldi findes ikke mere i Danmark (lukket/overtaget 2023). Kun til tilbuddene – butikspåmindelsen bruger OpenStreetMap.
 BUTIKKER = {
     "11deC": "REMA 1000",
     "71c90": "Lidl",

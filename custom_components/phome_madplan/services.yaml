@@ -3,6 +3,17 @@ behandl_svar:
   fields:
     svar: {example: "tirsdag og torsdag, kylling 17/11", selector: {text: {multiline: true}}}
     alt: {default: false, selector: {boolean: {}}}
+    ikke: {selector: {select: {multiple: true, options: [mandag, tirsdag, onsdag, torsdag, fredag, lørdag, søndag]}}}
+    hjemme: {selector: {text: {multiple: true}}}
+    udloeb: {selector: {object: {}}}
+drop_ret:
+  fields:
+    dag: {required: true, selector: {select: {options: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]}}}
+    uid: {required: true, selector: {text: {}}}
+    fjern: {selector: {text: {multiple: true}}}
+    udloeb: {selector: {date: {}}}
+    rest: {selector: {text: {}}}
+    portioner: {selector: {number: {min: 1, max: 30, mode: box}}}
 byt_dage:
   fields:
     dag_a: {required: true, selector: {select: {options: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]}}}
@@ -54,10 +65,16 @@ basisvare:
     navn: {selector: {text: {}}}
     uid: {selector: {text: {}}}
     status: {default: hjemme, selector: {select: {options: [hjemme, mangler]}}}
+planvalg:
+  fields:
+    laas: {selector: {text: {multiple: true}}}
+    spar: {selector: {boolean: {}}}
+    dag: {selector: {date: {}}}
+    grund: {selector: {select: {options: ["", ingen, ude, selv, rester]}}}
 feedback:
   fields:
     uid: {required: true, selector: {text: {}}}
-    type: {required: true, selector: {select: {options: [igen, kedelig, lang, boern]}}}
+    type: {required: true, selector: {select: {options: [igen, kedelig, lang, boern, favorit]}}}
 lager_taget_op:
   fields:
     uid: {required: true, selector: {text: {}}}

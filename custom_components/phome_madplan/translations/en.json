@@ -7,18 +7,30 @@
         "data": {
           "ai_task": "AI",
           "butikker": "Weekly offers for the meal plan",
+          "handel": "Shopping",
+          "spar_graense": "Extra shop only when saving (kr)",
           "justering": "Portion adjustment",
           "skygge": "Trial mode (sends no messages)",
+          "tid_hverdag": "Max time for a dish, Monday–Friday",
+          "tid_weekend": "Max time for a dish, Saturday and Sunday",
           "favoritter": "Family favourites",
-          "moduler": "Modules"
+          "moduler": "Modules",
+          "shelfatlas_noegle": "ShelfAtlas key (offers)",
+          "prej_noegle": "Prej key (offers)"
         },
         "data_description": {
           "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
-          "butikker": "The stores whose weekly offers the plan is based on (from eTilbudsavis, no account needed, Danish stores). The in-store reminder works in every grocery store – also those not picked here.",
+          "butikker": "The stores whose weekly offers the plan is based on (Danish stores; REMA 1000 works without a key, the others need a free key from ShelfAtlas or Prej below). The in-store reminder works in every grocery store – also those not chosen here.",
+          "handel": "One place: each week the plan picks the shop whose offers fit the meal plan best (only offer prices are known, not the whole basket). Several places: each offer item is bought where it is cheapest among the chosen shops – only choose shops you are willing to drive to.",
+          "spar_graense": "Only with Several places: the plan adds another shop only when the AI estimates it saves at least this much on the week's shopping. 0 = save the most.",
           "justering": "Do you eat more or less than average? 100 % = as recommended for the age.",
           "skygge": "The meal plan is made in the app's own lists, but no messages are sent. Turn off when you are ready to use it.",
+          "tid_hverdag": "Minutes in total (prep + cooking). Used for the weekly plan, swap dish and one dish.",
+          "tid_weekend": "Minutes in total. Whole chicken, roast pork and pot roast from the freezer may still take longer at the weekend.",
           "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week.",
-          "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept."
+          "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept.",
+          "shelfatlas_noegle": "Free personal-use key from ShelfAtlas (1,000 requests a month). Offers from REMA 1000, Lidl, Bilka, føtex, MENY, SPAR and more. Without keys only REMA 1000 has offers (from REMA's own app); other stores get a plan without offers.",
+          "prej_noegle": "Free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key."
         },
         "sections": {
           "opvasker": {
@@ -57,18 +69,30 @@
         "data": {
           "ai_task": "AI",
           "butikker": "Weekly offers for the meal plan",
+          "handel": "Shopping",
+          "spar_graense": "Extra shop only when saving (kr)",
           "justering": "Portion adjustment",
           "skygge": "Trial mode (sends no messages)",
+          "tid_hverdag": "Max time for a dish, Monday–Friday",
+          "tid_weekend": "Max time for a dish, Saturday and Sunday",
           "favoritter": "Family favourites",
-          "moduler": "Modules"
+          "moduler": "Modules",
+          "shelfatlas_noegle": "ShelfAtlas key (offers)",
+          "prej_noegle": "Prej key (offers)"
         },
         "data_description": {
           "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
-          "butikker": "The stores whose weekly offers the plan is based on (from eTilbudsavis, no account needed, Danish stores). The in-store reminder works in every grocery store – also those not picked here.",
+          "butikker": "The stores whose weekly offers the plan is based on (Danish stores; REMA 1000 works without a key, the others need a free key from ShelfAtlas or Prej below). The in-store reminder works in every grocery store – also those not chosen here.",
+          "handel": "One place: each week the plan picks the shop whose offers fit the meal plan best (only offer prices are known, not the whole basket). Several places: each offer item is bought where it is cheapest among the chosen shops – only choose shops you are willing to drive to.",
+          "spar_graense": "Only with Several places: the plan adds another shop only when the AI estimates it saves at least this much on the week's shopping. 0 = save the most.",
           "justering": "Do you eat more or less than average? 100 % = as recommended for the age.",
           "skygge": "The meal plan is made in the app's own lists, but no messages are sent. Turn off when you are ready to use it.",
+          "tid_hverdag": "Minutes in total (prep + cooking). Used for the weekly plan, swap dish and one dish.",
+          "tid_weekend": "Minutes in total. Whole chicken, roast pork and pot roast from the freezer may still take longer at the weekend.",
           "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week.",
-          "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept."
+          "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept.",
+          "shelfatlas_noegle": "Free personal-use key from ShelfAtlas (1,000 requests a month). Offers from REMA 1000, Lidl, Bilka, føtex, MENY, SPAR and more. Without keys only REMA 1000 has offers (from REMA's own app); other stores get a plan without offers.",
+          "prej_noegle": "Free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key."
         },
         "sections": {
           "opvasker": {
@@ -118,7 +142,7 @@
             "madpakker": "Packed lunches per week"
           },
           "data_description": {
-            "foedt": "Pick the date – on a phone the phone's own date picker opens. Used to work out the portion, so it follows the children as they grow. The AI only gets the age.",
+            "foedt": "Type the date in digits, e.g. 12032016 or 12-03-2016. Used to work out the portion, so it follows the children as they grow. The AI only gets the age.",
             "notify": "Optional. Messages about the meal plan, the Saturday question and thawing.",
             "kur": "Shows weight, goal and calories for this person (adults only).",
             "portion": "Optional. Empty = by age (e.g. 6 years ≈ 0.62). Set it yourself, e.g. for the youngest: how much of the family's food should we count on?",
@@ -139,7 +163,7 @@
             "madpakker": "Packed lunches per week"
           },
           "data_description": {
-            "foedt": "Pick the date – on a phone the phone's own date picker opens. Used to work out the portion, so it follows the children as they grow. The AI only gets the age.",
+            "foedt": "Type the date in digits, e.g. 12032016 or 12-03-2016. Used to work out the portion, so it follows the children as they grow. The AI only gets the age.",
             "notify": "Optional. Messages about the meal plan, the Saturday question and thawing.",
             "kur": "Shows weight, goal and calories for this person (adults only).",
             "portion": "Optional. Empty = by age (e.g. 6 years ≈ 0.62). Set it yourself, e.g. for the youngest: how much of the family's food should we count on?",
@@ -206,6 +230,12 @@
         "vaegt": "Weigh-in (diet only)"
       }
     },
+    "handel": {
+      "options": {
+        "et": "One place a week – best offer match",
+        "flere": "Several places, when it pays off"
+      }
+    },
     "moduler": {
       "options": {
         "basisvarer": "Staples – your kitchen",
@@ -230,6 +260,18 @@
         "alt": {
           "name": "All made",
           "description": "Ticks off all the week's dishes."
+        },
+        "ikke": {
+          "name": "Not made",
+          "description": "Weekdays whose dish was skipped (chosen in the panel – no AI)."
+        },
+        "hjemme": {
+          "name": "Still at home",
+          "description": "Items from the skipped dishes that are still at home."
+        },
+        "udloeb": {
+          "name": "Last day",
+          "description": "Meat and fish: item → last day, e.g. chicken: 2026-12-17."
         }
       }
     },
@@ -481,9 +523,31 @@
         }
       }
     },
+    "planvalg": {
+      "name": "Choices for the next plan",
+      "description": "Used by the next meal plan (Sunday 7:00 or Make new plan now): locked items, budget week and days without dinner.",
+      "fields": {
+        "laas": {
+          "name": "Locked items",
+          "description": "Up to 3 items to use in the week's dishes. Empty list = none."
+        },
+        "spar": {
+          "name": "Budget week",
+          "description": "The same fresh items in several dishes, cheap proteins and few different items."
+        },
+        "dag": {
+          "name": "Day",
+          "description": "A day from today and two weeks ahead (together with reason)."
+        },
+        "grund": {
+          "name": "Reason",
+          "description": "ingen (no dinner), ude (eating out), selv (fend for yourselves) or rester (leftovers). Empty = the day gets dinner again."
+        }
+      }
+    },
     "feedback": {
       "name": "Feedback on a dish",
-      "description": "The family's opinion of a dish: igen (make again), kedelig (bland), lang (took too long) or boern (the kids liked it). The same again removes it. The AI uses it in the next meal plans.",
+      "description": "The family's opinion of a dish: igen (make again), kedelig (bland), lang (took too long) boern (the kids liked it) or favorit (family favourite – may come back after 2 weeks). The same again removes it. The AI uses it in the next meal plans.",
       "fields": {
         "uid": {
           "name": "Dish",
@@ -491,7 +555,37 @@
         },
         "type": {
           "name": "Feedback",
-          "description": "igen, kedelig, lang or boern."
+          "description": "igen, kedelig, lang, boern or favorit."
+        }
+      }
+    },
+    "drop_ret": {
+      "name": "Drop today's dish",
+      "description": "The dish is not made after all. It is removed, items only for it (not bought) leave the list, and what was bought goes into the next plan. The AI gives one suggestion for the bought items.",
+      "fields": {
+        "dag": {
+          "name": "Day",
+          "description": "The dish's weekday."
+        },
+        "uid": {
+          "name": "Dish id",
+          "description": "The dish's id on the meal plan."
+        },
+        "fjern": {
+          "name": "Remove items",
+          "description": "Ids of items only for this dish that are not bought."
+        },
+        "udloeb": {
+          "name": "Last day for meat/fish",
+          "description": "Without a date: put it in the freezer."
+        },
+        "rest": {
+          "name": "Leftovers of",
+          "description": "The family eats leftovers of this dish instead."
+        },
+        "portioner": {
+          "name": "Portions left",
+          "description": "Roughly how many portions are left."
         }
       }
     }

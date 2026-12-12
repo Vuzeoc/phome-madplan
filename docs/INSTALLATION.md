@@ -31,6 +31,7 @@ Du skal bruge:
 |---|---|
 | **Home Assistant** | 2026.11 eller nyere (Home Assistant OS, Container eller Core). |
 | **En AI** | En integration, der giver en *AI Task*-entitet (`ai_task.…`). Google Gemini er gratis og rigeligt (afsnit 3). |
+| **Nøgler til tilbud** (valgfrit) | Gratis nøgler fra ShelfAtlas og/eller Prej (afsnit 4). REMA 1000 virker uden. |
 | **Telefoner** (valgfrit) | Home Assistant-appen (Companion) på de telefoner, der skal have beskeder. |
 | **HACS** (valgfrit) | Gør installation og opdateringer nemmere. |
 
@@ -77,9 +78,11 @@ gratis, og én madplan om ugen ligger langt under den gratis kvote. Det tager om
 |---|---|
 | Ugens madplan (søndag, eller **Lav ny plan nu**) | 1 – og 1 mere, hvis planen ligner sidste uge for meget |
 | Svar på lørdagsspørgsmålet (fri tekst) | 1 |
+| Lørdagsspørgsmålet med knapperne (*Alt blev lavet*, *Vælg det, vi sprang over*) | 0 |
 | **Byt ret** (hvert forslag, også **Prøv et andet**) | 1 |
 | **Én ret af det, vi har** | 1 |
-| Byt dag, gæster, lager, indkøb, opvasketabs, påmindelser | 0 |
+| **Drop retten** | 1 |
+| Byt dag, flyt retten, gæster, lager, indkøb, opvasketabs, påmindelser | 0 |
 
 En almindelig uge bruger 2–5 kald. Den gratis kvote er begrænset pr. dag, men ligger langt over det. Er kvoten brugt op, siger
 appen det og prøver selv igen hver hele time kl. 8–21. Googles daglige kvote nulstilles ved midnat amerikansk vestkysttid – det er
@@ -96,12 +99,33 @@ omkring kl. 9 dansk tid.
 |---|---|
 | **AI** | Din `ai_task`-entitet fra afsnit 3. |
 | **Tilbudsaviser til madplanen** | De butikker, hvis ugetilbud planen bygges på – fx REMA 1000 og Lidl. Det påvirker **ikke** påmindelsen i butikken, som virker i alle dagligvarebutikker. |
+| **Handle** | *Ét sted*: planen vælger hver uge den butik, hvis tilbud passer bedst. *Flere steder*: hver tilbudsvare købes, hvor den er billigst blandt de valgte butikker – vælg kun butikker, I gider køre til. |
+| **Ekstra butik kun ved besparelse** | Kun ved *Flere steder*: en butik mere kommer kun med, når AI'en skønner, at den sparer mindst så mange kroner (standard 75). |
 | **Portionsjustering** | 100 % = som anbefalet for alderen. Spiser I meget, så sæt den op. |
+| **Maks tid for en ret** | Minutter i alt på hverdage (standard 45) og i weekenden (standard 60). |
 | **Familiens favoritretter** | Valgfri fri tekst, fx *"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen"*. |
+| **Moduler** | Basisvarer, morgenmad og frokost, madpakker (afsnit 11). |
+| **Nøgle til ShelfAtlas / Prej** | Valgfri – se nedenfor. |
 | **Prøvetilstand** | Slået til som standard: madplanen laves, men der sendes **ingen** beskeder. Slå den fra, når I er klar. |
 | **Opvasker** | Valgfri sektion – se afsnit 10. Lad den være lukket, hvis I ikke vil bruge den. |
 
 Alt kan ændres senere under **PHome Madplan → ⚙ Konfigurér**.
+
+### Nøgler til tilbuddene (gratis)
+
+Tilbuddene hentes med jeres egne gratis nøgler. Hver husstand har sin egen, og den gemmes kun i jeres Home Assistant.
+
+| Kilde | Butikker | Sådan får du nøglen |
+|---|---|---|
+| **ShelfAtlas** | REMA 1000, Lidl, Netto, Bilka, føtex, MENY, SPAR, Løvbjerg, ABC Lavpris m.fl. | Opret en gratis konto på [shelfatlas.com](https://shelfatlas.com/pricing) (1.000 kald om måneden, personlig brug). Nøglen begynder med `sa_live_`. |
+| **Prej** | 365discount, Kvickly, SuperBrugsen, Brugsen, nemlig – og de fleste andre kæder, hvis I ikke har en ShelfAtlas-nøgle | Tryk *Få gratis nøgle* på [prej.dk/api](https://prej.dk/api) (25 kald om dagen). Nøglen begynder med `prej_`. |
+
+Indsæt nøglerne under **⚙ Konfigurér**. Med begge nøgler er der en reserve: Svarer den ene kilde ikke, eller har den ingen tilbud,
+prøves den anden. **REMA 1000** virker også helt uden nøgle (fra REMA's egen app). Uden nøgler laves madplanen uden tilbud.
+
+Hver butik hentes højst én gang om dagen, så kvoterne rækker langt. Panelet viser, hvor tilbuddene kommer fra.
+
+> **Tip:** Hold nøglerne hemmelige – del dem aldrig i et skærmbillede eller et forum.
 
 Efter opsætningen dukker **Madplan** op i sidemenuen, og der findes tre lister: `todo.phome_madplan` (retter),
 `todo.phome_indkobsliste` og `todo.phome_lager`.
@@ -113,7 +137,7 @@ På PHome Madplans side: **Tilføj person** – én gang pr. familiemedlem (ogs�
 | Felt | Forklaring |
 |---|---|
 | **Fornavn** | Bruges i opskrifterne ("Mads får en hel portion"). |
-| **Fødselsdato** | Bruges til portionen, så den vokser med børnene. På telefonen åbner telefonens egen datovælger. AI'en får kun alderen. |
+| **Fødselsdato** | Skriv datoen med tal, fx `12032016` eller `12-03-2016`. Bruges til portionen, så den vokser med børnene. AI'en får kun alderen. |
 | **Madpakker om ugen** | Valgfri: antal madpakker (fx 5). Bruges, når modulet *Madpakker* er slået til. |
 | **Telefon til beskeder** | Valgfri: `notify.mobile_app_…` for personens telefon (afsnit 7). |
 | **Person** | Valgfri: personens `person.…` – kræves til påmindelsen i butikken (afsnit 8). |
@@ -149,7 +173,7 @@ Beskederne er:
 | Besked | Hvornår |
 |---|---|
 | Ny madplan klar | Når planen er lavet (søndag kl. 7, eller når I laver den). |
-| Lørdagsspørgsmålet | Lørdag kl. 19: hvilke retter blev ikke lavet? Svar direkte i beskeden. |
+| Lørdagsspørgsmålet | Lørdag kl. 19: hvilke retter blev ikke lavet? Tryk *Alt blev lavet*, *Vælg det, vi sprang over* eller skriv et svar. |
 | Påmindelse om at krydse af | Hver time kl. 8–21, hvis planen venter på svar. |
 | Tag kød op | Kl. 19 dagen før (eller 2 dage før), når en ret bruger noget fra fryseren. |
 | Påmindelse i butikken | Når man har stået i en dagligvarebutik i 3 minutter (afsnit 8). |
@@ -240,8 +264,8 @@ Slår I et modul fra, forsvinder det fra madplanen og panelet – det, I har skr
   igen; resten kommer på indkøbslisten, og samme vare lægges sammen med aftensmadens. Madpakken vises i ugeplanen og som
   *Madpakke i morgen*. Fridage og ferier trækkes ikke fra (et fast antal om ugen).
 
-**Feedback på retter:** I opskriften kan I trykke *Lav igen*, *For kedelig*, *For lang tid* eller *Børnene kunne lide den*. AI'en
-bruger det i de næste planer (tryk igen for at fjerne det).
+**Feedback på retter:** I opskriften kan I trykke *Lav igen*, *Familiefavorit*, *For kedelig*, *For lang tid* eller *Børnene kunne
+lide den*. AI'en bruger det i de næste planer (tryk igen for at fjerne det). En familiefavorit kan komme igen efter to uger.
 
 ## 12. Stemme, sensorer og automationer
 
@@ -265,13 +289,30 @@ bruger det i de næste planer (tryk igen for at fjerne det).
 Venter søndagens plan på svar, laves den, så snart retterne er krydset af som *lavet* i Madplan, eller lørdagsspørgsmålet er
 besvaret.
 
+### Styr næste plan
+
+Under **Madplan → Ugeplan → Næste plan**:
+
+- **Dage uden aftensmad** – tryk på en dag og vælg *Ingen aftensmad*, *Spiser ude*, *Finder selv* eller *Rester*. Planen springer
+  dagen over.
+- **Lås op til 3 varer**, fx *spinat, feta* – de bruges i næste plan.
+- **Spar-uge** – de samme friske varer bruges i flere retter, så der købes mindre.
+
+Valgene gælder den næste plan.
+
+### Når aftensmaden ikke bliver til noget
+
+Under **I aften** kan retten **flyttes** til en anden dag eller **droppes**. Ved *Drop retten* kan I vælge at spise rester i stedet,
+og AI'en foreslår, hvad de købte varer kan bruges til. Det, I ikke har købt endnu, fjernes fra indkøbslisten, og pakker fra
+fryseren frigives.
+
 ## 14. Fejlfinding
 
 | Problem | Løsning |
 |---|---|
 | **Madplan vises ikke i sidemenuen** | Genstart Home Assistant efter installationen, og genindlæs browseren (Ctrl+F5). |
 | **"Madplanen kunne ikke laves"** | AI'en svarede ikke helt. Den prøver selv igen hver time kl. 8–21. Tjek AI-integrationen og kvoten. |
-| **Ingen tilbudspriser** | Butikken har ingen aktuel avis på eTilbudsavis, eller tjenesten svarer ikke lige nu. |
+| **Ingen tilbudspriser** | Er der en nøgle til butikkens kilde (afsnit 4)? Panelet skriver, hvilke butikker der mangler en nøgle. Ellers svarer kilden ikke lige nu – så bruges gårsdagens tilbud, og der prøves igen i morgen. |
 | **Ingen påmindelse i butikken** | Tjek at *Person* og *Telefon* er valgt, at *Påmindelse i butikken* er krydset af, og at appen må bruge placeringen hele tiden. |
 | **Ingen beskeder overhovedet** | Er **Prøvetilstand** stadig slået til? |
 | **Gamle udgave af panelet** | Genindlæs siden (Ctrl+F5) efter en opdatering. |

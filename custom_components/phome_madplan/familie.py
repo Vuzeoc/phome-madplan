@@ -17,14 +17,16 @@ VOKSEN = 18
 
 
 def dato_fra_tekst(tekst: str, i_dag: date) -> date | None:
-    """Fødselsdato skrevet som tekst (ingen kalender at bladre tilbage i): 12-03-2016, 12.3.2016, 12/3/2016, 12032016 eller 2016-03-12.
-    None = ugyldig, i fremtiden eller før 1900."""
+    """Fødselsdato skrevet som tekst (ingen kalender at bladre tilbage i): 12-03-2016, 12.3.2016, 12/3/2016, 12032016, 120316, 12-3-16
+    eller 2016-03-12. To-cifret år: senest i år = 2000-tallet, ellers 1900-tallet. None = ugyldig, i fremtiden eller før 1900."""
     import re  # noqa: PLC0415
     t = str(tekst or "").strip()
     if m := re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", t):
         a, md, d = m.groups()
-    elif m := re.fullmatch(r"(\d{1,2})[-./ ](\d{1,2})[-./ ](\d{4})", t) or re.fullmatch(r"(\d{2})(\d{2})(\d{4})", t):
+    elif m := re.fullmatch(r"(\d{1,2})[-./ ](\d{1,2})[-./ ](\d{4}|\d{2})", t) or re.fullmatch(r"(\d{2})(\d{2})(\d{4}|\d{2})", t):
         d, md, a = m.groups()
+        if len(a) == 2:
+            a = str((2000 if int(a) <= i_dag.year % 100 else 1900) + int(a))
     else:
         return None
     try:
@@ -32,6 +34,14 @@ def dato_fra_tekst(tekst: str, i_dag: date) -> date | None:
     except ValueError:
         return None
     return dato if date(1900, 1, 1) <= dato <= i_dag else None
+
+
+def dansk_dato(v) -> str:
+    """Gemt ÅÅÅÅ-MM-DD vist som DD-MM-ÅÅÅÅ i formularen; andet (fx en fejlindtastning) vises som skrevet."""
+    try:
+        return date.fromisoformat(v).strftime("%d-%m-%Y")
+    except (TypeError, ValueError):
+        return str(v or "")
 
 
 def alder(foedt: date, dag: date) -> int:

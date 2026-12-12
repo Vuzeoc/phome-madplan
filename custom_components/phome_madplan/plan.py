@@ -44,24 +44,37 @@ def sidste_uges_retter(madplan: list[dict], i_dag: date) -> list[str]:
             if _er_ret(r) and ((r["status"] == "completed" and _d(r, "due") < k) or _d(r, "due") == d)]
 
 
-def tidligere_uger(uger: list[dict], uge_start: date) -> list[str]:
-    return [f"{u['uge']}: {', '.join(u['retter'])}" for u in uger if u["uge"] != uge_start.isoformat()]
+def tidligere_uger(uger: list[dict], uge_start: date, favoritter: set[str] | frozenset = frozenset()) -> list[str]:
+    """Ugerne før planens uge. Familiefavoritter står kun i sidste uge (de må komme igen efter 2 uger)."""
+    sidst = (uge_start - timedelta(days=7)).isoformat()
+    ud = []
+    for u in uger:
+        if u["uge"] != uge_start.isoformat():
+            r = [x for x in u["retter"] if u["uge"] >= sidst or x not in favoritter]
+            if r:
+                ud.append(f"{u['uge']}: {', '.join(r)}")
+    return ud
+
+
+def _koebte_navne(indkob: list[dict]) -> list[str]:
+    """Navnene på madplanens købte varer (afkrydset AI-INDKOB), sammenlignelige med ingredienserne."""
+    return [n for v in indkob if v["status"] == "completed" and _d(v, "description") == AI_VARE and len(n := vare.dele(v["summary"])[0]) >= 3]
+
+
+def ret_koebt(indkob: list[dict], r: dict) -> list[str]:
+    """Rettens ingredienslinjer, der er købt (hele ord – 'løg' er ikke 'hvidløg'); aldrig kød fra lageret."""
+    kobt = _koebte_navne(indkob)
+    return [l.strip() for l in re.split(r"\n|,(?!\d)", ingredienser(r["description"]))
+            if l.strip() and "fra lager" not in l.lower()
+            and any(re.search(rf"(?<![a-zæøå]){re.escape(n)}(?![a-zæøå])", vare.norm(l)) for n in kobt)]
 
 
 def hjemme_linjer(indkob: list[dict], madplan: list[dict], i_dag: date) -> str:
     """Varer købt (afkrydset AI-INDKOB) til retter, der ikke blev lavet – uden kød/fisk."""
-    kobt = []
-    for v in indkob:
-        if v["status"] == "completed" and _d(v, "description") == AI_VARE:
-            nm = re.sub(r"\s*\d.*$", "", v["summary"].lower()).strip()
-            if len(nm) >= 3:
-                kobt.append(nm)
     k, linjer = kant(i_dag).isoformat(), []
     for r in madplan:
         if _er_ret(r) and r["status"] != "completed" and _d(r, "due") < k:
-            for l in ingredienser(r["description"]).replace("\n", ",").split(","):
-                if l.strip() and any(n in l.lower() for n in kobt) and not KOED.search(l.lower()):
-                    linjer.append(f"- {l.strip()} ({r['summary'].split(' - ')[0]})")
+            linjer += [f"- {l} ({r['summary'].split(' - ')[0]})" for l in ret_koebt(indkob, r) if not KOED.search(l.lower())]
     return "\n".join(linjer)
 
 
@@ -102,7 +115,9 @@ def gentaget(sidste: list[str], data: dict | None) -> list[str]:
 
 
 def varer(indkobsliste: str | None) -> list[str]:
-    linjer = str(indkobsliste or "").replace("\r", "").replace(". ", "\n").split("\n")
+    s = str(indkobsliste or "").replace("\r", "").strip()
+    # ". " deler kun en liste på én linje – ellers knækker tilbudsnavne som "Øko. kartofler"
+    linjer = (s if "\n" in s else s.replace(". ", "\n")).split("\n")
     return [s for s in (x.strip(" .-•") for x in linjer) if s and not re.match(r"(?i)(ingen|intet)\b", s)]
 
 
@@ -205,6 +220,8 @@ def udloeb_kontrol(data: dict, udloeb: str, uge_start: date) -> tuple[dict, str]
         except ValueError:  # bevidst forskel: YAML'en fejlede helt (ingen kontrol); her springes kun den dato over
             continue
         di = (d - uge_start).days
+        while ok and fra < di <= 6 and orden[di] not in data:  # dag uden aftensmad: retten laves dagen før
+            di -= 1
         if ok and fra <= di <= 6:
             f = -1
             for i in range(7):

@@ -21,7 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from . import familie as F
 from .const import (
-    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
+    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_SHELFATLAS, CONF_PREJ, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
     P_NOTIFY, P_PERSON, P_PORTION, P_SLUT, P_START, P_TAB, P_VAEGT, SUB_PERSON,
 )
 
@@ -38,10 +38,20 @@ def _hoved_schema(d: dict) -> vol.Schema:
         vol.Required(CONF_AI, default=d.get(CONF_AI, vol.UNDEFINED)): sel.EntitySelector(sel.EntitySelectorConfig(domain="ai_task")),
         vol.Required(CONF_BUTIKKER, default=d.get(CONF_BUTIKKER, ["11deC", "71c90"])): sel.SelectSelector(sel.SelectSelectorConfig(
             options=[sel.SelectOptionDict(value=k, label=v) for k, v in BUTIKKER.items()], multiple=True)),
+        vol.Required(CONF_HANDEL, default=d.get(CONF_HANDEL, "et")): sel.SelectSelector(sel.SelectSelectorConfig(
+            options=["et", "flere"], translation_key="handel", mode=sel.SelectSelectorMode.LIST)),
+        vol.Required(CONF_SPAR_GRAENSE, default=d.get(CONF_SPAR_GRAENSE, STANDARD_SPAR)): sel.NumberSelector(sel.NumberSelectorConfig(
+            min=0, max=500, step=5, unit_of_measurement="kr", mode=sel.NumberSelectorMode.BOX)),
+        **{vol.Optional(k, description={"suggested_value": d.get(k)}): sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD))
+           for k in (CONF_SHELFATLAS, CONF_PREJ)},
         vol.Required(CONF_JUSTERING, default=d.get(CONF_JUSTERING, 100)): sel.NumberSelector(sel.NumberSelectorConfig(
             min=50, max=150, step=5, unit_of_measurement="%", mode=sel.NumberSelectorMode.SLIDER)),
         vol.Optional(CONF_FAVORITTER, description={"suggested_value": d.get(CONF_FAVORITTER)}): sel.TextSelector(
             sel.TextSelectorConfig(multiline=True)),
+        vol.Required(CONF_TID_HVERDAG, default=d.get(CONF_TID_HVERDAG, STANDARD_TID[0])): sel.NumberSelector(sel.NumberSelectorConfig(
+            min=15, max=180, step=5, unit_of_measurement="min", mode=sel.NumberSelectorMode.BOX)),
+        vol.Required(CONF_TID_WEEKEND, default=d.get(CONF_TID_WEEKEND, STANDARD_TID[1])): sel.NumberSelector(sel.NumberSelectorConfig(
+            min=15, max=240, step=5, unit_of_measurement="min", mode=sel.NumberSelectorMode.BOX)),
         vol.Required(CONF_MODULER, default=d.get(CONF_MODULER, list(STANDARD_MODULER))): sel.SelectSelector(sel.SelectSelectorConfig(
             options=list(MODULER), multiple=True, translation_key="moduler")),
         vol.Required(CONF_SKYGGE, default=d.get(CONF_SKYGGE, True)): sel.BooleanSelector(),
@@ -87,8 +97,13 @@ class PHomeMadplanOptionsFlow(OptionsFlow):
         fejl = _ok_hoved(user_input) if user_input is not None else {}
         if user_input is not None and not fejl:
             data = {**self.config_entry.data, **user_input}
-            if CONF_FAVORITTER not in user_input:
-                data.pop(CONF_FAVORITTER, None)  # feltet tømt = ingen favoritter (et tomt felt sendes slet ikke)
+            for k in (CONF_FAVORITTER, CONF_SHELFATLAS, CONF_PREJ):
+                if k not in user_input:
+                    data.pop(k, None)  # feltet tømt = ingen favoritter/nøgle (et tomt felt sendes slet ikke)
+            mp = getattr(self.config_entry, "runtime_data", None)
+            if mp and any(data.get(k) != self.config_entry.data.get(k) for k in (CONF_SHELFATLAS, CONF_PREJ)):
+                mp.tilbud_cache = {}
+                await mp._tilbud_store.async_save({})  # noqa: SLF001 – genindlæsningen læser cachen fra disken
             self.hass.config_entries.async_update_entry(self.config_entry, data=data)
             return self.async_create_entry(data={})
         return self.async_show_form(step_id="init", data_schema=_hoved_schema(user_input or dict(self.config_entry.data)), errors=fejl)
@@ -141,8 +156,9 @@ class PersonFlow(ConfigSubentryFlow):
         notify = sorted(f"notify.{s}" for s in self.hass.services.async_services_for_domain("notify") if s.startswith("mobile_app_"))
         schema = vol.Schema({
             vol.Required(P_NAVN, default=d.get(P_NAVN, vol.UNDEFINED)): sel.TextSelector(),
-            # datofelt (type=date): telefonens egen datovælger (hjul/årsvalg) – ikke HA's kalender, hvor man bladrer måned for måned
-            vol.Required(P_FOEDT, default=d.get(P_FOEDT, vol.UNDEFINED)): sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.DATE)),
+            # tal-tastatur (tel): skriv fx 12032016 – Androids datovælger starter i dag, så man bladrer år for år
+            vol.Required(P_FOEDT, default=F.dansk_dato(d.get(P_FOEDT)) or vol.UNDEFINED): sel.TextSelector(
+                sel.TextSelectorConfig(type=sel.TextSelectorType.TEL)),
             vol.Optional(P_NOTIFY, description={"suggested_value": d.get(P_NOTIFY)}): sel.SelectSelector(
                 sel.SelectSelectorConfig(options=notify, custom_value=True)),
             vol.Optional(P_PERSON, description={"suggested_value": d.get(P_PERSON)}): sel.EntitySelector(

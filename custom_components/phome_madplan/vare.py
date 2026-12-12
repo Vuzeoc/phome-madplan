@@ -63,6 +63,20 @@ def tekst(tal: float, grund: str) -> str:
     return f"{t(tal)} {grund}"
 
 
+def butik_af(linje: str, butikker: list[str]) -> str | None:
+    """Butikken i en parentes til sidst ('Kyllingebryst - 1 kg (Netto)') – kun blandt de valgte butikker."""
+    for p in reversed(re.findall(r"\(([^)]*)\)", str(linje))):
+        if b := next((x for x in butikker if x.lower() == p.strip().lower()), None):
+            return b
+    return None
+
+
+def med_butik(linje: str, butik: str | None, butikker: list[str]) -> str:
+    """Linjen med højst én butik, til sidst: '… (Netto)'. butik None = linjen uden butik."""
+    s = re.sub(r"\s*\((?:%s)\)" % "|".join(map(re.escape, butikker)), "", str(linje), flags=re.I).strip() if butikker else str(linje)
+    return f"{s} ({butik})" if butik else s
+
+
 def laeg_sammen(a: str, b: str) -> str | None:
     """Samme vare to gange ('Agurk - 1 stk' + 'Agurk - 2 stk') → én linje med den samlede mængde. None = ikke samme vare/enhed."""
     (na, qa), (nb, qb) = dele(a), dele(b)
@@ -75,7 +89,7 @@ def hjemme_poster(*tekster: str) -> list[tuple[str, tuple[float, str] | None]]:
     """Det, der er hjemme (ingredienslinjer, lagerets navne og familiens egen tekst) → (navn, mængde) pr. post."""
     ud = []
     for t in tekster:
-        for p in re.split(r"[;\n]|,(?!\d)| og ", str(t or "")):
+        for p in re.split(r"[;\n]|,(?!\d)| og ", re.sub(r"\([^)]*\)", " ", str(t or ""))):
             if (n := dele(p))[0]:
                 ud.append(n)
     return ud

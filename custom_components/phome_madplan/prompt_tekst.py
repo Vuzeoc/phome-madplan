@@ -58,8 +58,8 @@ T_MAENGDER = (
 T_EFTER_TILBUD = (
     '\n'
     'Brug almindelige danske supermarkedsvarer. Prioriter økonomiske og velsmagende retter. Genbrug ingredienser på tværs af dagene. Undgå madspild.\n'
-    'Hverdagsretter må maksimalt tage 45 minutter at lave.\n'
-    'Weekendretter må maksimalt tage 60 minutter.\n'
+    'Hverdagsretter må maksimalt tage {hverdag} minutter at lave.\n'
+    'Weekendretter må maksimalt tage {weekend} minutter.\n'
     'MADPLAN: Lav syv forskellige aftensmadsretter.\n'
     'TIDLIGERE UGER (undgå også disse, så der hele tiden varieres): '
 )

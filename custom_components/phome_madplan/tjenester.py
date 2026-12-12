@@ -12,9 +12,8 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from . import ai_struktur, basis, byt, lager, plan, tilbud, vare
+from . import ai_struktur, basis, byt, lager, plan, vare
 from .const import BUTIKKER, DOMAIN
 from .koordinator import Madplan
 
@@ -33,6 +32,11 @@ def _mp(hass: HomeAssistant, skriver: bool = False) -> Madplan:
     return e[0].runtime_data
 
 
+def _hel(navn: str, tekst: str) -> bool:
+    """Navnet som helt ord i teksten ('løg' er ikke 'hvidløg')."""
+    return bool(re.search(rf"(?<![a-zæøå]){re.escape(navn)}(?![a-zæøå])", tekst))
+
+
 def _ikke_basis(mp: Madplan, varer: list) -> list[str]:
     """Varer til indkøbslisten minus aktive basisvarer (præcist navn eller kontrolleret synonym) – ens for alle opskriftsflows."""
     daekket = basis.daekker(mp.basis_aktive())
@@ -44,7 +48,11 @@ def registrer(hass: HomeAssistant) -> None:
         return {"resultat": await _mp(hass).lav_plan("manuel")}
 
     async def behandl_svar(c: ServiceCall):
-        return {"status": await _mp(hass).behandl_svar(c.data.get("svar"), c.data["alt"])}
+        return {"status": await _mp(hass).behandl_svar(c.data.get("svar"), c.data["alt"], c.data.get("ikke"), c.data.get("hjemme"), c.data.get("udloeb"))}
+
+    async def drop_ret(c: ServiceCall):
+        return await _mp(hass).drop_ret(c.data["dag"], c.data["uid"], c.data.get("fjern") or [], c.data.get("udloeb"), c.data.get("rest", ""),
+                                        c.data.get("portioner"))
 
     async def byt_dage(c: ServiceCall):
         """Retterne flyttes på stedet (de beholder deres id), og pakker på lageret følger med til den nye dag.
@@ -70,10 +78,11 @@ def registrer(hass: HomeAssistant) -> None:
         mp = _mp(hass)
         L = mp.lister["lager"].alle("needs_action")
         k = byt.kontekst(mp.lister["retter"].alle(), mp.lister["indkob"].alle(), [p for p in L if lager.sted(p) == "fryser"],
-                         mp.t["historik"], c.data["dag"], dt_util.now())
+                         mp.t["historik"], c.data["dag"], dt_util.now(), mp.tider())
         if k is None:
             raise ServiceValidationError("Dagen har ingen ret, der kan byttes")
-        hjemme = [p["summary"] for p in L if lager.sted(p) != "fryser"]
+        hjemme = [p["summary"] for p in L if lager.sted(p) != "fryser"] + [f"{', '.join(d['koebt'])[:300]} (fra {d['navn']})"
+                                                                           for d in mp.t["droppet"] if d.get("koebt")]  # droppede retters købte varer
         if hjemme:
             k["hjemme"] = "; ".join(x for x in (k["hjemme"], "; ".join(hjemme)) if x)
         data = await mp.ai("Byt en ret i madplanen", byt.foreslaa_prompt(k, c.data["dag"], c.data.get("oenske"), mp.personer(), mp.portioner(),
@@ -97,6 +106,9 @@ def registrer(hass: HomeAssistant) -> None:
         aendr = lager.ny_ret(L.alle("needs_action"), gammel, gammel["summary"].split(" - ", 1)[1], ny, c.data["navn"], gammel.get("due") or "",
                              re.split(r",(?!\d)", plan.ingredienser(c.data["beskrivelse"]))) if gammel.get("due") else []
         R.slet([gammel["uid"]])
+        ny_i, gl_i = (vare.norm(plan.ingredienser(x)) for x in (c.data["beskrivelse"], gammel.get("description") or ""))
+        for d in mp.t["droppet"]:
+            d["koebt"] = [l for l in d.get("koebt") or [] if not ((n := vare.dele(l)[0]) and _hel(n, ny_i) and not _hel(n, gl_i))]
         for v in _ikke_basis(mp, c.data.get("tilfoej") or []):
             I.ny(v, plan.AI_VARE)
         I.slet(fjernes)
@@ -106,11 +118,14 @@ def registrer(hass: HomeAssistant) -> None:
         await I.gem()
         if aendr:
             await L.gem()
+        if mp.t["droppet"]:
+            await mp._gem()  # noqa: SLF001
 
     async def en_ret(c: ServiceCall):
         mp = _mp(hass)
         data = await mp.ai("En ret ud fra køleskabet", byt.en_ret_prompt(c.data["har"], c.data.get("oenske"), mp.personer(), mp.portioner(),
-                                                                         mp.basis_aktive(), mp.ekstra(feedback=False)),
+                                                                         mp.basis_aktive(), mp.ekstra(feedback=False),
+                                                                         mp.tider()[dt_util.now().weekday() >= 5]),
                            ai_struktur.EN_RET)
         if data is None:
             raise ServiceValidationError("AI'en svarede ikke – prøv igen")
@@ -118,19 +133,14 @@ def registrer(hass: HomeAssistant) -> None:
         return res | {"mangler": _ikke_basis(mp, res["mangler"])}
 
     async def hent_tilbud(c: ServiceCall):
-        """Ugens tilbud i ugens butik (eller den angivne) – til priserne på indkøbslisten. Gemmes en dag ad gangen."""
+        """Ugens tilbud i ugens butik (eller den angivne) – til priserne på indkøbslisten. kilde None = ingen nøgle til kæden."""
         mp = _mp(hass)
         navn = c.data.get("butik") or mp.t["butik"]
         bid = next((k for k, v in BUTIKKER.items() if navn and v.lower() in navn.lower()), None)
         if bid is None:
-            return {"butik": navn, "tilbud": []}
-        dag = dt_util.now().date().isoformat()
-        if mp.tilbud_cache.get("noegle") != (dag, bid):
-            t = await tilbud.raa(async_get_clientsession(hass), bid)
-            if not t:  # netværksfejl: gem ikke et tomt svar hele dagen
-                return {"butik": BUTIKKER[bid], "tilbud": []}
-            mp.tilbud_cache = {"noegle": (dag, bid), "tilbud": t}
-        return {"butik": BUTIKKER[bid], "tilbud": mp.tilbud_cache["tilbud"]}
+            return {"butik": navn, "tilbud": [], "kilde": None}
+        t, kilde = await mp.tilbud_raa(bid)
+        return {"butik": BUTIKKER[bid], "tilbud": t, "kilde": kilde}
 
     async def gem_rester(c: ServiceCall):
         mp = _mp(hass)
@@ -188,6 +198,12 @@ def registrer(hass: HomeAssistant) -> None:
         except HomeAssistantError as e:
             raise ServiceValidationError(str(e)) from e
 
+    async def planvalg(c: ServiceCall):
+        try:
+            await _mp(hass).planvalg(c.data.get("laas"), c.data.get("spar"), c.data.get("dag"), c.data.get("grund"))
+        except HomeAssistantError as e:
+            raise ServiceValidationError(str(e)) from e
+
     async def feedback(c: ServiceCall):
         try:
             return {"slaaet_til": await _mp(hass).feedback(c.data["uid"], c.data["type"])}
@@ -242,14 +258,22 @@ def registrer(hass: HomeAssistant) -> None:
     S = SupportsResponse
     for navn, f, schema, svar_ in (
         ("lav_plan", lav_plan, {}, S.OPTIONAL),
-        ("behandl_svar", behandl_svar, {vol.Optional("svar"): cv.string, vol.Optional("alt", default=False): cv.boolean}, S.OPTIONAL),
+        ("behandl_svar", behandl_svar, {vol.Optional("svar"): cv.string, vol.Optional("alt", default=False): cv.boolean,
+                                        vol.Optional("ikke"): [vol.In(["mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag", "søndag"])],
+                                        vol.Optional("hjemme"): vol.All(cv.ensure_list, [cv.string], vol.Length(max=40)),
+                                        vol.Optional("udloeb"): {cv.string: cv.date}}, S.OPTIONAL),
+        ("drop_ret", drop_ret, {vol.Required("dag"): DAG, vol.Required("uid"): cv.string, vol.Optional("fjern"): [cv.string],
+                                vol.Optional("udloeb"): cv.date, vol.Optional("rest"): vol.All(cv.string, vol.Length(max=60)),
+                                vol.Optional("portioner"): vol.All(vol.Coerce(int), vol.Range(min=1, max=30))}, S.OPTIONAL),
         ("byt_dage", byt_dage, {vol.Required("dag_a"): DAG, vol.Required("dag_b"): DAG}, S.NONE),
         ("foreslaa_ret", foreslaa_ret, {vol.Required("dag"): DAG, vol.Optional("oenske"): cv.string}, S.ONLY),
         ("gem_ret", gem_ret, {vol.Required("dag"): DAG, vol.Required("uid"): cv.string, vol.Required("navn"): cv.string,
                               vol.Required("beskrivelse"): cv.string, vol.Optional("tilfoej"): [cv.string], vol.Optional("fjern"): [cv.string]}, S.NONE),
         ("en_ret", en_ret, {vol.Required("har"): cv.string, vol.Optional("oenske"): cv.string}, S.ONLY),
         ("butikker", butikker, {}, S.ONLY),
-        ("feedback", feedback, {vol.Required("uid"): cv.string, vol.Required("type"): vol.In(["igen", "kedelig", "lang", "boern"])}, S.OPTIONAL),
+        ("planvalg", planvalg, {vol.Optional("laas"): vol.All(cv.ensure_list, [cv.string], vol.Length(max=3)), vol.Optional("spar"): cv.boolean,
+                                vol.Inclusive("dag", "dag"): cv.date, vol.Inclusive("grund", "dag"): vol.In(["", "ingen", "ude", "selv", "rester"])}, S.NONE),
+        ("feedback", feedback, {vol.Required("uid"): cv.string, vol.Required("type"): vol.In(["igen", "favorit", "kedelig", "lang", "boern"])}, S.OPTIONAL),
         ("basisvare", basisvare, {vol.Required("handling"): vol.In(["tilfoej", "omdoeb", "fjern", "tom", "fyldt", "fra_lager", "rytme"]),
                                   vol.Optional("liste", default="basis"): vol.In(["basis", "faste"]),
                                   vol.Optional("uger"): vol.All(vol.Coerce(int), vol.Range(0, 8)),

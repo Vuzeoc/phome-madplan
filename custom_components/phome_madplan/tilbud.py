@@ -1,28 +1,169 @@
-"""Ugens tilbudsaviser fra Tjek (eTilbudsavis' offentlige aviser – ingen konto, ingen nøgle). Tvilling: ugeplanens tilbud_kataloger + tilbud."""
+"""Ugens tilbud fra ShelfAtlas og Prej (hver husstand med sin egen gratis nøgle) og REMA's egen app (uden nøgle). Svarene omsættes til
+samme form som de gamle Tjek-tilbud (heading, pricing, quantity, run_from, run_till), så panel og prompt er uændrede."""
 from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import aiohttp
 
 from .uge import unik
-from datetime import date, timedelta
 
 _LOGGER = logging.getLogger(__name__)
-API = "https://squid-api.tjek.com/v2/"
 INGEN = "(ingen tilbud fundet)"
+SA, PREJ = "https://api.shelfatlas.com/api/v1/public/catalog/", "https://api.prej.app/v1/"
+REMA = "https://api.digital.rema1000.dk/api/v3/"  # shortcut: REMA-appens API er udokumenteret og kan ændres uden varsel – derfor kun sidste reserve
+NAVN = {"sa": "ShelfAtlas", "prej": "Prej", "rema": "REMA 1000"}
+FRI = {"rema"}  # kilder uden nøgle
+# Kæde (gamle Tjek-id'er bevares som nøgler – de står i brugernes opsætning) → kilder i prioriteret rækkefølge (kilde, slug).
+# Prej har Coop-kædernes aviser, ShelfAtlas resten; den næste er reserve, når en nøgle mangler, kilden fejler eller er tom.
+KILDER = {
+    "11deC": (("sa", "rema"), ("prej", "rema1000"), ("rema", "")),
+    "71c90": (("sa", "lidl"), ("prej", "lidl")),
+    "9ba51": (("sa", "netto"), ("prej", "netto")),
+    "93f13": (("sa", "bilka"), ("prej", "bilkatogo")),  # Bilkas dagligvarer ligger under bilkatogo hos Prej
+    "c1edq": (("prej", "kvickly"), ("sa", "kvickly")),
+    "0b1e8": (("prej", "superbrugsen"), ("sa", "superbrugsen")),
+    "d311fg": (("prej", "brugsen"),),
+    "DWZE1w": (("prej", "365discount"),),
+    "267e1m": (("sa", "meny"), ("prej", "meny")),
+    "88ddE": (("sa", "spar"), ("prej", "spar")),
+    "7Rwpw5": (("prej", "nemlig"),),
+    "bdf5A": (("sa", "foetex"), ("prej", "fotex")),
+    "65caN": (("sa", "loevbjerg"),),
+    "603dfL": (("sa", "min-koebmand"), ("prej", "minkobmand")),
+    "70d42L": (("sa", "abc-lavpris"),),
+    "f6f54": (("sa", "let-koeb"),),
+}
+SIDER = {"sa": 5, "prej": 4, "rema": 5}  # shortcut: højst 1000/400 tilbud pr. kæde (gratis-kvoterne: 1000 kald/md og 25 kald/døgn); hæv ved betalt plan
+LOFT = 200  # tilbud pr. butik i prompten (Bilka har ~1850 inkl. nonfood)
+DK = ZoneInfo("Europe/Copenhagen")
+ENHEDER = {"g": ("kg", .001), "kg": ("kg", 1), "ml": ("l", .001), "cl": ("l", .01), "dl": ("l", .1), "l": ("l", 1), "pcs": ("pcs", 1)}
 
 
-def kataloger(kat, i_dag: date) -> list[str]:
-    """Aviser, der gælder i dag…+6 og højst løber 9 dage (ugeaviser, ikke månedskataloger)."""
-    ud = []
-    for k in kat if isinstance(kat, list) else []:
-        fra, til = k["run_from"][:10], k["run_till"][:10]
-        if til >= i_dag.isoformat() and fra <= (i_dag + timedelta(days=6)).isoformat() and (
-                date.fromisoformat(til) - date.fromisoformat(fra)).days <= 9:
-            ud.append(k["id"])
+def kilder(bid: str, noegler: dict) -> list[tuple[str, str]]:
+    """Kædens kilder (kilde, slug) i prioriteret rækkefølge, som familien har nøgle til (eller der ikke kræver nøgle)."""
+    return [(k, slug) for k, slug in KILDER.get(bid, ()) if k in FRI or noegler.get(k)]
+
+
+def _tilbud(navn, pris: float, fra: str, til: str, maengde=None, enhed=None, stk=1) -> dict:
+    """Ét tilbud i den fælles form. til er sidste dag (inklusive). Danske dage uden tidszone – panelet læser dem som lokal tid."""
+    q = {}
+    if maengde and enhed in ENHEDER:
+        si, f = ENHEDER[enhed]
+        q = {"size": {"from": maengde, "to": maengde}, "unit": {"symbol": enhed, "si": {"symbol": si, "factor": f}}, "pieces": {"from": stk}}
+    pris = round(pris, 2)
+    return {"heading": str(navn)[:120], "pricing": {"price": pris if pris % 1 else int(pris)}, "quantity": q,
+            "run_from": f"{fra}T00:00:00", "run_till": f"{til}T23:59:59"}
+
+
+def _dk_dag(s) -> str:
+    """ShelfAtlas' tidspunkt (dansk midnat i UTC, fx '2026-11-06T23:00:00.000Z' = 7/11) → dansk dato."""
+    t = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    return (t.astimezone(DK) if t.tzinfo else t).date().isoformat()
+
+
+def _efter_enhedspris(pris: float, up: float, enhed) -> tuple:
+    """Pakningens størrelse ud fra pris ÷ enhedspris (kg/l/stk) → (mængde, enhed); (None, None) uden enhedspris."""
+    if up > 0 and enhed in ("kg", "l"):
+        st = pris / up
+        return (round(st * 1000), "g" if enhed == "kg" else "ml") if st < 1 else (int(m) if (m := round(st, 2)) % 1 == 0 else m, enhed)
+    if up > 0 and enhed == "stk":
+        return round(pris / up), "pcs"
+    return None, None
+
+
+def fra_shelfatlas(o: dict) -> dict | None:
+    """ShelfAtlas-tilbud → fælles form. Kun kampagnepriser; størrelsen fra ml/stk eller pris ÷ enhedspris."""
+    try:
+        pris, fra, til = float(o["price"]), _dk_dag(o["validFrom"]), _dk_dag(o["validTo"])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    if not o.get("rawName") or o.get("priceKind", "campaign") != "campaign" or pris <= 0:
+        return None
+    try:
+        up = float(o.get("unitPrice") or 0)
+    except (TypeError, ValueError):
+        up = 0
+    if o.get("volumeMl"):
+        mg, en, stk = o["volumeMl"], "ml", o.get("unitCount") or 1
+    else:
+        (mg, en), stk = _efter_enhedspris(pris, up, o.get("unitPriceUnit")), 1
+    return _tilbud(o["rawName"], pris, fra, til, mg, en, stk)
+
+
+def fra_prej(o: dict, i_dag: date) -> dict | None:
+    """Prej-tilbud → fælles form. Priser i øre; uden startdato gælder tilbuddet fra i dag (REMA dater kun slutningen)."""
+    try:
+        pris, til = int(o["price"]) / 100, str(o["offer_ends"])[:10]
+        fra = str(o.get("offer_starts") or i_dag.isoformat())[:10]
+        date.fromisoformat(fra), date.fromisoformat(til)
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not o.get("name") or pris <= 0:
+        return None
+    en = {"stk": "pcs"}.get(o.get("unit"), o.get("unit"))
+    navn, maerke = str(o["name"]), str(o.get("brand") or "")
+    navn = navn if not maerke or navn.lower().startswith(maerke.lower()) else f"{maerke} {navn}"  # navnet har ofte mærket i forvejen
+    return _tilbud(navn, pris, fra, til, o.get("quantity"), en)
+
+
+def fra_rema(o: dict) -> dict | None:
+    """REMA-vare → fælles form, hvis den har en kampagnepris (avisvare). Datoerne er danske dage, slutdagen inklusive."""
+    x = next((x for x in o.get("prices") or () if isinstance(x, dict) and x.get("is_campaign")), None)
+    try:
+        pris, fra, til = float(x["price"]), str(x["starting_at"])[:10], str(x["ending_at"])[:10]
+        date.fromisoformat(fra), date.fromisoformat(til)
+        up = float(x.get("compare_unit_price") or 0)
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not o.get("name") or pris <= 0:
+        return None
+    return _tilbud(str(o["name"]).capitalize(), pris, fra, til, *_efter_enhedspris(pris, up, {"ltr": "l"}.get(x.get("compare_unit"), x.get("compare_unit"))))
+
+
+async def hent_kaede(session, k: str, slug: str, noegle: str, i_dag: date) -> list[dict] | None:
+    """Kædens tilbud fra én kilde. None ved fejl (nøgle afvist, kvote brugt, netværk) – så prøves næste kilde eller gårsdagens beholdes."""
+    ud: list[dict] = []
+    cursor = None
+    for side in range(1, SIDER[k] + 1):
+        url = (f"{SA}offers?chain_slug={slug}&limit=200" + (f"&cursor={cursor}" if cursor else "") if k == "sa"
+               else f"{PREJ}offers?chain={slug}&limit=100&page={side}" if k == "prej" else f"{REMA}products?per_page=1000&page={side}")
+        try:
+            async with asyncio.timeout(30):
+                r = await session.get(url, headers={"Authorization": f"Bearer {noegle}"} if noegle else {})
+                if r.status != 200:
+                    _LOGGER.warning("Madplan: tilbud fra %s (%s) fejlede: HTTP %s", NAVN[k], slug, r.status)
+                    return ud or None
+                svar = await r.json()
+        except (TimeoutError, aiohttp.ClientError, ValueError) as e:
+            _LOGGER.warning("Madplan: tilbud fra %s (%s) fejlede: %s", NAVN[k], slug, e)
+            return ud or None
+        raekker = svar.get("offers" if k == "prej" else "data") if isinstance(svar, dict) else None
+        if not isinstance(raekker, list):
+            return ud or None
+        ud += [t for o in raekker if isinstance(o, dict) and (t := fra_prej(o, i_dag) if k == "prej" else fra_shelfatlas(o) if k == "sa" else fra_rema(o))]
+        if k == "sa" and not (cursor := (svar.get("pagination") or {}).get("cursor")):
+            break
+        if k == "prej" and len(raekker) < 100:
+            break
+        if k == "rema" and side >= ((svar.get("meta") or {}).get("pagination") or {}).get("last_page", 0):
+            break
     return ud
+
+
+def plan_linjer(raa: dict[str, list], i_dag: date) -> dict[str, list[str]]:
+    """Butikkernes tilbud, der gælder i planens uge (i dag…+6) og højst løber 9 dage (ugeaviser – ikke månedskampagner som
+    Nettos nonfood, ligesom før med Tjek), som prompt-linjer – højst LOFT pr. butik."""
+    a, b = i_dag.isoformat(), (i_dag + timedelta(days=6)).isoformat()
+
+    def uge_(o):
+        fra, til = o["run_from"][:10], o["run_till"][:10]
+        return til >= a and fra <= b and (date.fromisoformat(til) - date.fromisoformat(fra)).days <= 9
+    sider = [[o | {"dealer_id": bid} for o in l if uge_(o)][:LOFT] for bid, l in raa.items()]
+    return linjer(sider, list(raa))
 
 
 def _trunc70(s: str) -> str:
@@ -45,41 +186,3 @@ def linjer(sider: list, butikker: list[str]) -> dict[str, list[str]]:
             if o.get("dealer_id") in ud:
                 ud[o["dealer_id"]].append(linje)
     return {b: unik(l) for b, l in ud.items()}
-
-
-async def hent(session, butikker: list[str], i_dag: date) -> dict[str, list[str]]:
-    """Henter ugens tilbud. Fejl giver tomme lister (planen laves alligevel – som i dag)."""
-    async def get(path):
-        try:
-            async with asyncio.timeout(30):
-                r = await session.get(API + path)
-                return await r.json() if r.status == 200 else None
-        except (TimeoutError, aiohttp.ClientError, ValueError) as e:
-            _LOGGER.warning("Tjek: %s fejlede: %s", path.split("?")[0], e)
-            return None
-    # shortcut: 50 aviser og 400 tilbud i alt (som YAML'en, dimensioneret til 2 butikker); hent pr. butik, hvis mange vælges
-    ids = kataloger(await get(f"catalogs?dealer_ids={','.join(butikker)}&limit=50"), i_dag)
-    k = ",".join(ids) if ids else "ingen"
-    sider = [await get(f"offers?catalog_ids={k}&limit=100&offset={o}") for o in (0, 100, 200, 300)]
-    return linjer(sider, butikker)
-
-
-
-FELTER = ("heading", "pricing", "quantity", "run_from", "run_till")
-
-
-async def raa(session, butik_id: str) -> list[dict]:
-    """Ugens tilbud for én butik som rå felter – panelet matcher dem selv mod indkøbslisten (tidl. rest_command.tjek_hent i kortet)."""
-    ud = []
-    for o in (0, 100, 200, 300):
-        try:
-            async with asyncio.timeout(30):
-                r = await session.get(f"{API}offers?dealer_ids={butik_id}&country_id=DK&limit=100&offset={o}")
-                side = await r.json() if r.status == 200 else None
-        except (TimeoutError, aiohttp.ClientError, ValueError) as e:
-            _LOGGER.warning("Tjek: tilbud fejlede: %s", e)
-            break
-        if not isinstance(side, list) or not side:
-            break
-        ud += [{k: x.get(k) for k in FELTER} for x in side if isinstance(x, dict)]
-    return ud

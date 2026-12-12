@@ -7,18 +7,30 @@
         "data": {
           "ai_task": "AI",
           "butikker": "Tilbudsaviser til madplanen",
+          "handel": "Handle",
+          "spar_graense": "Ekstra butik kun ved besparelse (kr)",
           "justering": "Portionsjustering",
           "skygge": "Prøvetilstand (sender ingen beskeder)",
+          "tid_hverdag": "Maks tid for en ret, mandag–fredag",
+          "tid_weekend": "Maks tid for en ret, lørdag og søndag",
           "favoritter": "Familiens favoritretter",
-          "moduler": "Moduler"
+          "moduler": "Moduler",
+          "shelfatlas_noegle": "Nøgle til ShelfAtlas (tilbud)",
+          "prej_noegle": "Nøgle til Prej (tilbud)"
         },
         "data_description": {
           "ai_task": "Den AI, der laver madplanen. Google Gemini med en gratis API-nøgle er nok.",
-          "butikker": "Butikkerne, hvis ugetilbud madplanen bygges på (fra eTilbudsavis, uden konto). Påmindelsen i butikken gælder alle dagligvarebutikker – også dem, der ikke er valgt her.",
+          "butikker": "Butikkerne, hvis ugetilbud madplanen bygges på (REMA 1000 virker uden nøgle; de øvrige kræver en gratis nøgle fra ShelfAtlas eller Prej nedenfor). Påmindelsen i butikken gælder alle dagligvarebutikker – også dem, der ikke er valgt her.",
+          "handel": "Ét sted: planen vælger hver uge den butik, hvis tilbud passer bedst til madplanen (kun tilbudspriserne er kendt, ikke hele kurvens pris). Flere steder: hver tilbudsvare købes, hvor den er billigst blandt de valgte butikker – vælg kun de butikker, I gider køre til.",
+          "spar_graense": "Kun ved Flere steder: planen tager kun en butik mere med, når AI'en skønner, at den sparer mindst så meget på ugens indkøb. 0 = spar mest.",
           "justering": "Spiser I mere eller mindre end gennemsnittet? 100 % = som anbefalet for alderen.",
           "skygge": "Madplanen laves i appens egne lister, men der sendes ingen beskeder. Slå fra, når I er klar til at bruge den.",
+          "tid_hverdag": "Minutter i alt (forberedelse + tilberedning). Gælder ugeplanen, byt ret og én ret.",
+          "tid_weekend": "Minutter i alt. Hel kylling, ribbensteg og grydesteg fra lageret må stadig tage længere i weekenden.",
           "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge.",
-          "moduler": "Vælg de dele, I vil bruge. Slår I et fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes."
+          "moduler": "Vælg de dele, I vil bruge. Slår I et fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes.",
+          "shelfatlas_noegle": "Gratis nøgle til personlig brug fra ShelfAtlas (1.000 kald om måneden). Giver tilbud fra REMA 1000, Lidl, Bilka, føtex, MENY, SPAR m.fl. Uden nøgler får kun REMA 1000 tilbud (fra REMA's egen app); de andre butikker får en plan uden tilbud.",
+          "prej_noegle": "Gratis nøgle fra Prej (25 kald om dagen). Giver tilbud fra Coop-butikkerne (365discount, Kvickly, SuperBrugsen, Brugsen) og nemlig – og bruges til de andre kæder, hvis der ikke er en ShelfAtlas-nøgle."
         },
         "sections": {
           "opvasker": {
@@ -57,18 +69,30 @@
         "data": {
           "ai_task": "AI",
           "butikker": "Tilbudsaviser til madplanen",
+          "handel": "Handle",
+          "spar_graense": "Ekstra butik kun ved besparelse (kr)",
           "justering": "Portionsjustering",
           "skygge": "Prøvetilstand (sender ingen beskeder)",
+          "tid_hverdag": "Maks tid for en ret, mandag–fredag",
+          "tid_weekend": "Maks tid for en ret, lørdag og søndag",
           "favoritter": "Familiens favoritretter",
-          "moduler": "Moduler"
+          "moduler": "Moduler",
+          "shelfatlas_noegle": "Nøgle til ShelfAtlas (tilbud)",
+          "prej_noegle": "Nøgle til Prej (tilbud)"
         },
         "data_description": {
           "ai_task": "Den AI, der laver madplanen. Google Gemini med en gratis API-nøgle er nok.",
-          "butikker": "Butikkerne, hvis ugetilbud madplanen bygges på (fra eTilbudsavis, uden konto). Påmindelsen i butikken gælder alle dagligvarebutikker – også dem, der ikke er valgt her.",
+          "butikker": "Butikkerne, hvis ugetilbud madplanen bygges på (REMA 1000 virker uden nøgle; de øvrige kræver en gratis nøgle fra ShelfAtlas eller Prej nedenfor). Påmindelsen i butikken gælder alle dagligvarebutikker – også dem, der ikke er valgt her.",
+          "handel": "Ét sted: planen vælger hver uge den butik, hvis tilbud passer bedst til madplanen (kun tilbudspriserne er kendt, ikke hele kurvens pris). Flere steder: hver tilbudsvare købes, hvor den er billigst blandt de valgte butikker – vælg kun de butikker, I gider køre til.",
+          "spar_graense": "Kun ved Flere steder: planen tager kun en butik mere med, når AI'en skønner, at den sparer mindst så meget på ugens indkøb. 0 = spar mest.",
           "justering": "Spiser I mere eller mindre end gennemsnittet? 100 % = som anbefalet for alderen.",
           "skygge": "Madplanen laves i appens egne lister, men der sendes ingen beskeder. Slå fra, når I er klar til at bruge den.",
+          "tid_hverdag": "Minutter i alt (forberedelse + tilberedning). Gælder ugeplanen, byt ret og én ret.",
+          "tid_weekend": "Minutter i alt. Hel kylling, ribbensteg og grydesteg fra lageret må stadig tage længere i weekenden.",
           "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge.",
-          "moduler": "Vælg de dele, I vil bruge. Slår I et fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes."
+          "moduler": "Vælg de dele, I vil bruge. Slår I et fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes.",
+          "shelfatlas_noegle": "Gratis nøgle til personlig brug fra ShelfAtlas (1.000 kald om måneden). Giver tilbud fra REMA 1000, Lidl, Bilka, føtex, MENY, SPAR m.fl. Uden nøgler får kun REMA 1000 tilbud (fra REMA's egen app); de andre butikker får en plan uden tilbud.",
+          "prej_noegle": "Gratis nøgle fra Prej (25 kald om dagen). Giver tilbud fra Coop-butikkerne (365discount, Kvickly, SuperBrugsen, Brugsen) og nemlig – og bruges til de andre kæder, hvis der ikke er en ShelfAtlas-nøgle."
         },
         "sections": {
           "opvasker": {
@@ -118,7 +142,7 @@
             "madpakker": "Madpakker om ugen"
           },
           "data_description": {
-            "foedt": "Vælg datoen – på telefonen åbner telefonens egen datovælger. Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
+            "foedt": "Skriv datoen med tal, fx 12032016 eller 12-03-2016. Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
             "notify": "Valgfri. Beskeder om madplanen, lørdagsspørgsmålet og optøning.",
             "kur": "Viser vægt, mål og kalorier for denne person (kun voksne).",
             "portion": "Valgfri. Tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv, fx for den yngste: hvor meget af familiens mad skal vi regne med?",
@@ -139,7 +163,7 @@
             "madpakker": "Madpakker om ugen"
           },
           "data_description": {
-            "foedt": "Vælg datoen – på telefonen åbner telefonens egen datovælger. Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
+            "foedt": "Skriv datoen med tal, fx 12032016 eller 12-03-2016. Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
             "notify": "Valgfri. Beskeder om madplanen, lørdagsspørgsmålet og optøning.",
             "kur": "Viser vægt, mål og kalorier for denne person (kun voksne).",
             "portion": "Valgfri. Tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv, fx for den yngste: hvor meget af familiens mad skal vi regne med?",
@@ -206,6 +230,12 @@
         "vaegt": "Vejning (kun på kur)"
       }
     },
+    "handel": {
+      "options": {
+        "et": "Ét sted om ugen – bedste tilbudsmatch",
+        "flere": "Flere steder, når det kan betale sig"
+      }
+    },
     "moduler": {
       "options": {
         "basisvarer": "Basisvarer – jeres køkken",
@@ -230,6 +260,18 @@
         "alt": {
           "name": "Alt er lavet",
           "description": "Krydser alle ugens retter af."
+        },
+        "ikke": {
+          "name": "Ikke lavet",
+          "description": "Ugedagene, hvis ret blev sprunget over (valgt i panelet – uden AI)."
+        },
+        "hjemme": {
+          "name": "Stadig hjemme",
+          "description": "Varer fra de sprungne retter, der stadig er hjemme."
+        },
+        "udloeb": {
+          "name": "Sidste dag",
+          "description": "Kød og fisk: vare → sidste dag, fx kylling: 2026-12-17."
         }
       }
     },
@@ -481,9 +523,31 @@
         }
       }
     },
+    "planvalg": {
+      "name": "Valg til næste plan",
+      "description": "Gælder næste madplan (søndag kl. 7 eller Lav ny plan nu): låste varer, spar-uge og dage uden aftensmad.",
+      "fields": {
+        "laas": {
+          "name": "Låste varer",
+          "description": "Højst 3 varer, der skal bruges i ugens retter. Tom liste = ingen."
+        },
+        "spar": {
+          "name": "Spar-uge",
+          "description": "Samme friske varer i flere retter, billige proteiner og få forskellige varer."
+        },
+        "dag": {
+          "name": "Dag",
+          "description": "En dag fra i dag og to uger frem (sammen med grund)."
+        },
+        "grund": {
+          "name": "Grund",
+          "description": "ingen, ude (spiser ude), selv (finder selv) eller rester. Tom = dagen får aftensmad igen."
+        }
+      }
+    },
     "feedback": {
       "name": "Feedback på en ret",
-      "description": "Familiens mening om en ret: igen (lav igen), kedelig (for lidt smag), lang (for lang tid) eller boern (børnene kunne lide den). Samme igen fjerner den. AI'en bruger det i de næste madplaner.",
+      "description": "Familiens mening om en ret: igen (lav igen), kedelig (for lidt smag), lang (for lang tid) boern (børnene kunne lide den) eller favorit (familiefavorit – må komme igen efter 2 uger). Samme igen fjerner den. AI'en bruger det i de næste madplaner.",
       "fields": {
         "uid": {
           "name": "Ret",
@@ -491,7 +555,37 @@
         },
         "type": {
           "name": "Feedback",
-          "description": "igen, kedelig, lang eller boern."
+          "description": "igen, kedelig, lang, boern eller favorit."
+        }
+      }
+    },
+    "drop_ret": {
+      "name": "Drop dagens ret",
+      "description": "Retten laves ikke alligevel. Den fjernes, varer kun til den (ikke købt) kommer af listen, og det købte kommer med i næste plan. AI'en giver ét forslag til de købte varer.",
+      "fields": {
+        "dag": {
+          "name": "Dag",
+          "description": "Rettens ugedag."
+        },
+        "uid": {
+          "name": "Ret-id",
+          "description": "Rettens id på madplanen."
+        },
+        "fjern": {
+          "name": "Fjern varer",
+          "description": "Id'er på varer, der kun skulle bruges i retten og ikke er købt."
+        },
+        "udloeb": {
+          "name": "Sidste dag for kød/fisk",
+          "description": "Uden dato: læg det i fryseren."
+        },
+        "rest": {
+          "name": "Rester af",
+          "description": "Familien spiser i stedet rester af denne ret."
+        },
+        "portioner": {
+          "name": "Portioner tilbage",
+          "description": "Ca. hvor mange portioner der er tilbage."
         }
       }
     }
