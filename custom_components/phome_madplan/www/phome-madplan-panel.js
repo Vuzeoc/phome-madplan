@@ -490,7 +490,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     _iAften() {
       const d = this._iDag(), r = this._retPaa(d), st = this._st(), m = this.L.indkob.filter(v => v.status === 'needs_action');
       const op = this.L.lager.filter(p => { const b = bruges(p), n = (String(p.description).match(/Optøning (\d) døgn/) || [])[1]; if (!b || !n || p.status !== 'needs_action') return false; const om = Math.round((fraIso(b.dato) - fraIso(d)) / 864e5); return om >= 1 && om <= Number(n); });
-      const kant = iso(plusDage(fraIso(d), (7 - ((fraIso(d).getDay() + 6) % 7) - 1) % 7)), ikkeKvit = this._retter().filter(x => x.due.slice(0, 10) < kant);
+      const kant = iso(plusDage(fraIso(d), (7 - ((fraIso(d).getDay() + 6) % 7) - 1) % 7)), ikkeKvit = this._retter().filter(x => x.due.slice(0, 10) < kant && x.status !== 'completed');  // markeret som lavet = lavet
       const lørdag = new Date().getDay() === 6 && new Date().getHours() >= 19 || new Date().getDay() === 0 || st.afventer;
       const svar = (lørdag && ikkeKvit.length) || st.svar_status ? `<section class="kort rav" id="svar"><p class="et">${ik('mdi:message-text-outline')}Hvilke retter fik I ikke lavet?${st.afventer ? '<span class="pill or">Ny plan venter</span>' : ''}</p>
         ${st.svar_status ? `<p class="stor">${esc(st.svar_status)}</p>` : `<p class="dæmp">Tryk på de retter, I sprang over. Varerne til dem kommer med i næste plan.</p>`}

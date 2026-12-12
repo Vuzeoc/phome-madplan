@@ -437,9 +437,9 @@ class Madplan:
     async def loerdag(self) -> None:
         self.t["svar_status"] = ""
         await self._gem()
-        retter = [r["navn"] for r in svar.retter_at_kvittere(self.lister["retter"].alle(), self.i_dag())]
+        retter = [r["navn"] for r in svar.retter_at_kvittere(self.lister["retter"].alle(), self.i_dag()) if not r["lavet"]]  # markeret som lavet = lavet
         if retter:
-            await self.besked("Madplan: blev alt lavet?", "Ugens retter:\n" + "\n".join(f"• {r}" for r in retter)
+            await self.besked("Madplan: blev alt lavet?", "Ikke markeret som lavet:\n" + "\n".join(f"• {r}" for r in retter)
                               + "\nTryk Alt blev lavet – eller Vælg det, vi sprang over, så kommer varerne med i næste plan.",
                               {"tag": "madplan_lavet", "actions": SVARKNAPPER, "url": f"{SIDE}#svar", "clickAction": f"{SIDE}#svar"}, slags="loerdag")
 
