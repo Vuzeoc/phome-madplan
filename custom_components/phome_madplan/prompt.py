@@ -11,7 +11,7 @@ INGEN = "(ingen tilbud fundet)"
 
 
 def _og(navne: list[str]) -> str:
-    return navne[0] if len(navne) == 1 else ", ".join(navne[:-1]) + " og " + navne[-1]
+    return ", ".join(navne) if len(navne) < 2 else ", ".join(navne[:-1]) + " og " + navne[-1]
 
 
 def _gen(navn: str) -> str:
@@ -107,7 +107,8 @@ def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: fl
             tilbud: dict[str, list[str]], madplan: list[dict], indkob: list[dict], hjemme_linjer: str, rester: str,
             pakker: list[dict], tidligere_uger: list[str], favoritter: str = "", dage: tuple[str, ...] = NOEGLER,
             basisvarer: list[str] | None = None, ekstra: str = "", tider: tuple[int, int] = (45, 60),
-            uden: dict[str, str] | None = None, flere: bool = False, graense: int = 75) -> str:
+            uden: dict[str, str] | None = None, flere: bool = False, graense: int = 75,
+            dag_portioner: dict[str, tuple[float, list[str]]] | None = None) -> str:
     """personer: navn, alder, kur, kcal, koen, portion. tilbud: butiksnavn → linjer. Lister i todo.get_items-form."""
     k, d = kant(i_dag).isoformat(), i_dag.isoformat()
     uden = {x: g for x, g in (uden or {}).items() if x in dage}  # dage uden aftensmad (nøgle → grund)
@@ -137,7 +138,11 @@ def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: fl
         dele.append(T.T_LAGER.lstrip())
         dele += [f"[{i}] {p['summary']} ({(p.get('description') or '').split(chr(10))[0].lower()})\n" for i, p in enumerate(pakker, 1)]
         dele.append(T.T_LAGER_REGLER.lstrip())
-    dele.append(T.T_MAENGDER.lstrip().format(maengder=maengder(personer, portioner), basis=basis_linje(basisvarer),
+    pr_dag = (" PORTIONER PR. DAG – ikke alle spiser med hver dag: " + "; ".join(
+        f"{NAVNE[i]} {uge_start + timedelta(days=i):%d/%m}: ca. {_tal(dag_portioner[x][0])} voksenportioner (kun {_og(dag_portioner[x][1])})"
+        for i, x in enumerate(NOEGLER) if x in dag_portioner and x in plan_dage)
+        + ". Lav opskriften og indkøbet til de dage til netop det antal; de andre dage som ovenfor.") if dag_portioner else ""
+    dele.append(T.T_MAENGDER.lstrip().format(maengder=maengder(personer, portioner) + pr_dag, basis=basis_linje(basisvarer),
                                               frokost=f"{_gen(kur[0])} frokost" if kur else "frokost"))
     dele.append("\n".join(f"{b.upper()} TILBUD:\n{chr(10).join(tilbud.get(b) or []) or INGEN}" for b in butikker))
     dele += [T.T_EFTER_TILBUD.format(hverdag=tider[0], weekend=tider[1]), "; ".join(tidligere_uger) if tidligere_uger else "ingen gemt endnu",

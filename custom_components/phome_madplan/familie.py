@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import math
-from datetime import date
+from datetime import date, timedelta
+
+from homeassistant.util import dt as dt_util
 
 # Energibehov i forhold til en gennemsnitlig voksen (10,15 MJ/dag = middel af mænd 11,3 og kvinder 9,0 ved PAL 1,6).
 # NNR 2023 tabel 10: 1–3 år 4,6 MJ, 4–6 år 6,3 MJ, 7–10 år 7,8 MJ. 11–14 år: EFSA (12 år ca. 2.000–2.200 kcal ≈ 8,8 MJ).
@@ -55,6 +57,30 @@ def faktor(aar: int) -> float:
 def portion(foedt: date, dag: date, fast: float | None = None) -> float:
     """Personens andel af en voksenportion: fast, hvis familien har sat den (fx den yngste), ellers efter alder."""
     return faktor(alder(foedt, dag)) if fast is None else fast
+
+
+def fravaer(dag: date, ugedage: list[int], uger: int = 1, start: date | None = None) -> bool:
+    """Fast fravær: dagens ugedag (0 = mandag) er valgt, og ved hver N. uge ligger dagen i en periode – de 7 dage fra startdatoen,
+    gentaget hver N. uge (fx start fredag 11/12, hver 2. uge, fre–tir: 11/12–15/12, 25/12–29/12 …)."""
+    if dag.weekday() not in ugedage:
+        return False
+    return uger <= 1 or start is None or (dag - start).days % (7 * uger) < 7
+
+
+def kalender_dage(events: list[dict], ord_: str | None, fra: date, dage: int) -> set[str]:
+    """Datoer, hvor en begivenhed dækker kl. 18 (aftensmaden). Heldagsbegivenheder slutter dagen før slutdatoen.
+    ord_: kun begivenheder med ordet i titlen (store/små bogstaver er ens); tomt = alle personens begivenheder."""
+    ud = set()
+    for e in events:
+        if ord_ and ord_.strip().lower() not in str(e.get("summary") or "").lower():
+            continue
+        start, slut = (dt_util.as_local(dt_util.parse_datetime(t)) if len(t) > 10 else dt_util.start_of_local_day(date.fromisoformat(t))
+                       for t in (str(e["start"]), str(e["end"])))
+        for i in range(dage):
+            kl18 = dt_util.start_of_local_day(d := fra + timedelta(days=i)) + timedelta(hours=18)
+            if start <= kl18 < slut:
+                ud.add(d.isoformat())
+    return ud
 
 
 def portioner(personer: list[tuple[date, float | None]], dag: date, justering: float = 100) -> float:

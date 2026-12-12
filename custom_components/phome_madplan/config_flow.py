@@ -20,8 +20,9 @@ from homeassistant.helpers import selector as sel
 from homeassistant.util import dt as dt_util
 
 from . import familie as F
+from .uge import NOEGLER
 from .const import (
-    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
+    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_FRAVAER, P_FRAVAER_START, P_FRAVAER_UGER, P_KALENDER, P_KALENDER_ORD, HVEM_FELTER, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
     P_NOTIFY, P_PERSON, P_PORTION, P_SLUT, P_START, P_TAB, P_VAEGT, SUB_PERSON,
 )
 
@@ -124,6 +125,9 @@ class PersonFlow(ConfigSubentryFlow):
         g = self._gammel()
         return bool(g.get(P_KUR) and g.get(P_START) and all(g.get(k) == d.get(k) for k in (P_VAEGT, P_TAB, P_SLUT)))
 
+    def _hvem(self) -> bool:
+        return "hvem" in self._get_entry().data.get(CONF_MODULER, STANDARD_MODULER)
+
     async def async_step_user(self, user_input: dict | None = None) -> SubentryFlowResult:
         return await self._person(user_input)
 
@@ -140,11 +144,14 @@ class PersonFlow(ConfigSubentryFlow):
                 fejl = {P_NAVN: "navn_mangler"}
             elif foedt is None:
                 fejl = {P_FOEDT: "dato_ugyldig"}
+            elif user_input.get(P_FRAVAER) and int(user_input.get(P_FRAVAER_UGER) or 1) > 1 and not user_input.get(P_FRAVAER_START):
+                fejl = {P_FRAVAER_START: "fravaer_start"}
             else:
                 user_input[P_FOEDT] = foedt.isoformat()  # gemmes som før (ÅÅÅÅ-MM-DD)
                 fejl = F.valider_person(date.fromisoformat(user_input[P_FOEDT]), user_input[P_KUR], _i_dag())
             if not fejl:
-                self._data = {k: v for k, v in g.items() if k in KUR_FELTER} | user_input
+                behold = KUR_FELTER + (() if self._hvem() else HVEM_FELTER)  # modulet fra: felterne er skjult, men bevares
+                self._data = {k: v for k, v in g.items() if k in behold} | user_input
                 if P_PORTION not in user_input:
                     self._data.pop(P_PORTION, None)  # feltet tømt = efter alder igen
                 if P_MADPAKKER not in user_input:
@@ -171,7 +178,15 @@ class PersonFlow(ConfigSubentryFlow):
             vol.Optional(P_PORTION, description={"suggested_value": d.get(P_PORTION)}): sel.NumberSelector(sel.NumberSelectorConfig(
                 min=0, max=2, step=0.05, mode=sel.NumberSelectorMode.BOX)),
             vol.Required(P_KUR, default=d.get(P_KUR, False)): sel.BooleanSelector(),
-        })
+        } | ({
+            vol.Optional(P_FRAVAER, description={"suggested_value": d.get(P_FRAVAER)}): sel.SelectSelector(sel.SelectSelectorConfig(
+                options=list(NOEGLER), multiple=True, translation_key="ugedag")),
+            vol.Required(P_FRAVAER_UGER, default=d.get(P_FRAVAER_UGER, 1)): sel.NumberSelector(sel.NumberSelectorConfig(
+                min=1, max=4, step=1, mode=sel.NumberSelectorMode.BOX)),
+            vol.Optional(P_FRAVAER_START, description={"suggested_value": d.get(P_FRAVAER_START)}): sel.DateSelector(),
+            vol.Optional(P_KALENDER, description={"suggested_value": d.get(P_KALENDER)}): sel.EntitySelector(sel.EntitySelectorConfig(domain="calendar")),
+            vol.Optional(P_KALENDER_ORD, description={"suggested_value": d.get(P_KALENDER_ORD)}): sel.TextSelector(),
+        } if self._hvem() else {}))
         return self.async_show_form(step_id="user" if self.source == "user" else "reconfigure", data_schema=schema, errors=fejl)
 
     async def async_step_kur(self, user_input: dict | None = None) -> SubentryFlowResult:

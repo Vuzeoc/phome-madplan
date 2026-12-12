@@ -143,7 +143,12 @@
             "kur": "On a diet",
             "portion": "Portion (share of an adult)",
             "beskeder": "Messages",
-            "madpakker": "Packed lunches per week"
+            "madpakker": "Packed lunches per week",
+            "fravaer": "Not eating with us (dinner)",
+            "fravaer_uger": "Every … week",
+            "fravaer_start": "First day of a period",
+            "kalender": "Calendar (optional)",
+            "kalender_ord": "Calendar keyword (optional)"
           },
           "data_description": {
             "foedt": "Type the date in digits, e.g. 12032016 or 12-03-2016. Used to work out the portion, so it follows the children as they grow. The AI only gets the age.",
@@ -151,7 +156,12 @@
             "kur": "Shows weight, goal and calories for this person (adults only).",
             "portion": "Optional. Empty = by age (e.g. 6 years ≈ 0.62). Set it yourself, e.g. for the youngest: how much of the family's food should we count on?",
             "beskeder": "Which messages the person gets on the phone. The in-store reminder needs the person above (the phone's location) – only the one in the store gets it.",
-            "madpakker": "Optional. Number of packed lunches per week (e.g. 5). Used when the Packed lunches module is on – the AI includes them in the weekly plan."
+            "madpakker": "Optional. Number of packed lunches per week (e.g. 5). Used when the Packed lunches module is on – the AI includes them in the weekly plan.",
+            "fravaer": "Optional. Weekdays this person doesn't eat dinner with the family – e.g. shift work or shared custody. Recipes and the shopping list are made for those eating that day.",
+            "fravaer_uger": "1 = every week. 2 = every other week (e.g. every other Friday through Tuesday).",
+            "fravaer_start": "Only for every 2–4 weeks: the first day of a period (e.g. Friday 11/12). The period is the 7 days from that day; the chosen weekdays in it count.",
+            "kalender": "A calendar for this person. An event covering 6 pm means: not eating with us that day. Only the date is used – the title is never sent to the AI.",
+            "kalender_ord": "Only events with this word in the title count (e.g. shift). Empty = all of the person's events."
           }
         },
         "reconfigure": {
@@ -164,7 +174,12 @@
             "kur": "On a diet",
             "portion": "Portion (share of an adult)",
             "beskeder": "Messages",
-            "madpakker": "Packed lunches per week"
+            "madpakker": "Packed lunches per week",
+            "fravaer": "Not eating with us (dinner)",
+            "fravaer_uger": "Every … week",
+            "fravaer_start": "First day of a period",
+            "kalender": "Calendar (optional)",
+            "kalender_ord": "Calendar keyword (optional)"
           },
           "data_description": {
             "foedt": "Type the date in digits, e.g. 12032016 or 12-03-2016. Used to work out the portion, so it follows the children as they grow. The AI only gets the age.",
@@ -172,7 +187,12 @@
             "kur": "Shows weight, goal and calories for this person (adults only).",
             "portion": "Optional. Empty = by age (e.g. 6 years ≈ 0.62). Set it yourself, e.g. for the youngest: how much of the family's food should we count on?",
             "beskeder": "Which messages the person gets on the phone. The in-store reminder needs the person above (the phone's location) – only the one in the store gets it.",
-            "madpakker": "Optional. Number of packed lunches per week (e.g. 5). Used when the Packed lunches module is on – the AI includes them in the weekly plan."
+            "madpakker": "Optional. Number of packed lunches per week (e.g. 5). Used when the Packed lunches module is on – the AI includes them in the weekly plan.",
+            "fravaer": "Optional. Weekdays this person doesn't eat dinner with the family – e.g. shift work or shared custody. Recipes and the shopping list are made for those eating that day.",
+            "fravaer_uger": "1 = every week. 2 = every other week (e.g. every other Friday through Tuesday).",
+            "fravaer_start": "Only for every 2–4 weeks: the first day of a period (e.g. Friday 11/12). The period is the 7 days from that day; the chosen weekdays in it count.",
+            "kalender": "A calendar for this person. An event covering 6 pm means: not eating with us that day. Only the date is used – the title is never sent to the AI.",
+            "kalender_ord": "Only events with this word in the title count (e.g. shift). Empty = all of the person's events."
           }
         },
         "kur": {
@@ -206,7 +226,8 @@
         "for_hurtigt": "That is more than 1.5 kg a week. Pick a later end date.",
         "for_lavt": "Such a low calorie intake needs medical supervision. Pick at least 1,200 kcal (women) or 1,500 kcal (men).",
         "mindst_en": "Pick at least one store.",
-        "dato_ugyldig": "Pick or type a valid date of birth (not in the future)."
+        "dato_ugyldig": "Pick or type a valid date of birth (not in the future).",
+        "fravaer_start": "Choose the first day of a period when the absence is every 2–4 weeks."
       }
     }
   },
@@ -244,7 +265,19 @@
       "options": {
         "basisvarer": "Staples – your kitchen",
         "faste": "Breakfast and lunch – regular items with a rhythm",
-        "madpakker": "Packed lunches"
+        "madpakker": "Packed lunches",
+        "hvem": "Who's eating – fixed absence, opt-out and calendar per person"
+      }
+    },
+    "ugedag": {
+      "options": {
+        "mandag": "Monday",
+        "tirsdag": "Tuesday",
+        "onsdag": "Wednesday",
+        "torsdag": "Thursday",
+        "fredag": "Friday",
+        "lordag": "Saturday",
+        "sondag": "Sunday"
       }
     }
   },
@@ -590,6 +623,24 @@
         "portioner": {
           "name": "Portions left",
           "description": "Roughly how many portions are left."
+        }
+      }
+    },
+    "afmeld": {
+      "name": "Opt out of dinner",
+      "description": "Opts one person out of (or back into) dinner on a day – from today and two weeks ahead. Requires the Who's eating module.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "The name or the person's id from the setup."
+        },
+        "dato": {
+          "name": "Date",
+          "description": "The day."
+        },
+        "spiser_med": {
+          "name": "Eating with us",
+          "description": "On = opt back in (also on a fixed absence day)."
         }
       }
     }

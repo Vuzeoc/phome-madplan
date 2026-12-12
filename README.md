@@ -37,6 +37,8 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
   De kommer selv på indkøbslisten søndag, når de slipper op – har I dem stadig, så slet dem bare fra listen.
 - **Madpakker (valgfri)** – vælg antal madpakker om ugen pr. person. AI'en planlægger dem efter madpakkehånden, gerne med rester fra
   aftensmaden, og køber kun det ekstra.
+- **Hvem spiser med (valgfri)** – fast fravær pr. person (fx hver anden uge fredag–tirsdag), en kalender pr. person eller afmelding
+  i panelet. Opskrifter og indkøb laves til dem, der spiser med den dag.
 - **Lørdagsspørgsmålet** – lørdag kl. 19 spørger den, hvilke retter der ikke blev lavet, så resterne kommer med i næste uge. Ét tryk
   på "Alt blev lavet" er nok, eller vælg det, I sprang over.
 - **Byt dag, byt ret, gæster og "én ret af det, vi har"** – AI'en foreslår, I bestemmer.
@@ -106,7 +108,7 @@ entity, e.g. Google Gemini on the free tier), based on this week's offers in Dan
 Prej; REMA 1000 works without a key), your freezer stock and your
 family's ages – and the staples you pick from a catalogue (sauces, spices, oils, dry goods), which it uses actively without putting
 them on the list. It writes the shopping list by store section, reminds you to thaw meat, asks on Saturday which dishes were not
-made, and pings only the person standing in a grocery store. Optional: diet tracking per person and dishwasher-tab counting.
+made, and pings only the person standing in a grocery store. Optional: diet tracking per person, dishwasher-tab counting and who eats with you each day (fixed absence, calendar or opt-out).
 Everything is set up in the UI (config flow, one subentry per family member). The app and the AI prompts are in Danish; the
 setup screens are translated to English. See the [installation guide](docs/INSTALLATION.md) (Danish).
 

@@ -3,6 +3,7 @@ madplan_behandl_svar/_send_svar og automation.trigger på ugeplanen, plus lager,
 from __future__ import annotations
 
 import re
+from datetime import date
 
 import voluptuous as vol
 
@@ -80,7 +81,10 @@ def registrer(hass: HomeAssistant) -> None:
                                                                            for d in mp.t["droppet"] if d.get("koebt")]  # droppede retters købte varer
         if hjemme:
             k["hjemme"] = "; ".join(x for x in (k["hjemme"], "; ".join(hjemme)) if x)
-        data = await mp.ai("Byt en ret i madplanen", byt.foreslaa_prompt(k, c.data["dag"], c.data.get("oenske"), mp.personer(), mp.portioner(),
+        dag = date.fromisoformat(k["gammel"]["due"][:10]) if k["gammel"].get("due") else None
+        if not mp.personer(dag):  # ingen spiser med den dag (fast fravær) – så til hele familien
+            dag = None
+        data = await mp.ai("Byt en ret i madplanen", byt.foreslaa_prompt(k, c.data["dag"], c.data.get("oenske"), mp.personer(dag), mp.portioner(dag),
                                                                          mp.basis_aktive(), mp.ekstra()),
                            ai_struktur.BYT_RET)
         res = byt.foreslaa_resultat(data, k["gammel"]["uid"]) if data else None
@@ -101,6 +105,13 @@ def registrer(hass: HomeAssistant) -> None:
         aendr = lager.ny_ret(L.alle("needs_action"), gammel, gammel["summary"].split(" - ", 1)[1], ny, c.data["navn"], gammel.get("due") or "",
                              re.split(r",(?!\d)", plan.ingredienser(c.data["beskrivelse"]))) if gammel.get("due") else []
         R.slet([gammel["uid"]])
+        # gæsternes grundlag: samme ret (med/uden gæster) beholder sit; en ny ret er skrevet til dagens familie
+        samme = c.data["navn"].split(" (med gæster")[0] == gammel["summary"].split(" - ", 1)[-1].split(" (med gæster")[0]
+        port = mp.t["ret_port"].pop(gammel["uid"], None)
+        if samme and port is not None:
+            mp.t["ret_port"][ny] = port
+        elif gammel.get("due"):
+            mp.t["ret_port"][ny] = mp.portioner(date.fromisoformat(gammel["due"][:10]))
         ny_i, gl_i = (vare.norm(plan.ingredienser(x)) for x in (c.data["beskrivelse"], gammel.get("description") or ""))
         for d in mp.t["droppet"]:
             d["koebt"] = [l for l in d.get("koebt") or [] if not ((n := vare.dele(l)[0]) and vare.hel(n, ny_i) and not vare.hel(n, gl_i))]
@@ -113,12 +124,12 @@ def registrer(hass: HomeAssistant) -> None:
         await I.gem()
         if aendr:
             await L.gem()
-        if mp.t["droppet"]:
-            await mp._gem()  # noqa: SLF001
+        await mp._gem()  # noqa: SLF001 – droppede varer og retternes grundlag
 
     async def en_ret(c: ServiceCall):
         mp = _mp(hass)
-        data = await mp.ai("En ret ud fra køleskabet", byt.en_ret_prompt(c.data["har"], c.data.get("oenske"), mp.personer(), mp.portioner(),
+        dag = mp.i_dag() if mp.personer(mp.i_dag()) else None  # dem, der spiser med i dag
+        data = await mp.ai("En ret ud fra køleskabet", byt.en_ret_prompt(c.data["har"], c.data.get("oenske"), mp.personer(dag), mp.portioner(dag),
                                                                          mp.basis_aktive(), mp.ekstra(feedback=False),
                                                                          mp.tider()[dt_util.now().weekday() >= 5]),
                            ai_struktur.EN_RET)
@@ -170,6 +181,12 @@ def registrer(hass: HomeAssistant) -> None:
         if p is None:
             raise ServiceValidationError("Varen findes ikke på lageret")
         await L.ret(p["uid"], description=lager.taget_op(p, dt_util.now().date()))
+
+    async def afmeld(c: ServiceCall):
+        try:
+            await _mp(hass).afmeld(c.data["person"], c.data["dato"], c.data["spiser_med"])
+        except HomeAssistantError as e:
+            raise ServiceValidationError(str(e)) from e
 
     async def registrer_vaegt(c: ServiceCall):
         await _mp(hass).registrer_vaegt(c.data["person"], c.data["kg"])
@@ -286,6 +303,7 @@ def registrer(hass: HomeAssistant) -> None:
                                   vol.Optional("udloeb"): cv.date}, S.NONE),
         ("tabs_koebt", tabs_koebt, {vol.Required("antal"): vol.All(vol.Coerce(int), vol.Range(1, 1000))}, S.NONE),
         ("tabs_saet", tabs_saet, {vol.Required("antal"): vol.All(vol.Coerce(int), vol.Range(0, 1000))}, S.NONE),
+        ("afmeld", afmeld, {vol.Required("person"): cv.string, vol.Required("dato"): cv.date, vol.Optional("spiser_med", default=False): cv.boolean}, S.NONE),
         ("registrer_vaegt", registrer_vaegt, {vol.Required("person"): cv.string, vol.Required("kg"): vol.All(vol.Coerce(float), vol.Range(30, 300))}, S.NONE),
     ):
         hass.services.async_register(DOMAIN, navn, f, vol.Schema(schema), supports_response=svar_)

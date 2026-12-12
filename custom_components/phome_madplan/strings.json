@@ -143,7 +143,12 @@
             "kur": "På kur",
             "portion": "Portion (andel af en voksen)",
             "beskeder": "Beskeder",
-            "madpakker": "Madpakker om ugen"
+            "madpakker": "Madpakker om ugen",
+            "fravaer": "Spiser ikke med (aftensmad)",
+            "fravaer_uger": "Hver … uge",
+            "fravaer_start": "Første dag i en periode",
+            "kalender": "Kalender (valgfri)",
+            "kalender_ord": "Nøgleord i kalenderen (valgfrit)"
           },
           "data_description": {
             "foedt": "Skriv datoen med tal, fx 12032016 eller 12-03-2016. Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
@@ -151,7 +156,12 @@
             "kur": "Viser vægt, mål og kalorier for denne person (kun voksne).",
             "portion": "Valgfri. Tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv, fx for den yngste: hvor meget af familiens mad skal vi regne med?",
             "beskeder": "Hvilke beskeder personen får på telefonen. Påmindelse i butikken kræver, at personen er valgt ovenfor (telefonens placering) – så får kun den, der er i butikken, beskeden.",
-            "madpakker": "Valgfri. Antal madpakker om ugen (fx 5). Bruges, når modulet Madpakker er slået til – AI'en laver dem med i ugeplanen."
+            "madpakker": "Valgfri. Antal madpakker om ugen (fx 5). Bruges, når modulet Madpakker er slået til – AI'en laver dem med i ugeplanen.",
+            "fravaer": "Valgfri. De ugedage personen ikke spiser aftensmad med – fx skiftende arbejde eller samvær. Opskrifterne og indkøbslisten laves til dem, der spiser med den dag.",
+            "fravaer_uger": "1 = hver uge. 2 = hver anden uge (fx hver anden fredag til og med tirsdag).",
+            "fravaer_start": "Kun ved hver 2.–4. uge: den første dag i en periode (fx fredag 11/12). Perioden er de 7 dage fra den dag; de valgte ugedage i den tæller.",
+            "kalender": "En kalender for personen. En begivenhed, der dækker kl. 18, betyder: spiser ikke med den dag. Kun datoen bruges – titlen sendes aldrig til AI'en.",
+            "kalender_ord": "Kun begivenheder med ordet i titlen tæller (fx vagt). Tomt = alle personens begivenheder."
           }
         },
         "reconfigure": {
@@ -164,7 +174,12 @@
             "kur": "På kur",
             "portion": "Portion (andel af en voksen)",
             "beskeder": "Beskeder",
-            "madpakker": "Madpakker om ugen"
+            "madpakker": "Madpakker om ugen",
+            "fravaer": "Spiser ikke med (aftensmad)",
+            "fravaer_uger": "Hver … uge",
+            "fravaer_start": "Første dag i en periode",
+            "kalender": "Kalender (valgfri)",
+            "kalender_ord": "Nøgleord i kalenderen (valgfrit)"
           },
           "data_description": {
             "foedt": "Skriv datoen med tal, fx 12032016 eller 12-03-2016. Bruges til at regne portionen ud, så den følger med, når børn bliver ældre. AI'en får kun alderen.",
@@ -172,7 +187,12 @@
             "kur": "Viser vægt, mål og kalorier for denne person (kun voksne).",
             "portion": "Valgfri. Tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv, fx for den yngste: hvor meget af familiens mad skal vi regne med?",
             "beskeder": "Hvilke beskeder personen får på telefonen. Påmindelse i butikken kræver, at personen er valgt ovenfor (telefonens placering) – så får kun den, der er i butikken, beskeden.",
-            "madpakker": "Valgfri. Antal madpakker om ugen (fx 5). Bruges, når modulet Madpakker er slået til – AI'en laver dem med i ugeplanen."
+            "madpakker": "Valgfri. Antal madpakker om ugen (fx 5). Bruges, når modulet Madpakker er slået til – AI'en laver dem med i ugeplanen.",
+            "fravaer": "Valgfri. De ugedage personen ikke spiser aftensmad med – fx skiftende arbejde eller samvær. Opskrifterne og indkøbslisten laves til dem, der spiser med den dag.",
+            "fravaer_uger": "1 = hver uge. 2 = hver anden uge (fx hver anden fredag til og med tirsdag).",
+            "fravaer_start": "Kun ved hver 2.–4. uge: den første dag i en periode (fx fredag 11/12). Perioden er de 7 dage fra den dag; de valgte ugedage i den tæller.",
+            "kalender": "En kalender for personen. En begivenhed, der dækker kl. 18, betyder: spiser ikke med den dag. Kun datoen bruges – titlen sendes aldrig til AI'en.",
+            "kalender_ord": "Kun begivenheder med ordet i titlen tæller (fx vagt). Tomt = alle personens begivenheder."
           }
         },
         "kur": {
@@ -206,7 +226,8 @@
         "for_hurtigt": "Det er over 1,5 kg om ugen. Vælg en senere slutdato.",
         "for_lavt": "Så lavt et kalorietal kræver lægeopsyn. Vælg mindst 1.200 kcal (kvinder) eller 1.500 kcal (mænd).",
         "mindst_en": "Vælg mindst én butik.",
-        "dato_ugyldig": "Vælg eller skriv en gyldig fødselsdato (ikke i fremtiden)."
+        "dato_ugyldig": "Vælg eller skriv en gyldig fødselsdato (ikke i fremtiden).",
+        "fravaer_start": "Vælg den første dag i en periode, når fraværet er hver 2.–4. uge."
       }
     }
   },
@@ -244,7 +265,19 @@
       "options": {
         "basisvarer": "Basisvarer – jeres køkken",
         "faste": "Morgenmad og frokost – faste varer med rytme",
-        "madpakker": "Madpakker"
+        "madpakker": "Madpakker",
+        "hvem": "Hvem spiser med – fast fravær, afmelding og kalender pr. person"
+      }
+    },
+    "ugedag": {
+      "options": {
+        "mandag": "Mandag",
+        "tirsdag": "Tirsdag",
+        "onsdag": "Onsdag",
+        "torsdag": "Torsdag",
+        "fredag": "Fredag",
+        "lordag": "Lørdag",
+        "sondag": "Søndag"
       }
     }
   },
@@ -590,6 +623,24 @@
         "portioner": {
           "name": "Portioner tilbage",
           "description": "Ca. hvor mange portioner der er tilbage."
+        }
+      }
+    },
+    "afmeld": {
+      "name": "Afmeld aftensmad",
+      "description": "Afmelder (eller tilmelder) én person til aftensmaden en dag – fra i dag og to uger frem. Kræver modulet Hvem spiser med.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Navnet eller personens id fra opsætningen."
+        },
+        "dato": {
+          "name": "Dato",
+          "description": "Dagen."
+        },
+        "spiser_med": {
+          "name": "Spiser med",
+          "description": "Slået til = tilmeld igen (også på en dag med fast fravær)."
         }
       }
     }

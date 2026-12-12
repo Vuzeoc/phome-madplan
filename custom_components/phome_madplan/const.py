@@ -21,7 +21,7 @@ CONF_TID_HVERDAG = "tid_hverdag"  # maks minutter for en ret mandag–fredag
 CONF_TID_WEEKEND = "tid_weekend"  # maks minutter lørdag og søndag
 STANDARD_TID = (45, 60)
 CONF_MODULER = "moduler"  # valgfrie dele; fra = ude af prompt, rytme og panel (data bevares)
-MODULER = ("basisvarer", "faste", "madpakker")
+MODULER = ("basisvarer", "faste", "madpakker", "hvem")
 STANDARD_MODULER = ("basisvarer",)  # opsætninger fra før modulerne: som i dag
 CONF_SKYGGE = "skygge"  # True: regner og skriver i egne lister, men sender ingen beskeder
 
@@ -39,6 +39,12 @@ P_AKTIVITET = "aktivitet"
 P_PORTION = "portion"
 P_MADPAKKER = "madpakker"  # valgfri: madpakker om ugen (0-7) – bruges kun, når modulet madpakker er slået til
 P_BESKEDER = "beskeder"
+P_FRAVAER = "fravaer"  # valgfri: ugedage (uge.NOEGLER), personen ikke spiser aftensmad med
+P_FRAVAER_UGER = "fravaer_uger"  # hver N. uge (1 = hver uge)
+P_FRAVAER_START = "fravaer_start"  # første dag i en periode – kun nødvendig ved hver 2.–4. uge
+P_KALENDER = "kalender"  # valgfri: personens kalender – begivenheder kl. 18 = spiser ikke med
+P_KALENDER_ORD = "kalender_ord"  # valgfrit nøgleord: kun begivenheder med ordet i titlen tæller
+HVEM_FELTER = (P_FRAVAER, P_FRAVAER_UGER, P_FRAVAER_START, P_KALENDER, P_KALENDER_ORD)  # modulet Hvem spiser med
 P_TAB = "tab_kg"
 P_SLUT = "slutdato"
 P_KCAL = "kcal"

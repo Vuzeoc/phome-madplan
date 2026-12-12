@@ -78,6 +78,11 @@ feedback:
 lager_taget_op:
   fields:
     uid: {required: true, selector: {text: {}}}
+afmeld:
+  fields:
+    person: {required: true, selector: {text: {}}}
+    dato: {required: true, selector: {date: {}}}
+    spiser_med: {default: false, selector: {boolean: {}}}
 registrer_vaegt:
   fields:
     person: {required: true, selector: {text: {}}}

@@ -62,7 +62,7 @@ def kontekst(madplan: list[dict], indkob: list[dict], lager: list[dict] | None, 
 
 def _familie_linje(personer: list[dict], portioner: float) -> str:
     voksne = sum(1 for p in personer if p["alder"] >= 18)
-    hvem = [f"{voksne} voksne" if voksne != 1 else "1 voksen"] + [f"en {p['alder']}-årig" for p in personer if p["alder"] < 18 and p.get("portion", 1) > 0]
+    hvem = ([f"{voksne} voksne" if voksne != 1 else "1 voksen"] if voksne else []) + [f"en {p['alder']}-årig" for p in personer if p["alder"] < 18 and p.get("portion", 1) > 0]
     kur = " ".join(f"{p['navn']} vil tabe sig: {_gen(p['navn'])} portion skal have ca. {round(p['kcal'] * .285 / 50) * 50}-"
                    f"{round(p['kcal'] * .34 / 50) * 50} kcal og 35-50 g protein." for p in personer if p.get("kur"))
     return f"FAMILIEN: {_og(hvem)}, i alt ca. {_tal(portioner)} voksenportioner. {kur + ' ' if kur else ''}Resten spiser almindelig sund kost."
@@ -128,7 +128,7 @@ def gem_ret_tjek(madplan_aabne: list[dict], indkob_aabne: list[dict], dag: str, 
 def en_ret_prompt(har: str, oenske: str | None, personer: list[dict], portioner: float, basisvarer: list[str] | None = None,
                   ekstra: str = "", minutter: int = 45) -> str:
     voksne = sum(1 for p in personer if p["alder"] >= 18)
-    hvem = [f"{voksne} voksne" if voksne != 1 else "1 voksen"] + [f"en {p['alder']}-årig" for p in personer if p["alder"] < 18 and p.get("portion", 1) > 0]
+    hvem = ([f"{voksne} voksne" if voksne != 1 else "1 voksen"] if voksne else []) + [f"en {p['alder']}-årig" for p in personer if p["alder"] < 18 and p.get("portion", 1) > 0]
     oe = str(oenske or "").strip()
     return (f"Du er familiens madplanlægger. Lav ÉN aftensret til i dag til {_og(hvem)} (ca. {_tal(portioner)} voksenportioner). "
             f"Retten skal være børnevenlig og tage højst {minutter} minutter.\n"

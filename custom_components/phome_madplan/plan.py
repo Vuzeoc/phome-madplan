@@ -116,21 +116,23 @@ def gentaget(sidste: list[str], data: dict | None) -> list[str]:
 
 def varer(indkobsliste: str | None) -> list[str]:
     s = str(indkobsliste or "").replace("\r", "").strip()
-    # ". " deler kun en liste på én linje – ellers knækker tilbudsnavne som "Øko. kartofler"
-    linjer = (s if "\n" in s else s.replace(". ", "\n")).split("\n")
+    # liste på én linje: ", " og "; " deler kun, når hvert stykke har en mængde ("Skinke, kogt - 200 g" er én vare; 1,5 kg har intet
+    # mellemrum) – ellers som før kun ". " (der også kan knække "Øko. kartofler")
+    stk = re.split(r"[.,;] ", s)
+    linjer = (s if "\n" in s else "\n".join(stk) if all(re.search(r"\d", x) for x in stk) else s.replace(". ", "\n")).split("\n")
     return [s for s in (x.strip(" .-•") for x in linjer) if s and not re.match(r"(?i)(ingen|intet)\b", s)]
 
 
 def plan_fejl(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> str:
     """"" når planen er hel – ellers hvad der mangler (vises for brugeren). Opskrifter og indkøb tjekkes hver for sig. Alle planens
-    dage skal have en hel opskrift (≥ 400 tegn med ingredienser, fremgangsmåde og portion), og feltet indkobsliste skal findes.
+    dage skal have en hel opskrift (≥ 250 tegn med navn, ingredienser, fremgangsmåde og portion), og feltet indkobsliste skal findes.
     Listen skal have ≥ 8 varer (2 pr. dag ved halv uge) – undtagen når familien har noget hjemme (lager, rester, købte varer):
     så kan planen være dækket uden indkøb."""
     if data is None or not isinstance(data.get("indkobsliste"), str):
         return "svaret manglede indkøbslisten"
     for k in dage:
         o = data.get(k) or ""
-        if not isinstance(o, str) or len(o) < 400 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o or not ret_navn(o):
+        if not isinstance(o, str) or len(o) < 250 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o or not ret_navn(o):
             return f"opskriften til {NAVNE[NOEGLER.index(k)].lower()} var ikke hel"
     if not (har_hjemme or len(vareliste) >= min(8, 2 * len(dage))):
         return f"indkøbslisten havde kun {len(vareliste)} varer"

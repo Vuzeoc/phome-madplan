@@ -85,8 +85,8 @@
   const gaester = d => { const m = String(d || '').match(/^GÆSTER: (\d+)\|(\d+)$/m); return m ? [Number(m[1]), Number(m[2])] : null; };
   const gTekst = (v, b) => [v && `${v} ${v === 1 ? 'voksen' : 'voksne'}`, b && `${b} ${b === 1 ? 'barn' : 'børn'}`].filter(Boolean).join(' og ');
   // v og b = 0 giver den oprindelige opskrift tilbage, tegn for tegn.
-  const medGaester = (desc, navn, dag, v, b) => { const p = dele(desc); if (!p || !desc.startsWith('AI-MADPLAN\n')) return null;
-    const gemt = desc.match(/^UDEN GÆSTER: (.*)$/m), [ing, trin, linje] = gemt ? JSON.parse(gemt[1]) : [p[1], p[3], p[0].split('\n')[1]], f = (GRUND + v + b * .5) / GRUND;
+  const medGaester = (desc, navn, dag, v, b, grund = GRUND) => { const p = dele(desc); if (!p || !desc.startsWith('AI-MADPLAN\n')) return null;
+    const gemt = desc.match(/^UDEN GÆSTER: (.*)$/m), [ing, trin, linje] = gemt ? JSON.parse(gemt[1]) : [p[1], p[3], p[0].split('\n')[1]], f = (grund + v + b * .5) / grund;
     const hoved = p[0].split('\n').filter(l => !/^(UDEN )?GÆSTER: /.test(l)); hoved[1] = linje;
     if (!v && !b) return {beskrivelse: hoved.join('\n') + ing + p[2] + trin + p[4], koeb: [], f: 1};
     hoved.splice(1, 1, `${navn} (med gæster: ${gTekst(v, b)})`, `GÆSTER: ${v}|${b}`, 'UDEN GÆSTER: ' + JSON.stringify([ing, trin, linje]));
@@ -523,15 +523,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       const d = this._iDag(), st = this._st(), alle = this._retter(), uge = næsteUge(d, alle), uden = st.uden_ret || {};
       const gg = gengangere(alle, (st.basis || []).map(b => b.navn)), pt = paaTilbud(alle);
       const tomme = [...Object.keys(uden).filter(x => x < uge[0] && x >= d && !alle.some(r => r.due.slice(0, 10) === x)).map(x => ({due: x, uden: uden[x]})),
-        ...(st.droppet || []).filter(x => x.dato && !alle.some(r => r.due.slice(0, 10) === x.dato)).map(x => ({due: x.dato, uden: 'droppet', dr: x}))];
+        ...(st.droppet || []).filter(x => x.dato && !alle.some(r => r.due.slice(0, 10) === x.dato)).map(x => ({due: x.dato, uden: 'droppet', dr: x})),
+        ...Object.keys(st.hvem || {}).filter(x => x < uge[0] && !uden[x] && this._hv(x) && !this._hv(x).folk.some(f => f[2]) && !alle.some(r => r.due.slice(0, 10) === x)).map(x => ({due: x, uden: 'ingen', hv: 1}))];
       return `<div class="grid"><div class="kol"><section class="kort"><p class="et">${ik('mdi:calendar-week')}Ugens retter${st.butik ? `<span class="pill rav">${esc(st.butik)}</span>` : ''}</p>
         ${gg.length || pt.length ? `<p class="dæmp" style="margin:0 0 8px">${gg.length ? `<b>Gengangere:</b> ${gg.map(([n, c]) => `${esc(n)} ×${c}`).join(' · ')}` : ''}${gg.length && pt.length ? '<br>' : ''}${pt.length ? `<b>På tilbud:</b> ${pt.map(esc).join(' · ')}${st.butik ? ' i ' + esc(st.butik) : ''}` : ''}</p>` : ''}
-        ${[...alle, ...tomme].sort((a, b) => a.due.localeCompare(b.due)).map(r => r.uden ? `<div style="border-top:1px solid var(--kant);padding:6px 0"><div class="rk" style="opacity:.75"><span class="dm">${dagNavn(r.due).slice(0, 3)}<i>${fraIso(r.due).getDate()}</i></span><span class="tx">${r.dr ? `<b>Droppet: ${esc(r.dr.navn)}</b><small>${esc(r.dr.rest ? r.dr.rest + ' ' : '')}${esc(r.dr.forslag)}</small>` : `<b>${esc(GRUNDE[r.uden] || GRUNDE.ingen)}</b><small>Ingen ret planlagt</small>`}</span></div></div>` : (r => { const dag = r.summary.split(' - ')[0], åben = r.status === 'needs_action', g = gaester(r.description);
+        ${[...alle, ...tomme].sort((a, b) => a.due.localeCompare(b.due)).map(r => r.uden ? `<div style="border-top:1px solid var(--kant);padding:6px 0"><div class="rk" style="opacity:.75"><span class="dm">${dagNavn(r.due).slice(0, 3)}<i>${fraIso(r.due).getDate()}</i></span><span class="tx">${r.dr ? `<b>Droppet: ${esc(r.dr.navn)}</b><small>${esc(r.dr.rest ? r.dr.rest + ' ' : '')}${esc(r.dr.forslag)}</small>` : `<b>${r.hv ? 'Ingen spiser med' : esc(GRUNDE[r.uden] || GRUNDE.ingen)}</b><small>Ingen ret planlagt</small>`}</span></div>${r.hv ? `<div class="knapper" style="padding-left:56px"><button class="knap sek lille" data-hvem="${esc(r.due)}">${ik('mdi:account-multiple-outline')}Hvem spiser med</button></div>` : ''}</div>` : (r => { const dag = r.summary.split(' - ')[0], åben = r.status === 'needs_action', g = gaester(r.description);
           const mpk = (st.moduler || []).includes('madpakker') && (st.madpakker || {})[r.due.slice(0, 10)];
-          return `<div style="border-top:1px solid var(--kant);padding:6px 0">${this._retLinje(r, d)}${mpk ? `<p class="mpk">${ik('mdi:food-takeout-box-outline')} Madpakke: ${esc(mpk)}</p>` : ''}${åben && DAGE.includes(dag) ? `<div class="knapper" style="padding-left:56px;gap:6px">
+          return `<div style="border-top:1px solid var(--kant);padding:6px 0">${this._retLinje(r, d)}${mpk ? `<p class="mpk">${ik('mdi:food-takeout-box-outline')} Madpakke: ${esc(mpk)}</p>` : ''}${this._kun(r.due.slice(0, 10))}${åben && DAGE.includes(dag) ? `<div class="knapper" style="padding-left:56px;gap:6px">
             <button class="knap sek lille" data-bytret="${esc(r.uid)}">${ik('mdi:swap-horizontal')}Byt ret</button>
             ${g ? '' : `<button class="knap sek lille" data-bytdag="${esc(dag)}">Byt dag</button>`}
-            <button class="knap sek lille" data-gaester="${esc(r.uid)}">${ik('mdi:account-group')}${g ? 'Ret gæster' : 'Tilføj gæster'}</button></div>` : ''}</div>`; })(r)).join('') || '<p class="dæmp">Ingen madplan endnu. Den laves søndag kl. 7 – eller tryk "Lav ny plan nu".</p>'}
+            <button class="knap sek lille" data-gaester="${esc(r.uid)}">${ik('mdi:account-group')}${g ? 'Ret gæster' : 'Tilføj gæster'}</button>
+            ${this._hv(r.due.slice(0, 10)) ? `<button class="knap sek lille" data-hvem="${esc(r.due.slice(0, 10))}">${ik('mdi:account-multiple-outline')}Hvem spiser med</button>` : ''}</div>` : ''}</div>`; })(r)).join('') || '<p class="dæmp">Ingen madplan endnu. Den laves søndag kl. 7 – eller tryk "Lav ny plan nu".</p>'}
         </section></div><div class="kol">
         <section class="kort"><p class="et">${ik('mdi:fridge-outline')}Find en ret fra køleskabet</p><p class="dæmp">Skriv, hvad I har. Ugens plan og indkøbsliste røres ikke.</p>
           <form data-form="enret"><textarea name="har" placeholder="fx 3 æg, rester af ris, en peberfrugt" aria-label="Det har vi"></textarea>
@@ -540,7 +542,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
           <form class="felt" data-form="rester"><input name="tekst" value="${esc(st.rester || '')}" placeholder="Det ved vi er hjemme (valgfrit)" aria-label="Rester"><button class="knap sek">Gem</button></form></section>
         <section class="kort"><p class="et">${ik('mdi:clock-outline')}Næste plan</p><p class="dæmp" style="margin:0 0 12px">Søndag kl. 7 ud fra ugens tilbud. Lørdag kl. 19 spørges der, hvad der ikke blev lavet.</p>
           <p class="dæmp" style="margin:0 0 6px">Dage uden aftensmad i ugen fra ${fraIso(uge[0]).getDate()}/${fraIso(uge[0]).getMonth() + 1}:</p>
-          <div class="lfaner">${uge.map(x => `<button class="${uden[x] ? 'on' : ''}" aria-pressed="${!!uden[x]}" data-uden="${x}">${dagNavn(x).slice(0, 3)} ${fraIso(x).getDate()}${uden[x] ? `<small>${esc(GRUNDE[uden[x]] || '')}</small>` : ''}</button>`).join('')}</div>
+          <div class="lfaner">${uge.map(x => `<button class="${uden[x] ? 'on' : ''}" aria-pressed="${!!uden[x]}" data-uden="${x}">${dagNavn(x).slice(0, 3)} ${fraIso(x).getDate()}${uden[x] ? `<small>${esc(GRUNDE[uden[x]] || '')}</small>` : (h => h && h.folk.some(f => !f[2]) ? `<small>${h.folk.filter(f => f[2]).length} af ${h.folk.length} spiser med</small>` : '')(this._hv(x))}</button>`).join('')}</div>
           <form data-form="planvalg" style="margin:0 0 12px"><div class="felt"><input name="laas" value="${esc((st.valg?.laas || []).join(', '))}" placeholder="Lås op til 3 varer, fx spinat, feta" aria-label="Låste varer – bruges i næste plan"></div>
             <label class="dæmp" style="display:block;margin:10px 0"><input type="checkbox" name="spar" ${st.valg?.spar ? 'checked' : ''}> Spar-uge – samme friske varer i flere retter</label>
             <button class="knap sek lille">Gem til næste plan</button></form>
@@ -864,9 +866,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       if (d.droprest !== undefined) { const q = s => this.R.querySelector(s)?.value; this.S.dropDato = q('[data-dropdato]') || this.S.dropDato || ''; this.S.dropPort = Number(q('[data-dropport]')) || this.S.dropPort; this.S.dropRest = d.droprest; return this._drop(this.S.dropUid); }
       if (d.uden) return this._ark(`<h2>${dagNavn(d.uden)} ${fraIso(d.uden).getDate()}/${fraIso(d.uden).getMonth() + 1}</h2><p class="dæmp">Planen laver ingen ret til dagen og køber intet til den.</p>
         <div class="lfaner">${Object.entries(GRUNDE).map(([k, n]) => `<button data-udengrund="${d.uden}|${k}">${n}</button>`).join('')}<button data-udengrund="${d.uden}|">Med aftensmad</button></div>
-        <button class="knap sek" data-luk>Annullér</button>`, 'Dag uden aftensmad');
+        ${this._hvemKnapper(d.uden)}<button class="knap sek" data-luk>Annullér</button>`, 'Dag uden aftensmad');
       if (d.udengrund !== undefined) { const [dag, g] = d.udengrund.split('|'); this._luk();
         if (await this._ok(this._kald('planvalg', {dag, grund: g}))) this._toast(g ? `${dagNavn(dag)}: ${GRUNDE[g]}` : `${dagNavn(dag)} får aftensmad`); return; }
+      if (d.hvem) return this._hvemArk(d.hvem);
+      if (d.afmeld) { const [iso, id, med] = d.afmeld.split('|');
+        if (!await this._ok(this._kald('afmeld', {person: id, dato: iso, spiser_med: med === '1'}))) return;
+        const f = this._hv(iso)?.folk.find(x => x[0] === id); if (f) f[2] = med === '1'; // vises med det samme – status følger lige efter
+        return this._hvemArk(iso); }
       if (d.bytret) return this._bytRet(d.bytret);
       if (d.brug !== undefined) return this._gemForslag();
       if (d.andet) { this._nr = (this._nr || 0) + 1; return this._bytRet(d.andet); }
@@ -973,14 +980,29 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       this._fortryd = null; this._vis(); this._hass.callWS({type: 'frontend/set_user_data', key: 'phome_madplan_fortryd', value: null}).catch(() => {});
     }
     _bytDag(dag) {
-      const andre = this._retter().filter(r => r.status === 'needs_action' && !gaester(r.description)).map(r => r.summary.split(' - ')[0]).filter(x => x !== dag && DAGE.includes(x));
+      const port = r => this._hv((r?.due || '').slice(0, 10))?.port, p0 = port(this._retter().find(r => r.summary.startsWith(dag + ' - ')));
+      // ikke med gæster, og ikke til en dag, hvor et andet antal spiser med (retten er skrevet til sin dag)
+      const andre = this._retter().filter(r => r.status === 'needs_action' && !gaester(r.description) && port(r) === p0).map(r => r.summary.split(' - ')[0]).filter(x => x !== dag && DAGE.includes(x));
       this._ark(`<h2>Byt ${esc(dag.toLowerCase())} med …</h2><div class="valg">${andre.map(a => `<button data-bytmed="${esc(dag)}" data-med="${esc(a)}">${esc(a)}: ${esc(kort(this._retter().find(r => r.summary.startsWith(a + ' - '))))}</button>`).join('') || '<p class="dæmp">Ingen andre dage kan byttes.</p>'}</div>
         <button class="knap sek" data-luk>Annullér</button>`, 'Byt dag');
     }
+    // Hvem spiser med (modulet): dagens portioner til gæsteregningen, og hvem der spiser med
+    _hv(iso) { const st = this._st(); return (st.moduler || []).includes('hvem') && st.hvem?.[iso] || null; }
+    _grund(r) { return Number(this._st().ret_port?.[r.uid]) || Number(this._hv((r.due || '').slice(0, 10))?.port) || GRUND; } // portionerne, retten er skrevet til
+    _kun(iso) { const h = this._hv(iso), med = h ? h.folk.filter(f => f[2]) : []; if (!h || med.length === h.folk.length) return '';
+      return `<p class="mpk">${ik('mdi:account-multiple-outline')} ${med.length ? 'Kun ' + esc(med.map(f => f[1]).join(', ')) : 'Ingen spiser med'}</p>`; }
+    _hvemKnapper(iso) { const h = this._hv(iso); if (!h) return '';
+      const GR = {fast: 'fast fravær', kalender: 'kalender', valgt: 'valgt'};
+      return `<p class="dæmp" style="margin:8px 0 6px">Hvem spiser med? Tryk for at skifte.</p><div class="lfaner">${h.folk.map(([id, navn, med, g]) =>
+        `<button class="${med ? 'on' : ''}" aria-pressed="${!!med}" data-afmeld="${esc(iso)}|${esc(id)}|${med ? 0 : 1}">${esc(navn)}<small>${med ? 'spiser med' : 'ikke med'}${g ? ' · ' + GR[g] : ''}</small></button>`).join('')}</div>`; }
+    _hvemArk(iso) { const r = this._retter().find(x => (x.due || '').slice(0, 10) === iso);
+      this._ark(`<h2>Hvem spiser med ${esc(dagNavn(iso).toLowerCase())} ${fraIso(iso).getDate()}/${fraIso(iso).getMonth() + 1}</h2>
+        <p class="dæmp" style="margin:0">${r ? 'Retten og indkøbet er allerede lavet og ændres ikke. Lav lidt mindre – eller tryk Byt ret for en ny ret til dem, der spiser med.' : 'Næste plan laver retten og indkøbet til dem, der spiser med.'}</p>
+        ${this._hvemKnapper(iso)}<button class="knap sek" data-luk>Luk</button>`, 'Hvem spiser med'); }
     _gaester(uid, igen) {
       const r = this.L.retter.find(x => x.uid === uid); if (!r) return;
       if (!igen) { const g = gaester(r.description) || [0, 0]; this.S.g = {uid, v: g[0], b: g[1]}; }
-      const g = this.S.g, dag = r.summary.split(' - ')[0], m = medGaester(r.description, felter(r.description).navn.replace(/ \(med gæster.*\)$/, ''), dag, g.v, g.b);
+      const g = this.S.g, dag = r.summary.split(' - ')[0], m = medGaester(r.description, felter(r.description).navn.replace(/ \(med gæster.*\)$/, ''), dag, g.v, g.b, this._grund(r));
       this._ark(`<h2>Gæster ${esc(dag.toLowerCase())}</h2><p class="dæmp" style="margin:0">${esc(kort(r))} · mængderne regnes op, og det ekstra kommer på indkøbslisten.</p>
         <div class="step"><span>Ekstra voksne</span><div><button data-gs="v" data-d="-1" aria-label="Færre voksne">−</button><output>${g.v}</output><button data-gs="v" data-d="1" aria-label="Flere voksne">+</button></div></div>
         <div class="step"><span>Ekstra børn</span><div><button data-gs="b" data-d="-1" aria-label="Færre børn">−</button><output>${g.b}</output><button data-gs="b" data-d="1" aria-label="Flere børn">+</button></div></div>
@@ -989,7 +1011,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     }
     async _gemGaester() {
       const g = this.S.g, r = this.L.retter.find(x => x.uid === g.uid), dag = r.summary.split(' - ')[0], navn = felter(r.description).navn.replace(/ \(med gæster.*\)$/, '');
-      const m = medGaester(r.description, navn, dag, g.v, g.b); if (!m) return;
+      const m = medGaester(r.description, navn, dag, g.v, g.b, this._grund(r)); if (!m) return;
       const gl = this.L.indkob.filter(x => x.description === 'AI-INDKOB' && x.summary.toLowerCase().includes(`(gæster ${dag.toLowerCase()})`));
       const købt = gl.filter(x => x.status === 'completed').map(x => del(x.summary)[0]);
       this._luk();

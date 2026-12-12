@@ -195,7 +195,7 @@ De andre felter kan stå, som de er:
 | **Portionsjustering** | 100 % = som anbefalet for alderen. Spiser I meget, så sæt den op. |
 | **Familiens favoritretter** | Valgfri fri tekst, fx *"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen"*. |
 | **Maks tid for en ret** | Minutter i alt på hverdage (standard 45) og i weekenden (standard 60). |
-| **Moduler** | Basisvarer, morgenmad og frokost, madpakker (afsnit 11). |
+| **Moduler** | Basisvarer, morgenmad og frokost, madpakker, hvem spiser med (afsnit 11). |
 | **Opvasker** | Valgfri sektion – se afsnit 10. Lad den være lukket, hvis I ikke vil bruge den. |
 
 ### Ret indstillingerne senere – fx sæt en nøgle ind
@@ -235,6 +235,7 @@ Tryk **Tilføj person** (② på billedet ovenfor) – én gang pr. familiemedle
 | ④ | **Person** | Valgfri: personens `person.…` – kræves til påmindelsen i butikken (afsnit 8). |
 | | **Beskeder** | Hvilke beskeder personen vil have: madplan, lørdagsspørgsmål, lager, butik, vægt. |
 | | **Madpakker om ugen** | Valgfri: antal madpakker (fx 5). Bruges, når modulet *Madpakker* er slået til. |
+| | **Spiser ikke med**, **Hver … uge**, **Første dag i en periode**, **Kalender**, **Nøgleord** | Vises kun med modulet *Hvem spiser med* (afsnit 11). |
 | | **Portion** | Valgfri: tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv for den mindste, hvis det passer bedre. |
 | | **På kur** | Kun voksne. Viser vægt- og kaloriesiderne for personen (afsnit 9). |
 
@@ -348,9 +349,9 @@ de *forventes* hjemme. Vælg dem fra kataloget under **Lager → Basisvarer** (i
 
 ![Basisvarer](billeder/basisvarer.png)
 
-### Moduler: morgenmad, frokost og madpakker
+### Moduler: morgenmad, frokost, madpakker og hvem spiser med
 
-Under **PHome Madplan → ⚙ Konfigurér → Moduler** vælger I, hvad I vil bruge: *Basisvarer*, *Morgenmad og frokost* og *Madpakker*.
+Under **PHome Madplan → ⚙ Konfigurér → Moduler** vælger I, hvad I vil bruge: *Basisvarer*, *Morgenmad og frokost*, *Madpakker* og *Hvem spiser med*.
 Slår I et modul fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes.
 
 - **Morgenmad og frokost** – fanen af samme navn under Lager. Vælg de varer, I køber fast (brød, pålæg, mejeri, morgenmad, frugt),
@@ -361,6 +362,20 @@ Slår I et modul fra, forsvinder det fra madplanen og panelet – det, I har skr
   madpakkehånden (brød, protein, grønt, frugt, lidt ost eller fedt) og bruger gerne rester fra aftensmaden. Faste varer købes ikke
   igen; resten kommer på indkøbslisten, og samme vare lægges sammen med aftensmadens. Madpakken vises i ugeplanen og som
   *Madpakke i morgen*. Fridage og ferier trækkes ikke fra (et fast antal om ugen).
+- **Hvem spiser med** – til familier, hvor ikke alle spiser med hver dag. Slået fra som standard; så laves maden til hele familien
+  hver dag. Slået til får personerne (afsnit 5) tre måder at melde fra på:
+  - **Fast fravær**: vælg ugedagene under *Spiser ikke med* og evt. *Hver … uge*. Hver anden uge fra fredag til og med tirsdag:
+    vælg fredag–tirsdag, *Hver 2. uge* og en fredag, hvor perioden starter, som *Første dag i en periode*.
+  - **Kalender**: vælg en kalender til personen. En begivenhed, der dækker kl. 18, betyder *spiser ikke med*. Skriv et *Nøgleord*
+    (fx *vagt*), hvis kun nogle begivenheder skal tælle. Kun datoen bruges – titlen sendes aldrig til AI'en.
+  - **Afmeld i panelet**: under **Ugeplan** trykker I *Hvem spiser med* ved en ret – eller på en dag under *Næste plan* – og slår
+    personerne til og fra. Det går forud for det faste fravær og kalenderen. Automationer kan bruge tjenesten
+    `phome_madplan.afmeld` (person, dato og *Spiser med*).
+
+  Planen laver opskriften og indkøbet til dem, der spiser med hver dag, og dage, hvor ingen spiser med, får ingen ret. Melder én
+  fra, efter planen er lavet, ændres retten og indkøbet ikke – lav lidt mindre, eller tryk *Byt ret* for en ny ret til dem, der
+  spiser med. Gæster regnes ud fra de portioner, retten er lavet til, og *Byt dag* bytter kun dage, hvor lige mange spiser med.
+  En dag, hvor ingen spiser med, står i *Ugens retter* med knappen *Hvem spiser med*.
 
 **Feedback på retter:** I opskriften kan I trykke *Lav igen*, *Familiefavorit*, *For kedelig*, *For lang tid* eller *Børnene kunne
 lide den*. AI'en bruger det i de næste planer (tryk igen for at fjerne det). En familiefavorit kan komme igen efter to uger.
@@ -371,7 +386,7 @@ lide den*. AI'en bruger det i de næste planer (tryk igen for at fjerne det). En
 - **Sensorer**: `sensor.phome_i_aften`, `sensor.phome_i_morgen`, `sensor.phome_madplan_status`, `sensor.vaegt_<navn>` (kur)
   og `sensor.phome_opvasketabs` (opvasker).
 - **Lister**: de tre `todo.phome_…`-lister kan bruges i dashboards, af andre assistenter og i automationer.
-- **Tjenester**: `phome_madplan.lav_plan`, `byt_dage`, `foreslaa_ret`, `en_ret`, `lager_tilfoej`, `tabs_koebt` m.fl. (se
+- **Tjenester**: `phome_madplan.lav_plan`, `byt_dage`, `foreslaa_ret`, `en_ret`, `lager_tilfoej`, `tabs_koebt`, `afmeld` m.fl. (se
   **Udviklerværktøjer → Handlinger**).
 
 ## 13. Sådan kører ugen
@@ -393,6 +408,7 @@ Under **Madplan → Ugeplan → Næste plan**:
 
 - **Dage uden aftensmad** – tryk på en dag og vælg *Ingen aftensmad*, *Spiser ude*, *Finder selv* eller *Rester*. Planen springer
   dagen over.
+- **Hvem spiser med** (modulet) – i samme vindue slår I personerne til og fra den dag (afsnit 11).
 - **Lås op til 3 varer**, fx *spinat, feta* – de bruges i næste plan.
 - **Spar-uge** – de samme friske varer bruges i flere retter, så der købes mindre.
 
@@ -409,7 +425,7 @@ fryseren frigives.
 | Problem | Løsning |
 |---|---|
 | **Madplan vises ikke i sidemenuen** | Genstart Home Assistant efter installationen, og genindlæs browseren (Ctrl+F5). |
-| **"AI'en svarede ikke med en hel madplan (…)"** | Årsagen står i parentesen. Den gamle plan er beholdt, og appen prøver selv igen hver hele time kl. 8–21. *Kvoten er brugt op*: vent, den nulstilles i løbet af døgnet. *Nøglen blev afvist*: tjek Gemini-nøglen under **Indstillinger → Enheder & tjenester → Google Gemini**. *Svaret kunne ikke bruges* eller *opskriften til … var ikke hel*: AI'en svarede halvt – tryk **Lav ny plan nu** igen. |
+| **"AI'en svarede ikke med en hel madplan (…)"** | Årsagen står i parentesen. Den gamle plan er beholdt, og appen prøver selv igen hver hele time kl. 8–21. *Kvoten er brugt op*: vent, den nulstilles i løbet af døgnet. *Nøglen blev afvist*: tjek Gemini-nøglen under **Indstillinger → Enheder & tjenester → Google Gemini**. *Svaret kunne ikke bruges* eller *opskriften til … var ikke hel*: AI'en svarede halvt – appen har allerede spurgt én gang til. Tryk **Lav ny plan nu** igen; årsagen står også i loggen (**Indstillinger → System → Logs**). *Tilføj mindst én person*: se afsnit 5. |
 | **"Uventet fejl (…) – prøver igen hver time"** | En fejl i PHome Madplan, ikke i din opsætning. Den gamle plan er beholdt. Opret en fejlrapport under [Issues](https://github.com/Vuzeoc/phome-madplan/issues) med teksten i parentesen og linjerne under *"Madplan: planen kunne ikke laves"* i loggen. Fjern nøgler, før du sender. |
 | **Hvor skal tilbudsnøglen hen?** | **Indstillinger → Enheder & tjenester → PHome Madplan → ⚙** ud for PHome Madplan → felterne **Nøgle til ShelfAtlas** og **Nøgle til Prej** → **Indsend** (se billederne i afsnit 4). |
 | **Ingen tilbudspriser** | Er der en nøgle til butikkens kilde (afsnit 4)? Panelet skriver, hvilke butikker der mangler en nøgle. Ellers svarer kilden ikke lige nu – så bruges gårsdagens tilbud, og der prøves igen i morgen. |
