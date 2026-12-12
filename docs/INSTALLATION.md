@@ -138,7 +138,20 @@ springe nøglerne over og sætte dem ind senere – **REMA 1000** virker også h
 | Kilde | Butikker | Sådan får du nøglen |
 |---|---|---|
 | **ShelfAtlas** | REMA 1000, Lidl, Netto, Bilka, føtex, MENY, SPAR, Løvbjerg, ABC Lavpris m.fl. | Opret en gratis konto på [shelfatlas.com](https://shelfatlas.com/pricing) (1.000 kald om måneden, personlig brug). Nøglen begynder med `sa_live_`. |
-| **Prej** | 365discount, Kvickly, SuperBrugsen, Brugsen, nemlig – og de fleste andre kæder, hvis I ikke har en ShelfAtlas-nøgle | Tryk *Få gratis nøgle* på [prej.dk/api](https://prej.dk/api) (25 kald om dagen). Nøglen begynder med `prej_`. |
+| **Prej** | 365discount, Kvickly, SuperBrugsen, Brugsen, nemlig – og også Lidl, Netto, Bilka, føtex, MENY og SPAR (se tabellen nedenfor) | Tryk *Få gratis nøgle* på [prej.dk/api](https://prej.dk/api) (25 kald om dagen). Nøglen begynder med `prej_`. |
+
+**Hvilken nøgle dækker hvilken butik?** Den første kilde bruges; svarer den ikke eller er den tom, prøves den næste.
+
+| Butik | Med ShelfAtlas-nøgle | Med Prej-nøgle | Uden nøgle |
+|---|---|---|---|
+| REMA 1000 | ✔ (først) | ✔ | ✔ (REMA's egen app) |
+| Lidl, Netto, Bilka, føtex, MENY, SPAR, Min Købmand | ✔ (først) | ✔ | – |
+| Kvickly, SuperBrugsen | ✔ | ✔ (først) | – |
+| Brugsen, 365discount, nemlig | – | ✔ | – |
+| Løvbjerg, ABC Lavpris, Let-Køb | ✔ | – | – |
+
+Har I kun **én** nøgle, så tag **ShelfAtlas**, hvis I mest handler i Lidl, Netto, Bilka, føtex, MENY eller SPAR, og **Prej**, hvis I
+mest handler i Coop-butikkerne (Kvickly, SuperBrugsen, Brugsen, 365discount). Netto har kun få tilbud hos begge kilder lige nu.
 
 Med begge nøgler er der en reserve: Svarer den ene kilde ikke, eller har den ingen tilbud, prøves den anden. Hver butik hentes højst
 én gang om dagen, så kvoterne rækker langt. Uden nøgler laves madplanen uden tilbud (undtagen REMA 1000).
