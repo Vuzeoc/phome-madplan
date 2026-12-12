@@ -16,7 +16,8 @@
           "favoritter": "Family favourites",
           "moduler": "Modules",
           "shelfatlas_noegle": "ShelfAtlas key (offers)",
-          "prej_noegle": "Prej key (offers)"
+          "prej_noegle": "Prej key (offers)",
+          "tjek": "Use Tjek (only with your own permission)"
         },
         "data_description": {
           "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
@@ -30,7 +31,8 @@
           "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week.",
           "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept.",
           "shelfatlas_noegle": "Free personal-use key from ShelfAtlas (1,000 requests a month). Offers from REMA 1000, Lidl, Bilka, føtex, MENY, SPAR and more. Without keys only REMA 1000 has offers (from REMA's own app); other stores get a plan without offers.",
-          "prej_noegle": "Free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key."
+          "prej_noegle": "Free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key.",
+          "tjek": "Only turn on if you have your own permission from Tjek to use their offer data – this is your own responsibility. When on, offers come from Tjek first for every store, with ShelfAtlas, Prej and REMA's app as backup."
         },
         "sections": {
           "opvasker": {
@@ -78,7 +80,8 @@
           "favoritter": "Family favourites",
           "moduler": "Modules",
           "shelfatlas_noegle": "ShelfAtlas key (offers)",
-          "prej_noegle": "Prej key (offers)"
+          "prej_noegle": "Prej key (offers)",
+          "tjek": "Use Tjek (only with your own permission)"
         },
         "data_description": {
           "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
@@ -92,7 +95,8 @@
           "favoritter": "Optional. E.g. \"We love Thai food and pizza – use 1-2 of them a week\". The AI takes it into account but varies the dishes from week to week.",
           "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept.",
           "shelfatlas_noegle": "Free personal-use key from ShelfAtlas (1,000 requests a month). Offers from REMA 1000, Lidl, Bilka, føtex, MENY, SPAR and more. Without keys only REMA 1000 has offers (from REMA's own app); other stores get a plan without offers.",
-          "prej_noegle": "Free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key."
+          "prej_noegle": "Free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key.",
+          "tjek": "Only turn on if you have your own permission from Tjek to use their offer data – this is your own responsibility. When on, offers come from Tjek first for every store, with ShelfAtlas, Prej and REMA's app as backup."
         },
         "sections": {
           "opvasker": {

@@ -24,7 +24,7 @@ from homeassistant.util import dt as dt_util
 from . import ai_struktur, basis, butik, byt, familie, lager, plan, prompt, svar, tilbud, uge, vaegt, vare
 from .const import (
     BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE,
-    CONF_FAVORITTER, CONF_MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_SHELFATLAS, CONF_PREJ, TABS_MAERKE, VASK_MIN_S, P_FOEDT, P_KCAL, P_KOEN, P_KUR, P_NAVN, P_NOTIFY,
+    CONF_FAVORITTER, CONF_MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, TABS_MAERKE, VASK_MIN_S, P_FOEDT, P_KCAL, P_KOEN, P_KUR, P_NAVN, P_NOTIFY,
     P_BESKEDER, P_MADPAKKER, P_PERSON, P_PORTION, P_SLUT, P_START, P_TAB, P_VAEGT, SUB_PERSON,
 )
 from .lister import LISTER, Liste
@@ -51,7 +51,7 @@ def ai_aarsag(e: BaseException) -> str:
     if isinstance(e, TimeoutError):
         return "AI'en svarede ikke i tide"
     if "resource_exhausted" in lav or "quota" in lav:
-        return "AI'ens gratis kvote er brugt op – den nulstilles i løbet af døgnet"
+        return "AI'ens kvote er brugt op – den nulstilles i løbet af døgnet"
     if "api key" in lav or "api_key" in lav or "permission_denied" in lav:
         return "AI-nøglen blev afvist – tjek nøglen i AI-integrationen"
     return t[:200]
@@ -200,7 +200,7 @@ class Madplan:
     async def tilbud_raa(self, bid: str) -> tuple[list[dict], str | None]:
         """Kædens tilbud og kildens navn – hentet højst én gang om dagen pr. kæde. Fejler en kilde eller er tom, prøves den næste;
         fejler alle, beholdes de forrige til i morgen."""
-        noegler = {"sa": self.entry.data.get(CONF_SHELFATLAS), "prej": self.entry.data.get(CONF_PREJ)}
+        noegler = {"sa": self.entry.data.get(CONF_SHELFATLAS), "prej": self.entry.data.get(CONF_PREJ), "tjek": self.entry.data.get(CONF_TJEK)}
         valg, dag = tilbud.kilder(bid, noegler), self.i_dag().isoformat()
         if not valg:
             return [], None
@@ -273,9 +273,13 @@ class Madplan:
 
     async def _hver_time(self, nu: datetime) -> None:
         """Mens planen afventer (8–21): lav den, hvis alt er kvitteret eller besvaret – ellers påmind. Også nyt forsøg efter AI-fejl.
-        Søndag også de faste varers rytme, hvis kl. 7 blev sprunget over (HA nede eller genstartet)."""
+        Søndag også de faste varers rytme og selve planen, hvis kl. 7 blev sprunget over (HA nede eller genstartet)."""
         if nu.weekday() == 6 and 8 <= nu.hour <= 21 and self.modul("faste"):
             await self.faste_rytme()
+        if nu.weekday() == 6 and 8 <= nu.hour <= 21 and not self.t["afventer"] and \
+                not any(u["uge"] == uge.uge_start(self.i_dag()).isoformat() for u in self.t["historik"]):
+            await self.lav_plan("sondag")  # søndag: uge_start er i morgen – ugen har endnu ingen plan
+            return
         if not self.t["afventer"] or not 8 <= nu.hour <= 21:
             return
         if self.t["svar_givet"] or not svar.mangler(self.lister["retter"].alle("needs_action"), self.i_dag()):
@@ -316,6 +320,8 @@ class Madplan:
                 return await self._lav_plan(kilde)
             except Exception as e:  # noqa: BLE001 – en uventet fejl (fx et ændret tilbuds-API) må ikke stoppe ugens plan til næste søndag
                 _LOGGER.exception("Madplan: planen kunne ikke laves")
+                for liste in self.lister.values():  # en halv plan i hukommelsen må ikke blive gemt af næste flueben – tilbage til disken
+                    await liste.indlaes()
                 aarsag = f"{type(e).__name__}: {e}"[:200]
                 if not self.t["afventer"]:  # én besked – ikke en hver time
                     await self.besked("Madplanen kunne ikke laves", f"Der skete en uventet fejl ({aarsag}). Den gamle madplan og indkøbsliste er "

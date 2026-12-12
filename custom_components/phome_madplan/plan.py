@@ -66,7 +66,7 @@ def ret_koebt(indkob: list[dict], r: dict) -> list[str]:
     kobt = _koebte_navne(indkob)
     return [l.strip() for l in re.split(r"\n|,(?!\d)", ingredienser(r["description"]))
             if l.strip() and "fra lager" not in l.lower()
-            and any(re.search(rf"(?<![a-zæøå]){re.escape(n)}(?![a-zæøå])", vare.norm(l)) for n in kobt)]
+            and any(vare.hel(n, vare.norm(l)) for n in kobt)]
 
 
 def hjemme_linjer(indkob: list[dict], madplan: list[dict], i_dag: date) -> str:
@@ -130,15 +130,11 @@ def plan_fejl(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = N
         return "svaret manglede indkøbslisten"
     for k in dage:
         o = data.get(k) or ""
-        if not isinstance(o, str) or len(o) < 400 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o:
+        if not isinstance(o, str) or len(o) < 400 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o or not ret_navn(o):
             return f"opskriften til {NAVNE[NOEGLER.index(k)].lower()} var ikke hel"
     if not (har_hjemme or len(vareliste) >= min(8, 2 * len(dage))):
         return f"indkøbslisten havde kun {len(vareliste)} varer"
     return ""
-
-
-def plan_ok(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> bool:
-    return not plan_fejl(data, vareliste, dage, har_hjemme)
 
 
 def hjemme_filter(vareliste: list[str], hjemme: str, rester: str, basisvarer: list[str] | None = None) -> list[str]:
@@ -178,7 +174,7 @@ def lager_brug(linjer: list[str], pakker: list[dict], data: dict, uge_start: dat
         tal = re.findall(r"\d+", rest)
         nr = int(tal[0]) if tal and 1 <= int(tal[0]) <= len(pakker) and int(tal[0]) not in brugt else 0
         if nr == 0:
-            nr = next((i for i, p in enumerate(pakker, 1) if i not in brugt and p["summary"].lower() in rest.lower()), 0)
+            nr = next((i for i, p in enumerate(pakker, 1) if i not in brugt and vare.hel(p["summary"].lower(), rest.lower())), 0)
         if dag in dage and nr > 0 and uge_start + timedelta(days=dage[dag]) >= i_dag:
             p = pakker[nr - 1]
             ret = trunc90(ret_navn(data.get(NOEGLER[dage[dag]]) or ""))

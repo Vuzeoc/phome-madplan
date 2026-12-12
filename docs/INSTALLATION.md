@@ -378,7 +378,7 @@ lide den*. AI'en bruger det i de næste planer (tryk igen for at fjerne det). En
 
 | Hvornår | Hvad sker der |
 |---|---|
-| **Søndag kl. 7** | Ugens plan (mandag–søndag) og indkøbslisten laves. Er sidste uges retter ikke krydset af, venter den på svar. |
+| **Søndag kl. 7** | Ugens plan (mandag–søndag) og indkøbslisten laves. Er sidste uges retter ikke krydset af, venter den på svar. Var Home Assistant slukket kl. 7, laves planen ved næste hele time (kl. 8–21). |
 | **Hver dag kl. 19** | Påmindelse om at tage kød op til i morgen. Pakker til retter, der er lavet, krydses af. |
 | **Lørdag kl. 19** | Hvilke retter blev ikke lavet? Svaret tages med i næste uges plan. |
 | **Mandag kl. 0.05** | "Næste søndag" bliver til "Søndag". |

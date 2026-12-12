@@ -19,6 +19,11 @@ FLERTAL = {"tomater": "tomat", "gulerødder": "gulerod", "kartofler": "kartoffel
 TJEK = "tjek lager"
 
 
+def hel(navn: str, tekst: str) -> bool:
+    """Navnet som helt ord i teksten ('løg' er ikke 'hvidløg', 'ost' ikke 'rostbøf')."""
+    return bool(re.search(rf"(?<![a-zæøå]){re.escape(navn)}(?![a-zæøå])", tekst))
+
+
 def norm(navn: str) -> str:
     """Varens navn til sammenligning: små bogstaver, uden mængder, parenteser, størrelsesord og flertal."""
     s = re.sub(r"\([^)]*\)", " ", str(navn).lower())

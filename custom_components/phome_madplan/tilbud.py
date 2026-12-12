@@ -1,4 +1,5 @@
-"""Ugens tilbud fra ShelfAtlas og Prej (hver husstand med sin egen gratis nøgle) og REMA's egen app (uden nøgle). Svarene omsættes til
+"""Ugens tilbud fra ShelfAtlas og Prej (hver husstand med sin egen gratis nøgle), REMA's egen app (uden nøgle) og – kun når familien selv
+har slået "Benyt Tjek" til (kræver egen tilladelse fra Tjek) – Tjek. Svarene omsættes til
 samme form som de gamle Tjek-tilbud (heading, pricing, quantity, run_from, run_till), så panel og prompt er uændrede."""
 from __future__ import annotations
 
@@ -15,7 +16,8 @@ _LOGGER = logging.getLogger(__name__)
 INGEN = "(ingen tilbud fundet)"
 SA, PREJ = "https://api.shelfatlas.com/api/v1/public/catalog/", "https://api.prej.app/v1/"
 REMA = "https://api.digital.rema1000.dk/api/v3/"  # shortcut: REMA-appens API er udokumenteret og kan ændres uden varsel – derfor kun sidste reserve
-NAVN = {"sa": "ShelfAtlas", "prej": "Prej", "rema": "REMA 1000"}
+TJEK = "https://squid-api.tjek.com/v2/"  # kun med brugerens eget valg og egen tilladelse fra Tjek (opsætningen: "Benyt Tjek")
+NAVN = {"sa": "ShelfAtlas", "prej": "Prej", "rema": "REMA 1000", "tjek": "Tjek"}
 FRI = {"rema"}  # kilder uden nøgle
 # Kæde (gamle Tjek-id'er bevares som nøgler – de står i brugernes opsætning) → kilder i prioriteret rækkefølge (kilde, slug).
 # Prej har Coop-kædernes aviser, ShelfAtlas resten; den næste er reserve, når en nøgle mangler, kilden fejler eller er tom.
@@ -37,15 +39,17 @@ KILDER = {
     "70d42L": (("sa", "abc-lavpris"),),
     "f6f54": (("sa", "let-koeb"),),
 }
-SIDER = {"sa": 5, "prej": 4, "rema": 5}  # shortcut: højst 1000/400 tilbud pr. kæde (gratis-kvoterne: 1000 kald/md og 25 kald/døgn); hæv ved betalt plan
+SIDER = {"sa": 5, "prej": 4, "rema": 5, "tjek": 4}  # shortcut: højst 1000/400 tilbud pr. kæde (gratis-kvoterne: 1000 kald/md og 25 kald/døgn); hæv ved betalt plan
 LOFT = 200  # tilbud pr. butik i prompten (Bilka har ~1850 inkl. nonfood)
 DK = ZoneInfo("Europe/Copenhagen")
 ENHEDER = {"g": ("kg", .001), "kg": ("kg", 1), "ml": ("l", .001), "cl": ("l", .01), "dl": ("l", .1), "l": ("l", 1), "pcs": ("pcs", 1)}
 
 
 def kilder(bid: str, noegler: dict) -> list[tuple[str, str]]:
-    """Kædens kilder (kilde, slug) i prioriteret rækkefølge, som familien har nøgle til (eller der ikke kræver nøgle)."""
-    return [(k, slug) for k, slug in KILDER.get(bid, ()) if k in FRI or noegler.get(k)]
+    """Kædens kilder (kilde, slug) i prioriteret rækkefølge, som familien har nøgle til (eller der ikke kræver nøgle).
+    Tjek først, når familien selv har slået det til – kædens nøgle (bid) er Tjeks id."""
+    tjek = [("tjek", bid)] if noegler.get("tjek") and bid in KILDER else []
+    return tjek + [(k, slug) for k, slug in KILDER.get(bid, ()) if k in FRI or noegler.get(k)]
 
 
 def _tilbud(navn, pris: float, fra: str, til: str, maengde=None, enhed=None, stk=1) -> dict:
@@ -110,6 +114,19 @@ def fra_prej(o: dict, i_dag: date) -> dict | None:
     return _tilbud(navn, pris, fra, til, o.get("quantity"), en)
 
 
+def fra_tjek(o: dict) -> dict | None:
+    """Tjek-tilbud → fælles form. Tiderne er dansk midnat i UTC ('2026-12-13T23:00:00+0000' = 14/12); størrelsen står i quantity."""
+    try:
+        pris, fra, til = float(o["pricing"]["price"]), _dk_dag(o["run_from"]), _dk_dag(o["run_till"])
+        q = o.get("quantity") or {}
+        mg, en, stk = (q.get("size") or {}).get("from"), (q.get("unit") or {}).get("symbol"), (q.get("pieces") or {}).get("from") or 1
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+        return None
+    if not o.get("heading") or pris <= 0:
+        return None
+    return _tilbud(o["heading"], pris, fra, til, mg, en, stk)
+
+
 def fra_rema(o: dict) -> dict | None:
     """REMA-vare → fælles form, hvis den har en kampagnepris (avisvare). Datoerne er danske dage, slutdagen inklusive."""
     x = next((x for x in o.get("prices") or () if isinstance(x, dict) and x.get("is_campaign")), None)
@@ -130,10 +147,12 @@ async def hent_kaede(session, k: str, slug: str, noegle: str, i_dag: date) -> li
     cursor = None
     for side in range(1, SIDER[k] + 1):
         url = (f"{SA}offers?chain_slug={slug}&limit=200" + (f"&cursor={cursor}" if cursor else "") if k == "sa"
-               else f"{PREJ}offers?chain={slug}&limit=100&page={side}" if k == "prej" else f"{REMA}products?per_page=1000&page={side}")
+               else f"{PREJ}offers?chain={slug}&limit=100&page={side}" if k == "prej"
+               else f"{TJEK}offers?dealer_ids={slug}&country_id=DK&limit=100&offset={(side - 1) * 100}" if k == "tjek"
+               else f"{REMA}products?per_page=1000&page={side}")
         try:
             async with asyncio.timeout(30):
-                r = await session.get(url, headers={"Authorization": f"Bearer {noegle}"} if noegle else {})
+                r = await session.get(url, headers={"Authorization": f"Bearer {noegle}"} if noegle and k != "tjek" else {})
                 if r.status != 200:
                     _LOGGER.warning("Madplan: tilbud fra %s (%s) fejlede: HTTP %s", NAVN[k], slug, r.status)
                     return ud or None
@@ -141,13 +160,14 @@ async def hent_kaede(session, k: str, slug: str, noegle: str, i_dag: date) -> li
         except (TimeoutError, aiohttp.ClientError, ValueError) as e:
             _LOGGER.warning("Madplan: tilbud fra %s (%s) fejlede: %s", NAVN[k], slug, e)
             return ud or None
-        raekker = svar.get("offers" if k == "prej" else "data") if isinstance(svar, dict) else None
+        raekker = svar if k == "tjek" else svar.get("offers" if k == "prej" else "data") if isinstance(svar, dict) else None
         if not isinstance(raekker, list):
             return ud or None
-        ud += [t for o in raekker if isinstance(o, dict) and (t := fra_prej(o, i_dag) if k == "prej" else fra_shelfatlas(o) if k == "sa" else fra_rema(o))]
+        ud += [t for o in raekker if isinstance(o, dict) and (t := fra_prej(o, i_dag) if k == "prej" else fra_shelfatlas(o) if k == "sa"
+                                                          else fra_tjek(o) if k == "tjek" else fra_rema(o))]
         if k == "sa" and not (cursor := (svar.get("pagination") or {}).get("cursor")):
             break
-        if k == "prej" and len(raekker) < 100:
+        if k in ("prej", "tjek") and len(raekker) < 100:
             break
         if k == "rema" and side >= ((svar.get("meta") or {}).get("pagination") or {}).get("last_page", 0):
             break

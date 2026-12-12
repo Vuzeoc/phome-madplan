@@ -32,11 +32,6 @@ def _mp(hass: HomeAssistant, skriver: bool = False) -> Madplan:
     return e[0].runtime_data
 
 
-def _hel(navn: str, tekst: str) -> bool:
-    """Navnet som helt ord i teksten ('løg' er ikke 'hvidløg')."""
-    return bool(re.search(rf"(?<![a-zæøå]){re.escape(navn)}(?![a-zæøå])", tekst))
-
-
 def _ikke_basis(mp: Madplan, varer: list) -> list[str]:
     """Varer til indkøbslisten minus aktive basisvarer (præcist navn eller kontrolleret synonym) – ens for alle opskriftsflows."""
     daekket = basis.daekker(mp.basis_aktive())
@@ -108,7 +103,7 @@ def registrer(hass: HomeAssistant) -> None:
         R.slet([gammel["uid"]])
         ny_i, gl_i = (vare.norm(plan.ingredienser(x)) for x in (c.data["beskrivelse"], gammel.get("description") or ""))
         for d in mp.t["droppet"]:
-            d["koebt"] = [l for l in d.get("koebt") or [] if not ((n := vare.dele(l)[0]) and _hel(n, ny_i) and not _hel(n, gl_i))]
+            d["koebt"] = [l for l in d.get("koebt") or [] if not ((n := vare.dele(l)[0]) and vare.hel(n, ny_i) and not vare.hel(n, gl_i))]
         for v in _ikke_basis(mp, c.data.get("tilfoej") or []):
             I.ny(v, plan.AI_VARE)
         I.slet(fjernes)

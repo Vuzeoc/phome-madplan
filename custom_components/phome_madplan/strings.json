@@ -16,7 +16,8 @@
           "favoritter": "Familiens favoritretter",
           "moduler": "Moduler",
           "shelfatlas_noegle": "Nøgle til ShelfAtlas (tilbud)",
-          "prej_noegle": "Nøgle til Prej (tilbud)"
+          "prej_noegle": "Nøgle til Prej (tilbud)",
+          "tjek": "Benyt Tjek (kun med egen tilladelse)"
         },
         "data_description": {
           "ai_task": "Den AI, der laver madplanen. Google Gemini med en gratis API-nøgle er nok.",
@@ -30,7 +31,8 @@
           "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge.",
           "moduler": "Vælg de dele, I vil bruge. Slår I et fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes.",
           "shelfatlas_noegle": "Gratis nøgle til personlig brug fra ShelfAtlas (1.000 kald om måneden). Giver tilbud fra REMA 1000, Lidl, Bilka, føtex, MENY, SPAR m.fl. Uden nøgler får kun REMA 1000 tilbud (fra REMA's egen app); de andre butikker får en plan uden tilbud.",
-          "prej_noegle": "Gratis nøgle fra Prej (25 kald om dagen). Giver tilbud fra Coop-butikkerne (365discount, Kvickly, SuperBrugsen, Brugsen) og nemlig – og bruges til de andre kæder, hvis der ikke er en ShelfAtlas-nøgle."
+          "prej_noegle": "Gratis nøgle fra Prej (25 kald om dagen). Giver tilbud fra Coop-butikkerne (365discount, Kvickly, SuperBrugsen, Brugsen) og nemlig – og bruges til de andre kæder, hvis der ikke er en ShelfAtlas-nøgle.",
+          "tjek": "Slå kun til, hvis du selv har tilladelse fra Tjek til at bruge deres tilbudsdata – det er dit eget ansvar. Slået til hentes tilbuddene fra Tjek først for alle butikker, og ShelfAtlas, Prej og REMA's app bruges som reserve."
         },
         "sections": {
           "opvasker": {
@@ -78,7 +80,8 @@
           "favoritter": "Familiens favoritretter",
           "moduler": "Moduler",
           "shelfatlas_noegle": "Nøgle til ShelfAtlas (tilbud)",
-          "prej_noegle": "Nøgle til Prej (tilbud)"
+          "prej_noegle": "Nøgle til Prej (tilbud)",
+          "tjek": "Benyt Tjek (kun med egen tilladelse)"
         },
         "data_description": {
           "ai_task": "Den AI, der laver madplanen. Google Gemini med en gratis API-nøgle er nok.",
@@ -92,7 +95,8 @@
           "favoritter": "Valgfri. Fx \"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen\". AI'en tager hensyn til det, men skifter mellem retterne fra uge til uge.",
           "moduler": "Vælg de dele, I vil bruge. Slår I et fra, forsvinder det fra madplanen og panelet – det, I har skrevet ind, gemmes.",
           "shelfatlas_noegle": "Gratis nøgle til personlig brug fra ShelfAtlas (1.000 kald om måneden). Giver tilbud fra REMA 1000, Lidl, Bilka, føtex, MENY, SPAR m.fl. Uden nøgler får kun REMA 1000 tilbud (fra REMA's egen app); de andre butikker får en plan uden tilbud.",
-          "prej_noegle": "Gratis nøgle fra Prej (25 kald om dagen). Giver tilbud fra Coop-butikkerne (365discount, Kvickly, SuperBrugsen, Brugsen) og nemlig – og bruges til de andre kæder, hvis der ikke er en ShelfAtlas-nøgle."
+          "prej_noegle": "Gratis nøgle fra Prej (25 kald om dagen). Giver tilbud fra Coop-butikkerne (365discount, Kvickly, SuperBrugsen, Brugsen) og nemlig – og bruges til de andre kæder, hvis der ikke er en ShelfAtlas-nøgle.",
+          "tjek": "Slå kun til, hvis du selv har tilladelse fra Tjek til at bruge deres tilbudsdata – det er dit eget ansvar. Slået til hentes tilbuddene fra Tjek først for alle butikker, og ShelfAtlas, Prej og REMA's app bruges som reserve."
         },
         "sections": {
           "opvasker": {

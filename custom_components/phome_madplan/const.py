@@ -16,6 +16,7 @@ CONF_SPAR_GRAENSE = "spar_graense"  # flere steder: en butik mere kun, når AI'e
 STANDARD_SPAR = 75
 CONF_SHELFATLAS = "shelfatlas_noegle"  # husstandens egen gratis nøgle (ugens tilbud); uden nøgle ingen tilbud
 CONF_PREJ = "prej_noegle"
+CONF_TJEK = "tjek"  # "Benyt Tjek": kun med brugerens egen tilladelse fra Tjek – standard fra
 CONF_TID_HVERDAG = "tid_hverdag"  # maks minutter for en ret mandag–fredag
 CONF_TID_WEEKEND = "tid_weekend"  # maks minutter lørdag og søndag
 STANDARD_TID = (45, 60)

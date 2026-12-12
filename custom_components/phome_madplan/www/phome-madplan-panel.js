@@ -1,6 +1,6 @@
 // PHome Madplan – sidepanelet. Registreres af integrationen (__init__._panel → panel_custom).
 // Logikken for afdelinger, tilbud, "bruges på" og gæster er flyttet ordret fra madplan-kort.js.
-// Byg: H tools/saml_panel.py (fra www-src/panel-ui.js). Test: node tests/js/test_panel.mjs
+// Byg: H tools/saml_panel.py (fra www-src/panel-logik.js + panel-ui.js). Test: node tests/js/test_panel.mjs
 (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const DAGE = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
