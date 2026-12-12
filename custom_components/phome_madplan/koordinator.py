@@ -44,6 +44,19 @@ FOERSTE_PLAN_S = 10 * 60  # så når man at tilføje hele familien først
 KOERER = ("run", "running", "on")  # opvaskerens tilstand, mens den vasker (Home Connect: run → finished)
 
 
+def ai_aarsag(e: BaseException) -> str:
+    """Kort, forståelig årsag til et mislykket AI-kald – de almindelige (kvote, nøgle, tid) på dansk, ellers fejlens egen tekst."""
+    t = str(e) or type(e).__name__
+    lav = t.lower()
+    if isinstance(e, TimeoutError):
+        return "AI'en svarede ikke i tide"
+    if "resource_exhausted" in lav or "quota" in lav:
+        return "AI'ens gratis kvote er brugt op – den nulstilles i løbet af døgnet"
+    if "api key" in lav or "api_key" in lav or "permission_denied" in lav:
+        return "AI-nøglen blev afvist – tjek nøglen i AI-integrationen"
+    return t[:200]
+
+
 class Madplan:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
@@ -51,6 +64,7 @@ class Madplan:
         self._store: Store[dict] = Store(hass, 1, f"{DOMAIN}.tilstand")
         self.t: dict = {}
         self.lyttere: list = []
+        self.ai_fejl = ""  # årsagen til sidste mislykkede AI-kald – vises i fejlbeskederne
         self._laas = asyncio.Lock()
         self._tilbud_store: Store[dict] = Store(hass, 1, f"{DOMAIN}.tilbud")
         self.tilbud_cache: dict = {}  # kæde → {dag, kilde, tilbud}; gemt på disken, så en genstart ikke bruger af nøglernes kvote
@@ -215,17 +229,24 @@ class Madplan:
     # ---------- AI og beskeder ----------
     async def ai(self, opgave: str, instruktioner: str, struktur: dict, tid: int = 300) -> dict | None:
         """ai_task.generate_data med den AI, der er valgt i opsætningen. Fejl (også opbrugt gratis-kvote) → None."""
+        self.ai_fejl = ""
         try:
             async with asyncio.timeout(tid):
                 r = await self.hass.services.async_call("ai_task", "generate_data", {
                     "entity_id": self.entry.data[CONF_AI], "task_name": opgave, "instructions": instruktioner, "structure": struktur},
                     blocking=True, return_response=True)
         except (HomeAssistantError, ValueError, TimeoutError) as e:
-            _LOGGER.warning("Madplan: AI-kaldet '%s' fejlede: %s", opgave, e)
+            _LOGGER.warning("Madplan: AI-kaldet '%s' fejlede: %r", opgave, e)
+            self.ai_fejl = ai_aarsag(e)
+            return None
+        except Exception as e:  # noqa: BLE001 – en AI-integration, der lader en ukendt fejl slippe ud: som intet svar, med årsagen
+            _LOGGER.exception("Madplan: AI-kaldet '%s' fejlede", opgave)
+            self.ai_fejl = ai_aarsag(e)
             return None
         data, fejl = ai_struktur.rens(struktur, (r or {}).get("data"))
         if fejl:  # manglende felter eller forkerte typer: som et svar, der ikke kom – intet ændres
             _LOGGER.warning("Madplan: AI-svaret '%s' kunne ikke bruges: %s", opgave, fejl)
+            self.ai_fejl = f"svaret kunne ikke bruges: {fejl}"
         return data
 
     async def besked(self, titel: str | None, tekst: str, data: dict | None = None, til: list[dict] | None = None, *, slags: str) -> None:
@@ -293,14 +314,15 @@ class Madplan:
         async with self._laas:
             try:
                 return await self._lav_plan(kilde)
-            except Exception:  # noqa: BLE001 – en uventet fejl (fx et ændret tilbuds-API) må ikke stoppe ugens plan til næste søndag
+            except Exception as e:  # noqa: BLE001 – en uventet fejl (fx et ændret tilbuds-API) må ikke stoppe ugens plan til næste søndag
                 _LOGGER.exception("Madplan: planen kunne ikke laves")
+                aarsag = f"{type(e).__name__}: {e}"[:200]
                 if not self.t["afventer"]:  # én besked – ikke en hver time
-                    await self.besked("Madplanen kunne ikke laves", "Der skete en uventet fejl. Den gamle madplan og indkøbsliste er "
+                    await self.besked("Madplanen kunne ikke laves", f"Der skete en uventet fejl ({aarsag}). Den gamle madplan og indkøbsliste er "
                                       "beholdt. Jeg prøver automatisk igen hver hele time kl. 8-21.", slags="plan")
                 self.t["afventer"] = True  # nye retter, der nåede at komme på, fjernes som gamle ved næste forsøg
                 await self._gem()
-                return "uventet fejl – prøver igen hver time"
+                return f"uventet fejl ({aarsag}) – prøver igen hver time"
 
     async def _lav_plan(self, kilde: str) -> str:
         R, I, L = self.lister["retter"], self.lister["indkob"], self.lister["lager"]
@@ -354,12 +376,13 @@ class Madplan:
                                  f"{', '.join(sidste)}.", struktur) or data
         stadig = plan.gentaget(sidste, data)
         varer = plan.varer((data or {}).get("indkobsliste"))
-        if not plan.plan_ok(data, varer, plan_dage, har_hjemme=bool(pk or rester.strip() or hl.strip())):
+        aarsag = (self.ai_fejl or "intet svar") if data is None else plan.plan_fejl(data, varer, plan_dage, har_hjemme=bool(pk or rester.strip() or hl.strip()))
+        if aarsag:
             self.t["afventer"] = True  # først: så prøves der igen hver time, uanset om beskeden når frem
             await self._gem()
-            await self.besked("Madplanen kunne ikke laves", "AI'en svarede ikke med en hel madplan. Den gamle madplan og indkøbsliste er "
+            await self.besked("Madplanen kunne ikke laves", f"AI'en svarede ikke med en hel madplan ({aarsag}). Den gamle madplan og indkøbsliste er "
                               "beholdt. Jeg prøver automatisk igen hver hele time kl. 8-21.", slags="plan")
-            return "AI'en svarede ikke med en hel madplan – den gamle er beholdt"
+            return f"AI'en svarede ikke med en hel madplan ({aarsag}) – den gamle er beholdt"
         hvor = {vare.dele(v)[0]: b for v in varer if (b := vare.butik_af(v, flere))}  # flere steder: varens butik (overlever filtrene)
         if flere and (tags := [b for b in hvor.values()]):  # ugens butikker = dem, varerne faktisk står med (flest varer først)
             data["butik"] = " + ".join(sorted(set(tags), key=lambda b: (-tags.count(b), flere.index(b))))
@@ -475,7 +498,7 @@ class Madplan:
             await self._gem()
             ai = await self.ai("Madplan lørdagssvar", svar.prompt(i_dag, retter, t, self.t["rester"], self.t["udloeb"]), ai_struktur.SVAR)
             if ai is None:  # AI'en er nede eller kvoten brugt op – svaret kan være helt fint
-                self.t["svar_status"] = "AI'en svarede ikke brugbart, så svaret er ikke læst. Intet er ændret – prøv igen om lidt."
+                self.t["svar_status"] = f"AI'en svarede ikke brugbart ({self.ai_fejl}), så svaret er ikke læst. Intet er ændret – prøv igen om lidt."
                 await self._gem()
                 return self.t["svar_status"]
             forstaaet, ikke, rester, udloeb = svar.tolk(ai)

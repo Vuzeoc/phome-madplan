@@ -3,6 +3,16 @@
 Denne guide er skrevet af en AI-agent (Claude), der har bygget og installeret PHome Madplan. Den tager dig fra en tom Home Assistant
 til en kørende madplan med familie, telefoner og påmindelser. Regn med 15–20 minutter.
 
+**Kort fortalt – det skal du igennem:**
+
+1. Hent PHome Madplan i **Marketplace**, og genstart (afsnit 2).
+2. Sæt **Google Gemini** op med en gratis nøgle (afsnit 3).
+3. Hent gratis nøgler til tilbuddene fra **ShelfAtlas** og/eller **Prej** – valgfrit (afsnit 4).
+4. **Tilføj integration → PHome Madplan**: vælg AI, butikker og indsæt nøglerne (afsnit 4).
+5. **Tilføj person** for hvert familiemedlem (afsnit 5). Ti minutter efter kommer den første madplan (afsnit 6).
+
+Hvert trin har billeder, hvor det, du skal trykke på, er markeret med rødt.
+
 **Indhold**
 
 1. [Før du starter](#1-før-du-starter)
@@ -39,15 +49,24 @@ Madplanen og opskrifterne er på dansk, og tilbuddene kommer fra danske butikker
 
 ## 2. Installér integrationen
 
-### Med HACS (anbefalet)
+### Med Marketplace (anbefalet)
 
-1. Åbn **HACS** i sidemenuen.
-2. Tryk på **⋮** øverst til højre → **Brugerdefinerede repositories** (*Custom repositories*).
-3. Skriv `https://github.com/Vuzeoc/phome-madplan`, vælg typen **Integration**, og tryk **Tilføj**.
-4. Søg efter **PHome Madplan** i HACS, og tryk **Download**.
+![Indstillinger: Marketplace og Enheder & tjenester](billeder/guide/01-indstillinger.png)
+
+1. Gå til **Indstillinger → Marketplace** (①). Du skal bruge **Enheder & tjenester** (②) senere.
+2. Tryk **Tilføj fra link** øverst til højre.
+
+![Tilføj fra et GitHub-link](billeder/guide/02-tilfoej-fra-link.png)
+
+3. Indsæt `https://github.com/Vuzeoc/phome-madplan` i feltet (②), og tryk **Tilføj** (③). Første gang beder Home Assistant dig
+   om at forbinde til GitHub – det kræver en gratis GitHub-konto.
+4. Åbn **PHome Madplan** i listen, og tryk **Download**.
 5. Genstart Home Assistant: **Indstillinger → System → ⏻ (øverst til højre) → Genstart Home Assistant**.
 
-### Uden HACS
+> **Har du HACS i stedet?** **HACS → ⋮ → Brugerdefinerede repositories**, indsæt samme link, vælg typen **Integration**, tryk
+> **Tilføj**, og download **PHome Madplan**. Genstart bagefter.
+
+### Uden Marketplace
 
 1. Hent den nyeste udgivelse under [Releases](https://github.com/Vuzeoc/phome-madplan/releases).
 2. Kopiér mappen `custom_components/phome_madplan` til `/config/custom_components/phome_madplan` (fx med *File editor*,
@@ -56,21 +75,31 @@ Madplanen og opskrifterne er på dansk, og tilbuddene kommer fra danske butikker
 
 ## 3. Sæt en AI op (Google Gemini, gratis)
 
-PHome Madplan bruger Home Assistants *AI Task*. Den virker med enhver AI-integration, der giver en `ai_task`-entitet. Gemini er
+PHome Madplan bruger Home Assistants *AI Task* og virker med enhver AI-integration, der giver en `ai_task`-entitet. Gemini er
 gratis, og én madplan om ugen ligger langt under den gratis kvote. Det tager omkring 5 minutter.
+
+**Hent nøglen hos Google**
 
 1. Gå til [Google AI Studio](https://aistudio.google.com/apikey), og log ind med en Google-konto.
 2. Tryk **Create API key**, og vælg at lave den i et **nyt projekt** (fx "Madplan"). Kopiér nøglen – den begynder med `AIza`.
-3. I Home Assistant: **Indstillinger → Enheder og tjenester → Tilføj integration**, søg på **Google Generative AI** (*Google
-   Gemini*), og indsæt nøglen.
-4. Tjek, at der nu findes en entitet som `ai_task.google_ai_task` (**Indstillinger → Enheder og tjenester → Entiteter**, søg på
-   `ai_task`).
+
+**Sæt den ind i Home Assistant**
+
+3. **Indstillinger → Enheder & tjenester → Tilføj integration** (knappen nederst til højre). Søg på **Gemini**, og vælg
+   **Google Gemini**.
+
+![Søg efter Google Gemini](billeder/guide/03-gemini-soeg.png)
+
+4. Indsæt nøglen i feltet **API-nøgle** (②), og tryk **Indsend**. Linket *her* (①) fører også til Googles side med nøglen.
+
+![Google Geminis nøglefelt](billeder/guide/04-gemini-noegle.png)
+
+5. Nu findes der en AI, der hedder **Google AI Task**. Den vælger du i næste afsnit.
 
 > **Tip:** Den gratis kvote gælder pr. Google-projekt. Bruger I allerede Gemini til fx stemmestyring eller oplæsning, så giv
 > madplanen sit eget projekt og sin egen nøgle, så de ikke deler kvote.
 
-> **Tip:** Hold nøglen hemmelig – del den aldrig i et skærmbillede eller et forum. Du kan omdøbe AI-entiteten til fx
-> "Gemini madplan", så den er let at finde.
+> **Tip:** Hold nøglen hemmelig – del den aldrig i et skærmbillede eller et forum.
 
 ### Hvor mange AI-kald bruger appen?
 
@@ -93,59 +122,100 @@ omkring kl. 9 dansk tid.
 
 ## 4. Tilføj PHome Madplan
 
-**Indstillinger → Enheder og tjenester → Tilføj integration → PHome Madplan.**
+### Nøgler til tilbuddene (gratis – hent dem først)
 
-| Felt | Hvad du vælger |
-|---|---|
-| **AI** | Din `ai_task`-entitet fra afsnit 3. |
-| **Tilbudsaviser til madplanen** | De butikker, hvis ugetilbud planen bygges på – fx REMA 1000 og Lidl. Det påvirker **ikke** påmindelsen i butikken, som virker i alle dagligvarebutikker. |
-| **Handle** | *Ét sted*: planen vælger hver uge den butik, hvis tilbud passer bedst. *Flere steder*: hver tilbudsvare købes, hvor den er billigst blandt de valgte butikker – vælg kun butikker, I gider køre til. |
-| **Ekstra butik kun ved besparelse** | Kun ved *Flere steder*: en butik mere kommer kun med, når AI'en skønner, at den sparer mindst så mange kroner (standard 75). |
-| **Portionsjustering** | 100 % = som anbefalet for alderen. Spiser I meget, så sæt den op. |
-| **Maks tid for en ret** | Minutter i alt på hverdage (standard 45) og i weekenden (standard 60). |
-| **Familiens favoritretter** | Valgfri fri tekst, fx *"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen"*. |
-| **Moduler** | Basisvarer, morgenmad og frokost, madpakker (afsnit 11). |
-| **Nøgle til ShelfAtlas / Prej** | Valgfri – se nedenfor. |
-| **Prøvetilstand** | Slået til som standard: madplanen laves, men der sendes **ingen** beskeder. Slå den fra, når I er klar. |
-| **Opvasker** | Valgfri sektion – se afsnit 10. Lad den være lukket, hvis I ikke vil bruge den. |
-
-Alt kan ændres senere under **PHome Madplan → ⚙ Konfigurér**.
-
-### Nøgler til tilbuddene (gratis)
-
-Tilbuddene hentes med jeres egne gratis nøgler. Hver husstand har sin egen, og den gemmes kun i jeres Home Assistant.
+Tilbuddene hentes med jeres egne gratis nøgler. Hver husstand har sin egen, og den gemmes kun i jeres Home Assistant. Du kan
+springe nøglerne over og sætte dem ind senere – **REMA 1000** virker også helt uden nøgle.
 
 | Kilde | Butikker | Sådan får du nøglen |
 |---|---|---|
 | **ShelfAtlas** | REMA 1000, Lidl, Netto, Bilka, føtex, MENY, SPAR, Løvbjerg, ABC Lavpris m.fl. | Opret en gratis konto på [shelfatlas.com](https://shelfatlas.com/pricing) (1.000 kald om måneden, personlig brug). Nøglen begynder med `sa_live_`. |
 | **Prej** | 365discount, Kvickly, SuperBrugsen, Brugsen, nemlig – og de fleste andre kæder, hvis I ikke har en ShelfAtlas-nøgle | Tryk *Få gratis nøgle* på [prej.dk/api](https://prej.dk/api) (25 kald om dagen). Nøglen begynder med `prej_`. |
 
-Indsæt nøglerne under **⚙ Konfigurér**. Med begge nøgler er der en reserve: Svarer den ene kilde ikke, eller har den ingen tilbud,
-prøves den anden. **REMA 1000** virker også helt uden nøgle (fra REMA's egen app). Uden nøgler laves madplanen uden tilbud.
-
-Hver butik hentes højst én gang om dagen, så kvoterne rækker langt. Panelet viser, hvor tilbuddene kommer fra.
+Med begge nøgler er der en reserve: Svarer den ene kilde ikke, eller har den ingen tilbud, prøves den anden. Hver butik hentes højst
+én gang om dagen, så kvoterne rækker langt. Uden nøgler laves madplanen uden tilbud (undtagen REMA 1000).
 
 > **Tip:** Hold nøglerne hemmelige – del dem aldrig i et skærmbillede eller et forum.
+
+### Opsætningen
+
+1. **Indstillinger → Enheder & tjenester → Tilføj integration**. Søg på **PHome**, og vælg **PHome Madplan**.
+
+![Søg efter PHome Madplan](billeder/guide/05-tilfoej-phome.png)
+
+2. Udfyld vinduet. Numrene passer til billederne:
+
+![Opsætning, første halvdel](billeder/guide/06-opsaetning-top.png)
+
+| | Felt | Hvad du gør |
+|---|---|---|
+| ① | **AI** | Vælg **Google AI Task** fra afsnit 3 (eller din egen AI). |
+| ② | **Tilbudsaviser til madplanen** | Tryk **+ Tilføj** og vælg de butikker, hvis ugetilbud planen skal bygges på – fx REMA 1000 og Lidl. Det påvirker **ikke** påmindelsen i butikken, som virker i alle dagligvarebutikker. |
+| ③ | **Nøgle til ShelfAtlas / Nøgle til Prej** | Indsæt nøglerne. Felterne må gerne stå tomme. |
+
+![Vælg AI](billeder/guide/08-vaelg-ai.png)
+
+![Opsætning, anden halvdel](billeder/guide/07-opsaetning-bund.png)
+
+| | Felt | Hvad du gør |
+|---|---|---|
+| ④ | **Prøvetilstand** | Slået til som standard: madplanen laves, men der sendes **ingen** beskeder. Lad den være slået til, til I er klar. |
+| ⑤ | **Indsend** | Tryk – så er PHome Madplan sat op. |
+
+De andre felter kan stå, som de er:
+
+| Felt | Hvad det gør |
+|---|---|
+| **Handle** | *Ét sted*: planen vælger hver uge den butik, hvis tilbud passer bedst. *Flere steder*: hver tilbudsvare købes, hvor den er billigst blandt de valgte butikker – vælg kun butikker, I gider køre til. |
+| **Ekstra butik kun ved besparelse** | Kun ved *Flere steder*: en butik mere kommer kun med, når AI'en skønner, at den sparer mindst så mange kroner (standard 75). |
+| **Portionsjustering** | 100 % = som anbefalet for alderen. Spiser I meget, så sæt den op. |
+| **Familiens favoritretter** | Valgfri fri tekst, fx *"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen"*. |
+| **Maks tid for en ret** | Minutter i alt på hverdage (standard 45) og i weekenden (standard 60). |
+| **Moduler** | Basisvarer, morgenmad og frokost, madpakker (afsnit 11). |
+| **Opvasker** | Valgfri sektion – se afsnit 10. Lad den være lukket, hvis I ikke vil bruge den. |
+
+### Ret indstillingerne senere – fx sæt en nøgle ind
+
+Alt fra opsætningen kan ændres senere. Gå til **Indstillinger → Enheder & tjenester → PHome Madplan**:
+
+![PHome Madplans side](billeder/guide/09-integrationsside.png)
+
+| | Knap | Hvad den gør |
+|---|---|---|
+| ① | **⚙ ud for PHome Madplan** (*Konfigurér*) | Åbner det samme vindue som opsætningen: AI, butikker, **nøgler**, tider, moduler, prøvetilstand. |
+| ② | **Tilføj person** | Tilføjer et familiemedlem (afsnit 5). |
+| ③ | **⚙ ud for en person** | Retter personen. |
+| ④ | **Madplan** i sidemenuen | Selve madplanen. |
+
+Nøglerne sættes ind i de to felter midt i vinduet. Tryk **Indsend** nederst bagefter:
+
+![Nøglefelterne](billeder/guide/10-noegler.png)
+
+① er ShelfAtlas-nøglen (`sa_live_…`), og ② er Prej-nøglen (`prej_…`). Tryk på øjet for at se, at nøglen er sat rigtigt ind. Næste
+madplan bruger tilbuddene. Panelet viser, hvor tilbuddene kommer fra.
 
 Efter opsætningen dukker **Madplan** op i sidemenuen, og der findes tre lister: `todo.phome_madplan` (retter),
 `todo.phome_indkobsliste` og `todo.phome_lager`.
 
 ## 5. Tilføj familien
 
-På PHome Madplans side: **Tilføj person** – én gang pr. familiemedlem (også børn).
+Tryk **Tilføj person** (② på billedet ovenfor) – én gang pr. familiemedlem, også børn.
 
-| Felt | Forklaring |
-|---|---|
-| **Fornavn** | Bruges i opskrifterne ("Mads får en hel portion"). |
-| **Fødselsdato** | Skriv datoen med tal, fx `12032016` eller `12-03-2016`. Bruges til portionen, så den vokser med børnene. AI'en får kun alderen. |
-| **Madpakker om ugen** | Valgfri: antal madpakker (fx 5). Bruges, når modulet *Madpakker* er slået til. |
-| **Telefon til beskeder** | Valgfri: `notify.mobile_app_…` for personens telefon (afsnit 7). |
-| **Person** | Valgfri: personens `person.…` – kræves til påmindelsen i butikken (afsnit 8). |
-| **Beskeder** | Hvilke beskeder personen vil have: madplan, lørdagsspørgsmål, lager, butik, vægt. |
-| **Portion** | Valgfri: tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv for den mindste, hvis det passer bedre. |
-| **På kur** | Kun voksne. Viser vægt- og kaloriesiderne for personen (afsnit 9). |
+![Tilføj person](billeder/guide/11-tilfoej-person.png)
 
-Alt kan rettes senere med **⋮ → Ret person**.
+| | Felt | Forklaring |
+|---|---|---|
+| ① | **Fornavn** | Bruges i opskrifterne ("Mads får en hel portion"). |
+| ② | **Fødselsdato** | Skriv datoen med tal, fx `12032016` eller `12-03-2016`. Bruges til portionen, så den vokser med børnene. AI'en får kun alderen. |
+| ③ | **Telefon til beskeder** | Valgfri: personens telefon (`notify.mobile_app_…`, afsnit 7). |
+| ④ | **Person** | Valgfri: personens `person.…` – kræves til påmindelsen i butikken (afsnit 8). |
+| | **Beskeder** | Hvilke beskeder personen vil have: madplan, lørdagsspørgsmål, lager, butik, vægt. |
+| | **Madpakker om ugen** | Valgfri: antal madpakker (fx 5). Bruges, når modulet *Madpakker* er slået til. |
+| | **Portion** | Valgfri: tom = efter alder (fx 6 år ≈ 0,62). Sæt den selv for den mindste, hvis det passer bedre. |
+| | **På kur** | Kun voksne. Viser vægt- og kaloriesiderne for personen (afsnit 9). |
+
+Kun **Fornavn** og **Fødselsdato** skal udfyldes. Tryk **Indsend**. Personen rettes senere med **⚙** ud for navnet (③ på billedet
+af PHome Madplans side).
 
 ## 6. Den første madplan
 
@@ -155,11 +225,15 @@ plan:
 - **Midt i ugen** planlægges kun dagene fra **i dag til søndag** – efter kl. 17 fra i morgen (aftensmaden er jo spist).
 - Fra næste søndag kl. 7 laves der en hel uge (mandag–søndag) hver uge.
 
-Vil du ikke vente: **Madplan → Ugeplan → Lav ny plan nu**.
+Vil du ikke vente: **Madplan → Ugeplan**, rul ned til **Næste plan**, og tryk **Lav ny plan nu**.
+
+![Lav ny plan nu](billeder/guide/12-lav-ny-plan.png)
 
 Planen tager typisk 20–60 sekunder. Derefter er alle fanerne fyldt ud:
 
 ![Ugeplan](billeder/ugeplan.png)
+
+Kommer der en fejl i stedet, så se [Fejlfinding](#14-fejlfinding).
 
 ## 7. Telefoner og beskeder
 
@@ -311,13 +385,15 @@ fryseren frigives.
 | Problem | Løsning |
 |---|---|
 | **Madplan vises ikke i sidemenuen** | Genstart Home Assistant efter installationen, og genindlæs browseren (Ctrl+F5). |
-| **"Madplanen kunne ikke laves"** | AI'en svarede ikke helt. Den prøver selv igen hver time kl. 8–21. Tjek AI-integrationen og kvoten. |
+| **"AI'en svarede ikke med en hel madplan (…)"** | Årsagen står i parentesen. Den gamle plan er beholdt, og appen prøver selv igen hver hele time kl. 8–21. *Kvoten er brugt op*: vent, den nulstilles i løbet af døgnet. *Nøglen blev afvist*: tjek Gemini-nøglen under **Indstillinger → Enheder & tjenester → Google Gemini**. *Svaret kunne ikke bruges* eller *opskriften til … var ikke hel*: AI'en svarede halvt – tryk **Lav ny plan nu** igen. |
+| **"Uventet fejl (…) – prøver igen hver time"** | En fejl i PHome Madplan, ikke i din opsætning. Den gamle plan er beholdt. Opret en fejlrapport under [Issues](https://github.com/Vuzeoc/phome-madplan/issues) med teksten i parentesen og linjerne under *"Madplan: planen kunne ikke laves"* i loggen. Fjern nøgler, før du sender. |
+| **Hvor skal tilbudsnøglen hen?** | **Indstillinger → Enheder & tjenester → PHome Madplan → ⚙** ud for PHome Madplan → felterne **Nøgle til ShelfAtlas** og **Nøgle til Prej** → **Indsend** (se billederne i afsnit 4). |
 | **Ingen tilbudspriser** | Er der en nøgle til butikkens kilde (afsnit 4)? Panelet skriver, hvilke butikker der mangler en nøgle. Ellers svarer kilden ikke lige nu – så bruges gårsdagens tilbud, og der prøves igen i morgen. |
 | **Ingen påmindelse i butikken** | Tjek at *Person* og *Telefon* er valgt, at *Påmindelse i butikken* er krydset af, og at appen må bruge placeringen hele tiden. |
 | **Ingen beskeder overhovedet** | Er **Prøvetilstand** stadig slået til? |
 | **Gamle udgave af panelet** | Genindlæs siden (Ctrl+F5) efter en opdatering. |
 
-Log: **Indstillinger → System → Logfiler**, søg på `phome_madplan`.
+Log: **Indstillinger → System → Logfiler**, og søg på `madplan`. Tryk **Vis alle logfiler** eller **Vis rå logfiler**, hvis der ikke står noget.
 
 ## 15. Afinstallation
 

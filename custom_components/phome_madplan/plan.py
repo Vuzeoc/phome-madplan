@@ -121,17 +121,24 @@ def varer(indkobsliste: str | None) -> list[str]:
     return [s for s in (x.strip(" .-•") for x in linjer) if s and not re.match(r"(?i)(ingen|intet)\b", s)]
 
 
-def plan_ok(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> bool:
-    """Opskrifter og indkøb tjekkes hver for sig. Alle planens dage skal have en hel opskrift (≥ 400 tegn med ingredienser,
-    fremgangsmåde og portion), og feltet indkobsliste skal findes. Listen skal have ≥ 8 varer (2 pr. dag ved halv uge) –
-    undtagen når familien har noget hjemme (lager, rester, købte varer): så kan planen være dækket uden indkøb."""
+def plan_fejl(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> str:
+    """"" når planen er hel – ellers hvad der mangler (vises for brugeren). Opskrifter og indkøb tjekkes hver for sig. Alle planens
+    dage skal have en hel opskrift (≥ 400 tegn med ingredienser, fremgangsmåde og portion), og feltet indkobsliste skal findes.
+    Listen skal have ≥ 8 varer (2 pr. dag ved halv uge) – undtagen når familien har noget hjemme (lager, rester, købte varer):
+    så kan planen være dækket uden indkøb."""
     if data is None or not isinstance(data.get("indkobsliste"), str):
-        return False
+        return "svaret manglede indkøbslisten"
     for k in dage:
         o = data.get(k) or ""
         if not isinstance(o, str) or len(o) < 400 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o:
-            return False
-    return har_hjemme or len(vareliste) >= min(8, 2 * len(dage))
+            return f"opskriften til {NAVNE[NOEGLER.index(k)].lower()} var ikke hel"
+    if not (har_hjemme or len(vareliste) >= min(8, 2 * len(dage))):
+        return f"indkøbslisten havde kun {len(vareliste)} varer"
+    return ""
+
+
+def plan_ok(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> bool:
+    return not plan_fejl(data, vareliste, dage, har_hjemme)
 
 
 def hjemme_filter(vareliste: list[str], hjemme: str, rester: str, basisvarer: list[str] | None = None) -> list[str]:

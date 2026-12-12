@@ -90,7 +90,7 @@ def registrer(hass: HomeAssistant) -> None:
                            ai_struktur.BYT_RET)
         res = byt.foreslaa_resultat(data, k["gammel"]["uid"]) if data else None
         if res is None:
-            raise ServiceValidationError("AI'en svarede ikke med en hel opskrift – prøv igen")
+            raise ServiceValidationError(f"AI'en svarede ikke med en hel opskrift ({mp.ai_fejl or 'svaret manglede noget'}) – prøv igen")
         return res | {"mangler": _ikke_basis(mp, res["mangler"])}
 
     async def gem_ret(c: ServiceCall):
@@ -128,7 +128,7 @@ def registrer(hass: HomeAssistant) -> None:
                                                                          mp.tider()[dt_util.now().weekday() >= 5]),
                            ai_struktur.EN_RET)
         if data is None:
-            raise ServiceValidationError("AI'en svarede ikke – prøv igen")
+            raise ServiceValidationError(f"AI'en svarede ikke ({mp.ai_fejl}) – prøv igen")
         res = byt.en_ret_resultat(data)
         return res | {"mangler": _ikke_basis(mp, res["mangler"])}
 
