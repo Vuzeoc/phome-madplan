@@ -81,8 +81,11 @@ opvasker og fejlfinding.
 
 - Home Assistant 2026.11 eller nyere.
 - En AI-integration med *AI Task* (fx Google Gemini – gratis nøgle fra Google AI Studio er nok).
-- Valgfrit: gratis nøgler fra ShelfAtlas og Prej til tilbuddene.
-- Valgfrit: Home Assistant-appen på telefonerne (beskeder og påmindelse i butikken).
+
+**Valgfrit:**
+
+- Gratis nøgler fra ShelfAtlas og Prej til tilbuddene.
+- Home Assistant-appen på telefonerne (beskeder og påmindelse i butikken).
 
 ## Data og privatliv
 
