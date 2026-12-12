@@ -125,15 +125,19 @@ def varer(indkobsliste: str | None) -> list[str]:
 
 def plan_fejl(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> str:
     """"" når planen er hel – ellers hvad der mangler (vises for brugeren). Opskrifter og indkøb tjekkes hver for sig. Alle planens
-    dage skal have en hel opskrift (≥ 250 tegn med navn, ingredienser, fremgangsmåde og portion), og feltet indkobsliste skal findes.
+    dage skal have en hel opskrift (≥ 250 tegn med navn, ingredienser og fremgangsmåde), og feltet indkobsliste skal findes.
     Listen skal have ≥ 8 varer (2 pr. dag ved halv uge) – undtagen når familien har noget hjemme (lager, rester, købte varer):
     så kan planen være dækket uden indkøb."""
     if data is None or not isinstance(data.get("indkobsliste"), str):
         return "svaret manglede indkøbslisten"
     for k in dage:
         o = data.get(k) or ""
-        if not isinstance(o, str) or len(o) < 250 or "INGREDIENS" not in o or "FREMGANG" not in o or "PORTION" not in o or not ret_navn(o):
-            return f"opskriften til {NAVNE[NOEGLER.index(k)].lower()} var ikke hel"
+        o = o if isinstance(o, str) else ""
+        # store/små bogstaver ligegyldige (beskrivelse() retter dem); portionsafsnittet springer AI'en over ved én person
+        mangler = [n for n, ok in (("navn", ret_navn(o)), ("INGREDIENSER", "INGREDIENS" in o.upper()),
+                                   ("FREMGANGSMÅDE", "FREMGANG" in o.upper())) if not ok] + (["mindst 250 tegn"] if len(o) < 250 else [])
+        if mangler:  # præcis årsag, så en bruger kan sende den videre fra loggen
+            return f"opskriften til {NAVNE[NOEGLER.index(k)].lower()} var ikke hel ({len(o)} tegn, mangler {', '.join(mangler)})"
     if not (har_hjemme or len(vareliste) >= min(8, 2 * len(dage))):
         return f"indkøbslisten havde kun {len(vareliste)} varer"
     return ""
@@ -248,13 +252,13 @@ def udloeb_kontrol(data: dict, udloeb: str, uge_start: date) -> tuple[dict, str]
 
 
 FELTER = re.compile(r"\.?\s*(FORBEREDELSESTID|TILBEREDNINGSTID|SAMLET TID|INGREDIENSER|FREMGANG\w*M\wDE|MIN PORTION|"
-                    r"FAMILIENS PORTIONER|TILBEHØR|FORBEREDELSE):")
+                    r"FAMILIENS PORTIONER|TILBEHØR|FORBEREDELSE):", re.IGNORECASE)
 
 
 def beskrivelse(tekst: str) -> str:
     """Opskriften som den gemmes: felterne på egne linjer, og FREMGANGSMÅDE stavet ens (opskriftssiderne læser dem)."""
     # .strip(): HA's skabeloner fjerner altid mellemrum i enderne af resultatet
-    return (f"{AI_RET}\n" + re.sub(r"(?m)^FREMGANG\w*M\wDE:", "FREMGANGSMÅDE:", FELTER.sub(r"\n\1:", tekst))).strip()
+    return (f"{AI_RET}\n" + re.sub(r"(?m)^FREMGANG\w*M\wDE:", "FREMGANGSMÅDE:", FELTER.sub(lambda m: f"\n{m.group(1).upper()}:", tekst))).strip()
 
 
 def ret_titel(noegle: str, tekst: str, i_dag: date) -> str:
