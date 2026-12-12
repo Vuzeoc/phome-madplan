@@ -7,7 +7,7 @@ til en kørende madplan med familie, telefoner og påmindelser. Regn med 15–20
 
 1. Hent PHome Madplan i **Marketplace**, og genstart (afsnit 2).
 2. Sæt **Google Gemini** op med en gratis nøgle fra [Google AI Studio](https://aistudio.google.com/apikey) (afsnit 3).
-3. Hent gratis nøgler til tilbuddene fra [ShelfAtlas](https://shelfatlas.com/pricing) og/eller [Prej](https://prej.dk/api) – valgfrit (afsnit 4).
+3. Hent gratis nøgler til tilbuddene fra [ShelfAtlas](https://shelfatlas.com/pricing) og/eller [Prej](https://prej.dk/api) – **valgfrit**. Vil I ikke oprette nøgler, så spring trinnet over: madplanen laves alligevel – bare af almindelige varer i stedet for ugens tilbud (afsnit 4).
 4. **Tilføj integration → PHome Madplan**: vælg AI, butikker og indsæt nøglerne (afsnit 4).
 5. **Tilføj person** for hvert familiemedlem (afsnit 5). Ti minutter efter kommer den første madplan (afsnit 6).
 
@@ -134,6 +134,9 @@ omkring kl. 9 dansk tid.
 
 Tilbuddene hentes med jeres egne gratis nøgler. Hver husstand har sin egen, og den gemmes kun i jeres Home Assistant. Du kan
 springe nøglerne over og sætte dem ind senere – **REMA 1000** virker også helt uden nøgle.
+
+> **Ingen nøgler – kun AI:** Det virker. Uden nøgler laver AI'en stadig en hel madplan med opskrifter og indkøbsliste, bare
+> ud fra almindelige varer i de butikker, I har valgt, i stedet for ugens tilbud. Nøglerne kan sættes ind senere under ⚙ *Konfigurér*.
 
 | Kilde | Butikker | Sådan får du nøglen |
 |---|---|---|
