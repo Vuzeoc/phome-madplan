@@ -6,12 +6,20 @@ til en kørende madplan med familie, telefoner og påmindelser. Regn med 15–20
 **Kort fortalt – det skal du igennem:**
 
 1. Hent PHome Madplan i **Marketplace**, og genstart (afsnit 2).
-2. Sæt **Google Gemini** op med en gratis nøgle (afsnit 3).
-3. Hent gratis nøgler til tilbuddene fra **ShelfAtlas** og/eller **Prej** – valgfrit (afsnit 4).
+2. Sæt **Google Gemini** op med en gratis nøgle fra [Google AI Studio](https://aistudio.google.com/apikey) (afsnit 3).
+3. Hent gratis nøgler til tilbuddene fra [ShelfAtlas](https://shelfatlas.com/pricing) og/eller [Prej](https://prej.dk/api) – valgfrit (afsnit 4).
 4. **Tilføj integration → PHome Madplan**: vælg AI, butikker og indsæt nøglerne (afsnit 4).
 5. **Tilføj person** for hvert familiemedlem (afsnit 5). Ti minutter efter kommer den første madplan (afsnit 6).
 
 Hvert trin har billeder, hvor det, du skal trykke på, er markeret med rødt.
+
+**Her får du nøglerne (alle gratis):**
+
+| Nøgle | Hent den her | Begynder med | Sættes ind |
+|---|---|---|---|
+| Google Gemini (AI) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) → *Create API key* | `AIza` | Google Gemini-integrationen (afsnit 3) |
+| ShelfAtlas (tilbud) | [shelfatlas.com/pricing](https://shelfatlas.com/pricing) → opret gratis konto | `sa_live_` | PHome Madplan → ⚙ → *Nøgle til ShelfAtlas* (afsnit 4) |
+| Prej (tilbud) | [prej.dk/api](https://prej.dk/api) → *Få gratis nøgle* | `prej_` | PHome Madplan → ⚙ → *Nøgle til Prej* (afsnit 4) |
 
 **Indhold**
 
@@ -90,7 +98,7 @@ gratis, og én madplan om ugen ligger langt under den gratis kvote. Det tager om
 
 ![Søg efter Google Gemini](billeder/guide/03-gemini-soeg.png)
 
-4. Indsæt nøglen i feltet **API-nøgle** (②), og tryk **Indsend**. Linket *her* (①) fører også til Googles side med nøglen.
+4. Indsæt nøglen fra [Google AI Studio](https://aistudio.google.com/apikey) i feltet **API-nøgle** (②), og tryk **Indsend**. Linket *her* (①) fører også til Googles side med nøglen.
 
 ![Google Geminis nøglefelt](billeder/guide/04-gemini-noegle.png)
 
@@ -151,7 +159,7 @@ Med begge nøgler er der en reserve: Svarer den ene kilde ikke, eller har den in
 |---|---|---|
 | ① | **AI** | Vælg **Google AI Task** fra afsnit 3 (eller din egen AI). |
 | ② | **Tilbudsaviser til madplanen** | Tryk **+ Tilføj** og vælg de butikker, hvis ugetilbud planen skal bygges på – fx REMA 1000 og Lidl. Det påvirker **ikke** påmindelsen i butikken, som virker i alle dagligvarebutikker. |
-| ③ | **Nøgle til ShelfAtlas / Nøgle til Prej** | Indsæt nøglerne. Felterne må gerne stå tomme. |
+| ③ | **Nøgle til ShelfAtlas / Nøgle til Prej** | Indsæt nøglerne fra [shelfatlas.com](https://shelfatlas.com/pricing) og [prej.dk/api](https://prej.dk/api). Felterne må gerne stå tomme. |
 
 ![Vælg AI](billeder/guide/08-vaelg-ai.png)
 
@@ -191,7 +199,7 @@ Nøglerne sættes ind i de to felter midt i vinduet. Tryk **Indsend** nederst ba
 
 ![Nøglefelterne](billeder/guide/10-noegler.png)
 
-① er ShelfAtlas-nøglen (`sa_live_…`), og ② er Prej-nøglen (`prej_…`). Tryk på øjet for at se, at nøglen er sat rigtigt ind. Næste
+① er ShelfAtlas-nøglen (`sa_live_…`, hentes på [shelfatlas.com](https://shelfatlas.com/pricing)), og ② er Prej-nøglen (`prej_…`, hentes på [prej.dk/api](https://prej.dk/api)). Tryk på øjet for at se, at nøglen er sat rigtigt ind. Næste
 madplan bruger tilbuddene. Panelet viser, hvor tilbuddene kommer fra.
 
 Efter opsætningen dukker **Madplan** op i sidemenuen, og der findes tre lister: `todo.phome_madplan` (retter),
