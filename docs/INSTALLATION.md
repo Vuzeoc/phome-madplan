@@ -195,6 +195,8 @@ De andre felter kan stå, som de er:
 | **Påmindelse i butikken: højst så langt hjemmefra** | Beskeden i butikken kommer kun inden for denne afstand af hjemmet (standard 30 km), så ture ikke giver beskeder. Har I sommerhus, så sæt den højere. 0 = overalt. |
 | **Portionsjustering** | 100 % = som anbefalet for alderen. Spiser I meget, så sæt den op. |
 | **Familiens favoritretter** | Valgfri fri tekst, fx *"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen"*. |
+| **Det spiser vi ikke** | Valgfri, fx *"rødkål, svampe, lever"*. Kommer aldrig med i retterne. |
+| **Allergier** | Valgfri, adskilt med komma, fx *"nødder, skaldyr"*. AI'en må aldrig bruge dem. Står et af ordene alligevel i en ny plan, får I beskeden *Madplan · allergi*. Appen finder kun ordene, som I har skrevet dem (skriver I "skaldyr", fanges "rejer" ikke) – læs altid selv varedeklarationen. |
 | **Maks tid for en ret** | Minutter i alt på hverdage (standard 45) og i weekenden (standard 150, så der er tid til fx en flæskesteg). |
 | **Moduler** | Basisvarer, morgenmad og frokost, madpakker, hvem spiser med (afsnit 11). |
 | **Opvasker** | Valgfri sektion – se afsnit 10. Lad den være lukket, hvis I ikke vil bruge den. |

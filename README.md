@@ -26,6 +26,8 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
   sødme. Skærmen holdes tændt, mens opskriften er åben.
 - **Feedback på retter** – "Lav igen", "Familiefavorit", "For kedelig", "For lang tid", "Børnene kunne lide den". AI'en bruger
   det i de næste planer.
+- **Det spiser vi ikke og allergier** – to felter i indstillingerne. AI'en bruger dem aldrig, og står et allergi-ord alligevel i en ny
+  plan, kommer der en besked. Læs altid selv varedeklarationen.
 - **Portioner efter alder** – børnenes portioner følger med, når de bliver ældre (NNR 2023). Familien deler retten, og kun den, der
   er på kur, får en afvejet portion.
 - **Indkøbsliste i afdelinger** med tilbudspriser, "bruges på"-dage, faste varer hver uge og en kurv til det, der er købt.

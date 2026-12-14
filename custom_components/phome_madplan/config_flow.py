@@ -22,7 +22,7 @@ from homeassistant.util import dt as dt_util
 from . import familie as F
 from .uge import NOEGLER
 from .const import (
-    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_BUTIK_KM, STANDARD_BUTIK_KM, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_FRAVAER, P_FRAVAER_START, P_FRAVAER_UGER, P_KALENDER, P_KALENDER_ORD, HVEM_FELTER, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
+    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_SPISER_IKKE, CONF_ALLERGIER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_BUTIK_KM, STANDARD_BUTIK_KM, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_FRAVAER, P_FRAVAER_START, P_FRAVAER_UGER, P_KALENDER, P_KALENDER_ORD, HVEM_FELTER, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
     P_NOTIFY, P_PERSON, P_PORTION, P_SLUT, P_START, P_TAB, P_VAEGT, SUB_PERSON,
 )
 
@@ -52,6 +52,7 @@ def _hoved_schema(d: dict) -> vol.Schema:
             min=50, max=150, step=5, unit_of_measurement="%", mode=sel.NumberSelectorMode.SLIDER)),
         vol.Optional(CONF_FAVORITTER, description={"suggested_value": d.get(CONF_FAVORITTER)}): sel.TextSelector(
             sel.TextSelectorConfig(multiline=True)),
+        **{vol.Optional(k, description={"suggested_value": d.get(k)}): sel.TextSelector() for k in (CONF_SPISER_IKKE, CONF_ALLERGIER)},
         vol.Required(CONF_TID_HVERDAG, default=d.get(CONF_TID_HVERDAG, STANDARD_TID[0])): sel.NumberSelector(sel.NumberSelectorConfig(
             min=15, max=180, step=5, unit_of_measurement="min", mode=sel.NumberSelectorMode.BOX)),
         vol.Required(CONF_TID_WEEKEND, default=d.get(CONF_TID_WEEKEND, STANDARD_TID[1])): sel.NumberSelector(sel.NumberSelectorConfig(
@@ -101,7 +102,7 @@ class PHomeMadplanOptionsFlow(OptionsFlow):
         fejl = _ok_hoved(user_input) if user_input is not None else {}
         if user_input is not None and not fejl:
             data = {**self.config_entry.data, **user_input}
-            for k in (CONF_FAVORITTER, CONF_SHELFATLAS, CONF_PREJ):
+            for k in (CONF_FAVORITTER, CONF_SPISER_IKKE, CONF_ALLERGIER, CONF_SHELFATLAS, CONF_PREJ):
                 if k not in user_input:
                     data.pop(k, None)  # feltet tømt = ingen favoritter/nøgle (et tomt felt sendes slet ikke)
             mp = getattr(self.config_entry, "runtime_data", None)

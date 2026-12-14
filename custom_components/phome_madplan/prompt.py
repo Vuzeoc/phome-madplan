@@ -187,6 +187,15 @@ GRUNDRET = ("ÉN GRUNDRET: Personer på kur spiser samme ret som resten af famil
             "(fx mere grønt og mindre ris, pasta eller kartofler) – lav aldrig en særret.")
 
 
+def hensyn_tekst(spiser_ikke: str, allergier: str) -> str:
+    """Det familien ikke spiser og allergier – går forud for tilbud, lager, favoritter og ønsker. Tomt = ingen tekst."""
+    s, a = (spiser_ikke or "").strip(), (allergier or "").strip()
+    return "\n".join(x for x in (
+        f"ALLERGIER – SKAL overholdes: Familien tåler ikke {a}. Brug dem aldrig – heller ikke i tilbehør, sauce, marinade eller på "
+        "indkøbslisten – og vælg ingen færdigvare, der normalt indeholder dem. Er du i tvivl om en vare, så vælg en anden." if a else "",
+        f"DET SPISER FAMILIEN IKKE: {s}. Brug det aldrig i nogen ret, heller ikke som tilbehør – vælg noget andet." if s else "") if x)
+
+
 def drop_prompt(dag: str, navn: str, ingr: str, andre: list[str], udloeb: str) -> str:
     """Familien dropper dagens ret: ét konkret forslag til, hvordan de købte varer bruges senere på ugen."""
     return (f"Familien laver ikke {dag.lower()}ens ret alligevel: {navn}. Varerne til den er købt: {ingr}\n"

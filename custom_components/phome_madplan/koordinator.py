@@ -24,7 +24,7 @@ from homeassistant.util import dt as dt_util
 from . import ai_struktur, basis, butik, byt, familie, lager, plan, prompt, svar, tilbud, uge, vaegt, vare
 from .const import (
     BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE,
-    CONF_FAVORITTER, CONF_MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_BUTIK_KM, STANDARD_BUTIK_KM, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, TABS_MAERKE, VASK_MIN_S, P_FOEDT, P_KCAL, P_KOEN, P_KUR, P_NAVN, P_NOTIFY,
+    CONF_FAVORITTER, CONF_SPISER_IKKE, CONF_ALLERGIER, CONF_MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_BUTIK_KM, STANDARD_BUTIK_KM, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, TABS_MAERKE, VASK_MIN_S, P_FOEDT, P_KCAL, P_KOEN, P_KUR, P_NAVN, P_NOTIFY,
     P_BESKEDER, P_FRAVAER, P_FRAVAER_START, P_FRAVAER_UGER, P_KALENDER, P_KALENDER_ORD, P_MADPAKKER, P_PERSON, P_PORTION, P_SLUT, P_START, P_TAB, P_VAEGT, SUB_PERSON,
 )
 from .lister import LISTER, Liste
@@ -215,7 +215,8 @@ class Madplan:
     def ekstra(self, feedback: bool = True) -> str:
         """Smagsregler (altid) og familiens feedback til AI'en – ens i ugeplan og byt ret (én ret: kun smag)."""
         kur = any(p.get("kur") for p in self.personer())
-        return "\n".join(x for x in (prompt.SMAG, prompt.OPSKRIFT, prompt.GRUNDRET if kur else "",
+        return "\n".join(x for x in (prompt.hensyn_tekst(self.entry.data.get(CONF_SPISER_IKKE, ""), self.entry.data.get(CONF_ALLERGIER, "")),
+                                     prompt.SMAG, prompt.OPSKRIFT, prompt.GRUNDRET if kur else "",
                                      prompt.feedback_tekst(self.t["feedback"]) if feedback else "") if x)
 
     async def feedback(self, uid: str, slags: str) -> bool:
@@ -559,6 +560,9 @@ class Madplan:
                           "indkøbslisten er opdateret. Sæt flueben, når varerne kommer i kurven.", {"url": f"{SIDE}#indkob", "clickAction": f"{SIDE}#indkob"}, slags="plan")
         if udl_besked.strip():
             await self.besked("Madplan · udløbsdato", udl_besked, slags="plan")
+        if af := plan.allergi_fund(data, varer, self.entry.data.get(CONF_ALLERGIER, "")):
+            await self.besked("Madplan · allergi", "Et af jeres allergi-ord står i den nye plan – se efter, og byt retten, hvis det er rigtigt: "
+                              + "; ".join(af) + ".", {"url": SIDE, "clickAction": SIDE}, slags="plan")
         if pk and (len(lb) < len(ll) or not lb or kf or for_sent or ul):
             await self.besked("Madplan · lager", plan.lager_besked(ll, lb, kf, for_sent, ul), slags="lager")
         if lb and nu.hour >= 19:

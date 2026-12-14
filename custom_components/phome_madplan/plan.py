@@ -125,6 +125,15 @@ def varer(indkobsliste: str | None) -> list[str]:
     return [s for s in (x.strip(" .-•") for x in linjer) if s and not re.match(r"(?i)(ingen|intet)\b", s)]
 
 
+def allergi_fund(data: dict, varer: list[str], allergier: str) -> list[str]:
+    """Allergi-ord, der alligevel står i en opskrift eller på indkøbslisten → 'Tirsdag: nødder'. Kun en advarsel: 'mælk' rammer også
+    'kokosmælk', så familien ser selv efter (shortcut: ren delstreng, ingen ordbog over varer med allergener)."""
+    ord_ = [o for o in (x.strip().lower() for x in re.split(r",|\n| og ", allergier or "")) if len(o) >= 3]
+    ud = [f"{d}: {o}" for k, d in zip(NOEGLER, NAVNE) for o in ord_
+          if o in str(data.get(k) or "").split("FREMGANGSMÅDE:")[0].lower()]
+    return ud + [f"Indkøbslisten: {o}" for o in ord_ if any(o in v.lower() for v in varer)]
+
+
 def plan_fejl(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> str:
     """"" når planen er hel – ellers hvad der mangler (vises for brugeren). Opskrifter og indkøb tjekkes hver for sig. Alle planens
     dage skal have en hel opskrift (≥ 250 tegn med navn, ingredienser og fremgangsmåde), og feltet indkobsliste skal findes.
