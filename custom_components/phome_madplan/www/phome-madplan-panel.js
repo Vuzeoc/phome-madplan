@@ -479,7 +479,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       return `<div class="valg">${retter.map(r => `<button class="${v[r.uid] ? 'on' : ''}" aria-pressed="${!!v[r.uid]}" data-sprang="${esc(r.uid)}">${v[r.uid] ? 'Sprang over · ' : ''}${esc(r.summary)}</button>`).join('')}</div>
         ${valgt.length ? `<form data-form="sprang" style="margin-top:10px"><p class="dæmp" style="margin:0 0 6px">Det købte til retterne kommer selv med i næste plan.${kød.length ? ' Kød og fisk kun med en sidste dag – ellers regnes det som kasseret:' : ''}</p>
           ${kød.map((i, n) => `<label class="dæmp" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="hidden" name="h${n}" value="${esc(del(udenButik(i.summary, bb)).join(' ').trim())}">${esc(del(udenButik(i.summary, bb)).join(' · '))} <input type="date" name="d${n}" aria-label="Sidste dag for ${esc(del(i.summary)[0])}"></label>`).join('')}
-          <button class="knap lille" style="margin-top:6px">Send (${valgt.length} sprunget over)</button></form>` : ''}`;
+          <button class="knap lille" style="margin-top:6px">Send – ${valgt.length} sprunget over, resten lavet</button></form>` : ''}`;
     }
     _retLinje(r, d) {
       const navn = r.summary.split(' - ').slice(1).join(' - ');
@@ -491,9 +491,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       const d = this._iDag(), r = this._retPaa(d), st = this._st(), m = this.L.indkob.filter(v => v.status === 'needs_action');
       const op = this.L.lager.filter(p => { const b = bruges(p), n = (String(p.description).match(/Optøning (\d) døgn/) || [])[1]; if (!b || !n || p.status !== 'needs_action') return false; const om = Math.round((fraIso(b.dato) - fraIso(d)) / 864e5); return om >= 1 && om <= Number(n); });
       const kant = iso(plusDage(fraIso(d), (7 - ((fraIso(d).getDay() + 6) % 7) - 1) % 7)), ikkeKvit = this._retter().filter(x => x.due.slice(0, 10) < kant && x.status !== 'completed');  // markeret som lavet = lavet
-      const lørdag = new Date().getDay() === 6 && new Date().getHours() >= 19 || new Date().getDay() === 0 || st.afventer;
-      const svar = (lørdag && ikkeKvit.length) || st.svar_status ? `<section class="kort rav" id="svar"><p class="et">${ik('mdi:message-text-outline')}Hvilke retter fik I ikke lavet?${st.afventer ? '<span class="pill or">Ny plan venter</span>' : ''}</p>
-        ${st.svar_status ? `<p class="stor">${esc(st.svar_status)}</p>` : `<p class="dæmp">Tryk på de retter, I sprang over. Varerne til dem kommer med i næste plan.</p>`}
+      // kun lørdag aften – eller når den nye plan venter på svaret (søndag uden svar); svar_status nulstilles først næste lørdag
+      const lørdag = new Date().getDay() === 6 && new Date().getHours() >= 19;
+      const svar = (lørdag && (ikkeKvit.length || st.svar_status)) || st.afventer ? `<section class="kort rav" id="svar"><p class="et">${ik('mdi:message-text-outline')}Hvilke retter fik I ikke lavet?${st.afventer ? '<span class="pill or">Ny plan venter</span>' : ''}</p>
+        ${st.svar_status ? `<p class="stor">${esc(st.svar_status)}</p>` : `<p class="dæmp">1. Tryk på hver ret, I <b>ikke</b> fik lavet (tryk igen for at fortryde).<br>2. Tryk <b>Send</b> under retterne. Dem, I ikke trykker på, regnes som lavet.<br>Fik I lavet det hele? Tryk <b>Alt blev lavet</b>. Varerne til sprungne retter kommer med i næste plan${st.afventer ? ', som laves, så snart I har svaret' : ''}.</p>`}
         ${this._valgtSvar(ikkeKvit)}
         <div class="knapper" style="margin-top:10px"><button class="knap sek lille" data-alt>${ik('mdi:check-all')}Alt blev lavet</button></div>
         <details style="margin-top:10px"><summary class="dæmp">Skriv selv i stedet</summary><form class="felt" data-form="svar"><input name="svar" placeholder="fx tirsdag og torsdag, kylling 17/12" aria-label="Jeres svar"><button class="knap">Send</button></form></details></section>` : '';

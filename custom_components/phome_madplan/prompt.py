@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from . import prompt_tekst as T
-from .plan import AI_RET, ingredienser
+from .plan import AI_RET, BRUGES, ingredienser
 from .uge import NAVNE, NOEGLER, kant
 
 INGEN = "(ingen tilbud fundet)"
@@ -136,7 +136,10 @@ def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: fl
         dele.append(f"Familien har selv skrevet, at dette er hjemme, og det er sikkert: {rester.strip()}\n")
     if pakker:
         dele.append(T.T_LAGER.lstrip())
-        dele += [f"[{i}] {p['summary']} ({(p.get('description') or '').split(chr(10))[0].lower()})\n" for i, p in enumerate(pakker, 1)]
+        # reserveret til en ret før i dag = retten blev ikke lavet; lørdagssvaret lover, at den bruges nu (13/12: hel kylling blev glemt)
+        dele += [f"[{i}] {p['summary']} ({(p.get('description') or '').split(chr(10))[0].lower()})"
+                 + (" – fra en ikke lavet ret: SKAL bruges i denne plan" if any(b < d for b, _ in BRUGES.findall(p.get("description") or "")) else "")
+                 + "\n" for i, p in enumerate(pakker, 1)]
         dele.append(T.T_LAGER_REGLER.lstrip())
     pr_dag = (" PORTIONER PR. DAG – ikke alle spiser med hver dag: " + "; ".join(
         f"{NAVNE[i]} {uge_start + timedelta(days=i):%d/%m}: ca. {_tal(dag_portioner[x][0])} voksenportioner (kun {_og(dag_portioner[x][1])})"
@@ -144,6 +147,8 @@ def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: fl
         + ". Lav opskriften og indkøbet til de dage til netop det antal; de andre dage som ovenfor.") if dag_portioner else ""
     dele.append(T.T_MAENGDER.lstrip().format(maengder=maengder(personer, portioner) + pr_dag, basis=basis_linje(basisvarer),
                                               frokost=f"{_gen(kur[0])} frokost" if kur else "frokost"))
+    if pakker:  # lige før aviserne – ellers vandt "byg retterne omkring tilbuddene … især på kød" (13/12: andebryst på tilbud)
+        dele.append("HUSK KØDLAGERET: Kød og fjerkræ på tilbud nedenfor springes over – kødet kommer fra pakkerne.\n")
     dele.append("\n".join(f"{b.upper()} TILBUD:\n{chr(10).join(tilbud.get(b) or []) or INGEN}" for b in butikker))
     dele += [T.T_EFTER_TILBUD.format(hverdag=tider[0], weekend=tider[1]), "; ".join(tidligere_uger) if tidligere_uger else "ingen gemt endnu",
              T.T_FORMAT.format(min_portion=min_portion(personer), andre=_og(ikke_kur) if ikke_kur else "hele familien",

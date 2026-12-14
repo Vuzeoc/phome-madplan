@@ -24,7 +24,7 @@ from homeassistant.util import dt as dt_util
 from . import ai_struktur, basis, butik, byt, familie, lager, plan, prompt, svar, tilbud, uge, vaegt, vare
 from .const import (
     BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE,
-    CONF_FAVORITTER, CONF_MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, TABS_MAERKE, VASK_MIN_S, P_FOEDT, P_KCAL, P_KOEN, P_KUR, P_NAVN, P_NOTIFY,
+    CONF_FAVORITTER, CONF_MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_BUTIK_KM, STANDARD_BUTIK_KM, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, TABS_MAERKE, VASK_MIN_S, P_FOEDT, P_KCAL, P_KOEN, P_KUR, P_NAVN, P_NOTIFY,
     P_BESKEDER, P_FRAVAER, P_FRAVAER_START, P_FRAVAER_UGER, P_KALENDER, P_KALENDER_ORD, P_MADPAKKER, P_PERSON, P_PORTION, P_SLUT, P_START, P_TAB, P_VAEGT, SUB_PERSON,
 )
 from .lister import LISTER, Liste
@@ -495,6 +495,7 @@ class Madplan:
         ll = plan.lager_linjer(data, pk)
         lb = plan.lager_brug(ll, pk, data, us, i_dag)
         nulstil, for_sent, kf = plan.kod_nulstil(pk, lb), plan.kod_for_sent(pk, lb, us), plan.kod_fjernet(varer, pk)
+        ul = plan.kod_uden_lager(data, ll, pk)
         varer = [v for v in varer if v not in kf]
         data, udl_besked = plan.udloeb_kontrol(data, self.t["udloeb"], us)
         # Herfra rettes alt i hukommelsen på listerne, SOM DE ER NU (ingen await), så det, familien ændrede under AI-kaldet
@@ -558,8 +559,8 @@ class Madplan:
                           "indkøbslisten er opdateret. Sæt flueben, når varerne kommer i kurven.", {"url": f"{SIDE}#indkob", "clickAction": f"{SIDE}#indkob"}, slags="plan")
         if udl_besked.strip():
             await self.besked("Madplan · udløbsdato", udl_besked, slags="plan")
-        if pk and (len(lb) < len(ll) or not lb or kf or for_sent):
-            await self.besked("Madplan · lager", plan.lager_besked(ll, lb, kf, for_sent), slags="lager")
+        if pk and (len(lb) < len(ll) or not lb or kf or for_sent or ul):
+            await self.besked("Madplan · lager", plan.lager_besked(ll, lb, kf, for_sent, ul), slags="lager")
         if lb and nu.hour >= 19:
             await self.lager_paamind()
         return f"ny plan for ugen fra {us.isoformat()} · {butik}"
@@ -836,7 +837,7 @@ class Madplan:
         """Dagligvarebutikkerne i området omkring punktet – hentes fra OpenStreetMap første gang og huskes en måned."""
         n = butik.flise(lat, lon)
         f = self.t["fliser"].get(n)
-        if f and f["dato"] >= (self.i_dag() - timedelta(days=30)).isoformat():
+        if f and f.get("v") == butik.VERSION and f["dato"] >= (self.i_dag() - timedelta(days=30)).isoformat():
             return f["butikker"]
         if (fejlet := self._fejlet.get(n)) and dt_util.now() - fejlet < timedelta(minutes=10):
             return self._gemte(f)  # serveren fejlede for nylig: vent lidt i stedet for at spørge ved hver melding
@@ -855,7 +856,8 @@ class Madplan:
 
     def _gemte(self, f: dict | None) -> list[dict]:
         """Kan området ikke hentes: områdets gamle liste, ellers alle gemte butikker (en butik lige over kanten ligger i nabolisten)."""
-        return f["butikker"] if f else [b for x in self.t["fliser"].values() for b in x["butikker"]]
+        gyldige = {k: x for k, x in self.t["fliser"].items() if x.get("v") == butik.VERSION}  # gamle har tankstationer og kiosker med
+        return f["butikker"] if f in gyldige.values() else [b for x in gyldige.values() for b in x["butikker"]]
 
     async def butikker_naer(self) -> dict:
         """Dagligvarebutikkerne omkring hjemmet (dem, påmindelsen kender her) – nærmeste først, højst 50."""
@@ -872,7 +874,7 @@ class Madplan:
             _LOGGER.warning("Madplan: butikkerne kunne ikke hentes: %s", e)
             return None
         if b is not None:
-            self.t["fliser"][n] = {"dato": self.i_dag().isoformat(), "butikker": b}
+            self.t["fliser"][n] = {"dato": self.i_dag().isoformat(), "butikker": b, "v": butik.VERSION}
             for gl in sorted(self.t["fliser"], key=lambda x: self.t["fliser"][x]["dato"])[:-40]:  # højst 40 områder gemt
                 del self.t["fliser"][gl]
             await self._gem()
@@ -884,6 +886,9 @@ class Madplan:
         if p is None or ny is None or "latitude" not in ny.attributes:
             return
         lat, lon = ny.attributes["latitude"], ny.attributes["longitude"]
+        if not butik.naer_hjem(lat, lon, self.hass.config.latitude, self.hass.config.longitude, self.entry.data.get(CONF_BUTIK_KM, STANDARD_BUTIK_KM)):
+            self._besoeg.pop(p["id"], None)  # på tur: ingen opslag hos OpenStreetMap og ingen beskeder
+            return
         b = butik.ved_butik(await self._butikker(lat, lon), lat, lon, ny.attributes.get("gps_accuracy", 0))
         if b is None:
             self._besoeg.pop(p["id"], None)  # gået: næste besøg giver en ny besked

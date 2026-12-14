@@ -72,11 +72,13 @@ def foreslaa_prompt(k: dict, dag: str, oenske: str | None, personer: list[dict],
                     ekstra: str = "") -> str:
     g = k["gammel"]
     oe = str(oenske or "").strip()
-    return (f'Du er familiens madplanlægger. Lav ÉN ny aftensret til {dag} i stedet for "{g["summary"].split(" - ", 1)[1]}". Den skal være en HELT '
-            "ANDEN slags ret med et andet tilbehør og en anden tilberedning. Det købte kød må gerne bruges: er den gamle ret fx bøffer eller "
-            "karbonader, så lav i stedet kødsauce, wok, gryderet, taco, suppe eller et fad.\n"
-            f"{_familie_linje(personer, portioner)} Retten skal være børnevenlig og tage højst {k['minutter']} minutter.\n"
-            + (f"ØNSKE fra familien: {_trunc(str(oenske), 160)}." if oe else "") + "\n"
+    # et ønske går forud for alt andet – ellers vandt "brug det købte"/"helt anden ret" (13/12: ønsket hel kylling → hakket oksekød)
+    return (f'Du er familiens madplanlægger. Lav ÉN ny aftensret til {dag} i stedet for "{g["summary"].split(" - ", 1)[1]}". '
+            + (f"FAMILIEN ØNSKER: {_trunc(str(oenske), 160)}. Lav PRÆCIS den ret – samme hovedingrediens, tilbehør og tilberedning, som ønsket "
+               "nævner. Ønsket går forud for alle andre regler nedenfor; de gælder kun, hvor ønsket ikke siger andet.\n" if oe else
+               "Den skal være en HELT ANDEN slags ret med et andet tilbehør og en anden tilberedning. Det købte kød må gerne bruges: er den gamle ret "
+               "fx bøffer eller karbonader, så lav i stedet kødsauce, wok, gryderet, taco, suppe eller et fad.\n")
+            + f"{_familie_linje(personer, portioner)} Retten skal være børnevenlig og tage højst {k['minutter']} minutter.\n\n"
             f"FAMILIEN HAR KØBT eller har på indkøbslisten: {k['hjemme']}. {basis_linje(basisvarer, True)} Regn ikke med andet: skal retten "
             "bruge fx mælk, mel eller krydderi, der ikke står her, skal det i mangler. "
             + ("Kød skal komme fra det, der er i fryseren, eller fra den gamle ret – køb ikke kød." if "(i fryseren)" in k["hjemme"] else "") + "\n"

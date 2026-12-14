@@ -1,7 +1,7 @@
 """Påmindelse i butikken: er en person ved en dagligvarebutik i 3 minutter, får kun den person en besked med det, der mangler.
 
-Butikkerne kommer fra OpenStreetMap (gratis, åbent, uden nøgle): alle supermarkeder, købmænd/nærbutikker og kiosker – også dem uden kæde,
-i hele landet. De hentes område for område (ca. 10 × 10 km), første gang en telefon er i området, og huskes i en måned. Kun områdets
+Butikkerne kommer fra OpenStreetMap (gratis, åbent, uden nøgle): supermarkeder og købmænd fra dagligvarekæder – ikke kiosker,
+tankstationer eller andre nærbutikker. Kun inden for en valgt afstand af hjemmet (standard 30 km, så ture ikke giver beskeder). De hentes område for område (ca. 10 × 10 km), første gang en telefon er i området, og huskes i en måned. Kun områdets
 hjørner sendes – aldrig den præcise position. Ingen zoner, ingen YAML. Erstatter automationen 'Indkøb · påmindelse i butikken'.
 """
 from __future__ import annotations
@@ -18,7 +18,10 @@ VENT_S = 180  # så længe skal man være der (ikke ved forbikørsel)
 MAKS_VARER = 12
 FLISE = 0.1  # grader (ca. 11 × 6 km i Danmark)
 KANT = 0.003  # lidt ud over områdets kant, så en butik lige på grænsen findes fra begge sider
-TYPER = ("supermarket", "convenience", "kiosk")  # dagligvarebutikker: supermarked, købmand/nærbutik, kiosk
+TYPER = ("supermarket", "convenience")  # supermarked; nærbutik kun fra en dagligvarekæde (14/12: beskeder på tankstationer og i slikbutikker)
+# nærbutikker, der er købmænd – resten (tankstationer, kiosker, slik) giver ingen besked
+KOEBMAND = ("spar", "købmand", "kobmand", "let-køb", "brugsen", "coop", "nærkøb", "rema", "netto", "lidl", "føtex", "meny", "løvbjerg", "365", "bilka")
+VERSION = 2  # gemte områder fra før en ændring i udvalget hentes igen
 # hovedserveren først; reserven (data op til et halvt år gamle – fint til butikker) når den er overbelastet eller nede
 OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
 NAVN = "PHomeMadplan (Home Assistant integration)"  # Overpass afviser almindelige programnavne (også HA's) med et fejlsvar
@@ -35,6 +38,11 @@ def afstand(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> float:
 def flise(lat: float, lon: float) -> str:
     """Områdets nøgle (sydvestligt hjørne i tiendedele grader)."""
     return f"{math.floor(lat / FLISE)},{math.floor(lon / FLISE)}"
+
+
+def naer_hjem(lat: float, lon: float, h_lat: float, h_lon: float, km: float) -> bool:
+    """Inden for km fra hjemmet (indstillingen; 0 = overalt)."""
+    return not km or afstand(lat, lon, h_lat, h_lon) <= km * 1000
 
 
 def ved_butik(butikker: list[dict], lat: float, lon: float, noejagtighed: float = 0) -> dict | None:
@@ -62,7 +70,9 @@ def laes(elementer: list) -> list[dict]:
         lat, lon = e.get("lat", (e.get("center") or {}).get("lat")), e.get("lon", (e.get("center") or {}).get("lon"))
         if lat is None or lon is None:
             continue
-        navn = t.get("name") or t.get("brand") or {"supermarket": "Supermarked", "convenience": "Købmand", "kiosk": "Kiosk"}.get(t.get("shop"), "Butik")
+        navn = t.get("name") or t.get("brand") or {"supermarket": "Supermarked"}.get(t.get("shop"), "Butik")
+        if t.get("amenity") == "fuel" or t.get("shop") != "supermarket" and not any(k in f"{navn} {t.get('brand', '')}".lower() for k in KOEBMAND):
+            continue
         adresse = " ".join(x for x in (t.get("addr:street"), t.get("addr:housenumber")) if x)
         ud.append({"id": f"{e.get('type', 'n')}/{e.get('id')}", "navn": navn, "adresse": adresse, "lat": float(lat), "lon": float(lon)})
     return ud

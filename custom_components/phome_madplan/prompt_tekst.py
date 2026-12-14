@@ -39,12 +39,13 @@ T_LAGER = (
 T_LAGER_REGLER = (
     '\n'
     '- Køb IKKE kød, fjerkræ, pølser eller bacon, så længe der er pakker. Fisk må købes til højst én ret om ugen.\n'
+    '- TILBUD PÅ KØD: Spring alle tilbud på kød, fjerkræ (også and, gås og kalkun), vildt, pølser og bacon over, uanset prisen – kødet kommer fra pakkerne. Tilbuddene gælder kun grønt, tilbehør, mejerivarer og den ene fiskeret.\n'
     '- Brug 5-6 pakker om ugen. En pakke rækker til én ret; to pakker i samme ret er i orden, hvis mængden kræver det. Skriv pakkens mængde i INGREDIENSER.\n'
     '- Pakker på køl har en udløbsdato: brug hver af dem senest på den dato, den der udløber først, bruges først. Udløber en pakke efter ugens sidste dag, må den vente til næste uge.\n'
     '- Flødekartofler er tilbehør, ikke kød: brug dem i stedet for kartofler til en kødret (samme dag som kødpakken), og tæl dem ikke med i de 5-6 pakker. De tøs op i køleskabet i 1 døgn og bages tøede - aldrig frosne (6/12-2026).\n'
     '- MANDAG må kun bruge pakker på køl, pakker med optøning 1 døgn og pakker, der steges eller bages frosne.\n'
     '- Pakker med optøning 2 døgn tidligst tirsdag.\n'
-    '- Hel kylling, ribbensteg og grydesteg må tage op til 150 minutter, men kun lørdag eller søndag – aldrig mandag til fredag (familien er først hjemme kl. 16). Kan en pakke på køl ikke nås på en af de dage, før den udløber, så brug den ikke på en hverdag – familien lægger den i fryseren (planlæg den så ikke).\n'
+    '- Hel kylling, ribbensteg, flæskesteg og grydesteg må tage op til 150 minutter, men kun lørdag eller søndag – aldrig mandag til fredag (familien er først hjemme kl. 16). Kan en pakke på køl ikke nås på en af de dage, før den udløber, så brug den ikke på en hverdag – familien lægger den i fryseren (planlæg den så ikke).\n'
     '- Julemedister og ribbensteg passer bedst i december.\n'
     '- Skriv i feltet fra_lager hver pakke, du bruger, som Dag: nummer (fx Tirsdag: 3). Én linje pr. pakke, og brug hvert nummer kun én gang.\n'
 )

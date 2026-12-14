@@ -13,11 +13,13 @@ from .uge import NAVNE, NOEGLER, kant, trunc90, unik
 
 AI_RET, AI_VARE = "AI-MADPLAN", "AI-INDKOB"
 AI_MADPAKKE = "AI-MADPAKKE"  # madpakkens varer – eget mærke, så "byt ret" ikke fjerner dem som aftensmadens
-KOED = re.compile("kød|kylling|okse|svine|kalkun|laks|torsk|fisk|skinke|bacon|pølse|rejer|fars")
+# fjerkræ og vildt med ordgrænser: "ande" må ikke ramme "mandel", "lam" ikke "lampe" (13/12: andebryst slap igennem)
+VILDT = r"\band(e\w*)?\b|\bgås\w*|\blam(me\w*)?\b|\bduer?\b|kalkun|hjort|dådyr|vildt|vildsvin|kanin|fasan|perlehøne|vagtel"
+KOED = re.compile("kød|kylling|okse|svine|kalkun|laks|torsk|fisk|skinke|bacon|pølse|rejer|fars|" + VILDT)
 FISK = re.compile("(fisk|rødspætt|torsk|laks|kuller|sej|rødfisk|makrel|sild|ørred|pangasius|rejer|tun)")
 KOED_VARE = re.compile("(?i)(kød|kylling|svine|okse|kalv|flæsk|medister|kotelet|mørbrad|schnitzel|fars|bøf|grydesteg|ribbensteg|"
-                       "underlår|gullasch|nugget|skinke|bacon|pølse|flødekartof)")
-IKKE_KOED_VARE = re.compile("(?i)(bouillon|fond|pålæg|brød|sauce|sovs)")
+                       "underlår|gullasch|nugget|skinke|bacon|pølse|flødekartof|" + VILDT + ")")
+IKKE_KOED_VARE = re.compile("(?i)(bouillon|fond|pålæg|brød|sauce|sovs|andefedt|gåsefedt)")
 BRUGES = re.compile(r"Bruges (\d{4}-\d{2}-\d{2}): ([^\n]+)")
 
 
@@ -305,11 +307,20 @@ def hver_uge(indkob_koebt: list[dict]) -> list[str]:
     return [v["uid"] for v in indkob_koebt if "description" in v and v["description"] == "HVER-UGE"]
 
 
-def lager_besked(linjer: list[str], brug: list[dict], fjernet: list[str], for_sent: list[str]) -> str:
+def kod_uden_lager(data: dict, linjer: list[str], pakker: list[dict]) -> list[str]:
+    """Retter med kød, der ikke kommer fra lageret, selvom der er pakker (AI'en valgte et kødtilbud). Navnet – udloeb_kontrol kan bytte dage."""
+    brugt = {str(x).split(":")[0].strip().lower() for x in linjer}
+    return [ret_navn(str(data[k])) for k, d in zip(NOEGLER, NAVNE) if pakker and d.lower() not in brugt and any(
+        KOED_VARE.search(x) and not IKKE_KOED_VARE.search(x) and "lager" not in x.lower()
+        for x in re.split(r",(?!\d)|\n", str(data.get(k) or "").split("FREMGANGSMÅDE:")[0].split("INGREDIENSER:")[-1]))]
+
+
+def lager_besked(linjer: list[str], brug: list[dict], fjernet: list[str], for_sent: list[str], uden: list[str] = ()) -> str:
     """Beskeden 'Madplan · lager' (tidl. 'Madplan · kødlager'; 'Gemini' → 'AI'en', listen hedder nu Lager)."""
     return ("AI'en brugte ikke lageret, så der kommer ingen påmindelser om optøning denne uge. " if not brug else "") + (
         f"{len(linjer) - len(brug)} af {len(linjer)} pakker fra AI'en kunne ikke kobles til en dag fra i dag ({'; '.join(linjer)}). "
         "De får ingen påmindelse og står stadig på listen Lager – kryds dem selv af, når de bruges. " if 0 < len(brug) < len(linjer) else "") + (
         f"Fjernet fra indkøbslisten, fordi kødet er hjemme: {', '.join(fjernet)}. Tilføj selv det, der alligevel skal købes. " if fjernet else "") + (
+        f"Kød, der ikke kommer fra lageret: {', '.join(uden)}. Byt retten til en pakke fra lageret, eller køb kødet selv. " if uden else "") + (
         f"Kølepakker, der ikke bliver brugt, før de udløber: {'; '.join(for_sent)}. Læg dem i fryseren i tide, eller brug dem tidligere med "
         "Byt to dage." if for_sent else "")

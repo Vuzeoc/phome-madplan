@@ -22,7 +22,7 @@ from homeassistant.util import dt as dt_util
 from . import familie as F
 from .uge import NOEGLER
 from .const import (
-    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_FRAVAER, P_FRAVAER_START, P_FRAVAER_UGER, P_KALENDER, P_KALENDER_ORD, HVEM_FELTER, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
+    BESKEDER, BUTIKKER, CONF_AI, CONF_BUTIKKER, CONF_JUSTERING, CONF_FAVORITTER, CONF_MODULER, MODULER, STANDARD_MODULER, CONF_TID_HVERDAG, CONF_TID_WEEKEND, STANDARD_TID, CONF_HANDEL, CONF_SPAR_GRAENSE, STANDARD_SPAR, CONF_BUTIK_KM, STANDARD_BUTIK_KM, CONF_SHELFATLAS, CONF_PREJ, CONF_TJEK, CONF_OPVASKER, CONF_SKYGGE, DOMAIN, OPV_ENTITET, OPV_GRAENSE, OPV_PAKKE, P_AKTIVITET, P_BESKEDER, P_FOEDT, P_FRAVAER, P_FRAVAER_START, P_FRAVAER_UGER, P_KALENDER, P_KALENDER_ORD, HVEM_FELTER, P_HOEJDE, P_KCAL, P_KOEN, P_KUR, P_MADPAKKER, P_NAVN,
     P_NOTIFY, P_PERSON, P_PORTION, P_SLUT, P_START, P_TAB, P_VAEGT, SUB_PERSON,
 )
 
@@ -43,6 +43,8 @@ def _hoved_schema(d: dict) -> vol.Schema:
             options=["et", "flere"], translation_key="handel", mode=sel.SelectSelectorMode.LIST)),
         vol.Required(CONF_SPAR_GRAENSE, default=d.get(CONF_SPAR_GRAENSE, STANDARD_SPAR)): sel.NumberSelector(sel.NumberSelectorConfig(
             min=0, max=500, step=5, unit_of_measurement="kr", mode=sel.NumberSelectorMode.BOX)),
+        vol.Required(CONF_BUTIK_KM, default=d.get(CONF_BUTIK_KM, STANDARD_BUTIK_KM)): sel.NumberSelector(sel.NumberSelectorConfig(
+            min=0, max=2000, step=5, unit_of_measurement="km", mode=sel.NumberSelectorMode.BOX)),
         **{vol.Optional(k, description={"suggested_value": d.get(k)}): sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD))
            for k in (CONF_SHELFATLAS, CONF_PREJ)},
         vol.Required(CONF_TJEK, default=d.get(CONF_TJEK, False)): sel.BooleanSelector(),

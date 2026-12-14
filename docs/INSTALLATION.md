@@ -192,9 +192,10 @@ De andre felter kan stå, som de er:
 |---|---|
 | **Handle** | *Ét sted*: planen vælger hver uge den butik, hvis tilbud passer bedst. *Flere steder*: hver tilbudsvare købes, hvor den er billigst blandt de valgte butikker – vælg kun butikker, I gider køre til. |
 | **Ekstra butik kun ved besparelse** | Kun ved *Flere steder*: en butik mere kommer kun med, når AI'en skønner, at den sparer mindst så mange kroner (standard 75). |
+| **Påmindelse i butikken: højst så langt hjemmefra** | Beskeden i butikken kommer kun inden for denne afstand af hjemmet (standard 30 km), så ture ikke giver beskeder. Har I sommerhus, så sæt den højere. 0 = overalt. |
 | **Portionsjustering** | 100 % = som anbefalet for alderen. Spiser I meget, så sæt den op. |
 | **Familiens favoritretter** | Valgfri fri tekst, fx *"Vi elsker thaimad og pizza – brug 1-2 af dem om ugen"*. |
-| **Maks tid for en ret** | Minutter i alt på hverdage (standard 45) og i weekenden (standard 60). |
+| **Maks tid for en ret** | Minutter i alt på hverdage (standard 45) og i weekenden (standard 150, så der er tid til fx en flæskesteg). |
 | **Moduler** | Basisvarer, morgenmad og frokost, madpakker, hvem spiser med (afsnit 11). |
 | **Opvasker** | Valgfri sektion – se afsnit 10. Lad den være lukket, hvis I ikke vil bruge den. |
 
@@ -280,7 +281,7 @@ Beskederne er:
 
 ## 8. Påmindelse i butikken
 
-Står en person i **3 minutter** i en dagligvarebutik – supermarked, købmand eller kiosk, i hele Danmark – får **kun den person**
+Står en person i **3 minutter** i et supermarked eller hos en købmand fra en dagligvarekæde, inden for den afstand af hjemmet, I har valgt (standard 30 km), får **kun den person**
 en besked med det, der mangler på indkøbslisten. Handler I sammen, får I den begge. Kører man bare forbi, sker der ingenting.
 
 Det kræver:

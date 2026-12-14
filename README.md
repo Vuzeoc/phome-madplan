@@ -46,7 +46,7 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
   hvad de købte varer kan bruges til, og det, I ikke har købt endnu, fjernes fra indkøbslisten.
 - **Hele ugen på I aften** – aftenens ret står øverst, og ugens andre retter står småt under, så alle opskrifter kan åbnes
   derfra – også på telefonen.
-- **Påmindelse i butikken** – står man i en dagligvarebutik (supermarked, købmand eller kiosk – hele Danmark, fra OpenStreetMap)
+- **Påmindelse i butikken** – står man i et supermarked eller hos en købmand fra en dagligvarekæde (fra OpenStreetMap, inden for en afstand af hjemmet, I selv vælger – standard 30 km)
   i 3 minutter, får kun den, der er der, en besked med det, der mangler.
 - **Kur (valgfri)** – vægt, mål, dagsbudget, hyggeberegner og et vejledende kalorietal pr. person.
 - **Opvasketabs (valgfri)** – vælger I jeres opvasker, tælles tabs ned ved hver vask og kommer på listen, når de er ved at slippe op.
