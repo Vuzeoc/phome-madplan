@@ -69,23 +69,27 @@ def _familie_linje(personer: list[dict], portioner: float) -> str:
 
 
 def foreslaa_prompt(k: dict, dag: str, oenske: str | None, personer: list[dict], portioner: float, basisvarer: list[str] | None = None,
-                    ekstra: str = "") -> str:
+                    ekstra: str = "", aendring: str | None = None) -> str:
     g = k["gammel"]
-    oe = str(oenske or "").strip()
+    oe, ae = str(oenske or "").strip(), str(aendring or "").strip()
     # et ønske går forud for alt andet – ellers vandt "brug det købte"/"helt anden ret" (13/12: ønsket hel kylling → hakket oksekød)
-    return (f'Du er familiens madplanlægger. Lav ÉN ny aftensret til {dag} i stedet for "{g["summary"].split(" - ", 1)[1]}". '
+    # ret retten (14/12, Larven: "uden rødkål"): samme ret, kun ændringen
+    return ((f'Du er familiens madplanlægger. Ret aftensretten til {dag}, "{g["summary"].split(" - ", 1)[1]}": BEHOLD retten – samme '
+             f"hovedingrediens, tilbehør og tilberedning – og ændr KUN dette: {_trunc(ae, 160)}. Ændringen går forud for alle andre regler "
+             "nedenfor. Skriv hele opskriften igen med ændringen.\n" if ae else
+             f'Du er familiens madplanlægger. Lav ÉN ny aftensret til {dag} i stedet for "{g["summary"].split(" - ", 1)[1]}". '
             + (f"FAMILIEN ØNSKER: {_trunc(str(oenske), 160)}. Lav PRÆCIS den ret – samme hovedingrediens, tilbehør og tilberedning, som ønsket "
                "nævner. Ønsket går forud for alle andre regler nedenfor; de gælder kun, hvor ønsket ikke siger andet.\n" if oe else
                "Den skal være en HELT ANDEN slags ret med et andet tilbehør og en anden tilberedning. Det købte kød må gerne bruges: er den gamle ret "
-               "fx bøffer eller karbonader, så lav i stedet kødsauce, wok, gryderet, taco, suppe eller et fad.\n")
+               "fx bøffer eller karbonader, så lav i stedet kødsauce, wok, gryderet, taco, suppe eller et fad.\n"))
             + f"{_familie_linje(personer, portioner)} Retten skal være børnevenlig og tage højst {k['minutter']} minutter.\n\n"
             f"FAMILIEN HAR KØBT eller har på indkøbslisten: {k['hjemme']}. {basis_linje(basisvarer, True)} Regn ikke med andet: skal retten "
             "bruge fx mælk, mel eller krydderi, der ikke står her, skal det i mangler. "
             + ("Kød skal komme fra det, der er i fryseren, eller fra den gamle ret – køb ikke kød." if "(i fryseren)" in k["hjemme"] else "") + "\n"
             f"DE ANDRE RETTER, der skal bruge af det samme, så brug ikke deres varer op: {k['andre']}\n"
             f"ER LAVET OG SPIST, så disse varer er brugt og ikke hjemme mere: {k['lavet']}\n"
-            f"Må ikke ligne disse retter: {k['undgaa']}.\n"
-            "Brug så meget som muligt af det, familien har, især det, der kun var til den gamle ret: "
+            + (f"Må ikke ligne disse retter: {k['undgaa']}.\n" if not ae else "")  # listen rummer retten selv – ved ret retten modsiger den "behold"
+            + "Brug så meget som muligt af det, familien har, især det, der kun var til den gamle ret: "
             f"{_ingr(g) if 'INGREDIENSER:' in g['description'] else ''}. Alt, trinene nævner, skal stå i ingredienserne med mængde. "
             'Skriv aldrig bare "krydderier". Kød og fisk skal være gennemstegt. Svar på dansk.'
             + (f"\n{ekstra.strip()}" if ekstra.strip() else "")).strip()

@@ -43,7 +43,8 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
   i panelet. Opskrifter og indkøb laves til dem, der spiser med den dag.
 - **Lørdagsspørgsmålet** – lørdag kl. 19 spørger den, hvilke retter der ikke blev lavet, så resterne kommer med i næste uge. Ét tryk
   på "Alt blev lavet" er nok, eller vælg det, I sprang over.
-- **Byt dag, byt ret, gæster og "én ret af det, vi har"** – AI'en foreslår, I bestemmer.
+- **Byt dag, byt ret, ret retten, gæster og "én ret af det, vi har"** – AI'en foreslår, I bestemmer. *Ret retten* beholder
+  dagens ret og ændrer kun det, I skriver, fx "uden rødkål".
 - **Flyt eller drop dagens ret** – bliver det ikke til noget i aften, kan retten flyttes eller droppes. Ved drop foreslår AI'en,
   hvad de købte varer kan bruges til, og det, I ikke har købt endnu, fjernes fra indkøbslisten.
 - **Hele ugen på I aften** – aftenens ret står øverst, og ugens andre retter står småt under, så alle opskrifter kan åbnes

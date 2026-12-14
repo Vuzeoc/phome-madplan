@@ -85,7 +85,7 @@ def registrer(hass: HomeAssistant) -> None:
         if not mp.personer(dag):  # ingen spiser med den dag (fast fravær) – så til hele familien
             dag = None
         data = await mp.ai("Byt en ret i madplanen", byt.foreslaa_prompt(k, c.data["dag"], c.data.get("oenske"), mp.personer(dag), mp.portioner(dag),
-                                                                         mp.basis_aktive(), mp.ekstra()),
+                                                                         mp.basis_aktive(), mp.ekstra(), c.data.get("aendring")),
                            ai_struktur.BYT_RET)
         res = byt.foreslaa_resultat(data, k["gammel"]["uid"]) if data else None
         if res is None:
@@ -278,7 +278,7 @@ def registrer(hass: HomeAssistant) -> None:
                                 vol.Optional("udloeb"): cv.date, vol.Optional("rest"): vol.All(cv.string, vol.Length(max=60)),
                                 vol.Optional("portioner"): vol.All(vol.Coerce(int), vol.Range(min=1, max=30))}, S.OPTIONAL),
         ("byt_dage", byt_dage, {vol.Required("dag_a"): DAG, vol.Required("dag_b"): DAG}, S.NONE),
-        ("foreslaa_ret", foreslaa_ret, {vol.Required("dag"): DAG, vol.Optional("oenske"): cv.string}, S.ONLY),
+        ("foreslaa_ret", foreslaa_ret, {vol.Required("dag"): DAG, vol.Optional("oenske"): cv.string, vol.Optional("aendring"): cv.string}, S.ONLY),
         ("gem_ret", gem_ret, {vol.Required("dag"): DAG, vol.Required("uid"): cv.string, vol.Required("navn"): cv.string,
                               vol.Required("beskrivelse"): cv.string, vol.Optional("tilfoej"): [cv.string], vol.Optional("fjern"): [cv.string]}, S.NONE),
         ("en_ret", en_ret, {vol.Required("har"): cv.string, vol.Optional("oenske"): cv.string}, S.ONLY),

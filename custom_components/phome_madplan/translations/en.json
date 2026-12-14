@@ -349,6 +349,10 @@
         "oenske": {
           "name": "Wish",
           "description": "Optional, e.g. \"something with fish\"."
+        },
+        "aendring": {
+          "name": "Change the dish",
+          "description": "Optional: keep the day's dish and change only this, e.g. \"without red cabbage\". Overrides the wish."
         }
       }
     },

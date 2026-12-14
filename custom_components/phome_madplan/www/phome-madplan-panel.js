@@ -532,6 +532,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
           const mpk = (st.moduler || []).includes('madpakker') && (st.madpakker || {})[r.due.slice(0, 10)];
           return `<div style="border-top:1px solid var(--kant);padding:6px 0">${this._retLinje(r, d)}${mpk ? `<p class="mpk">${ik('mdi:food-takeout-box-outline')} Madpakke: ${esc(mpk)}</p>` : ''}${this._kun(r.due.slice(0, 10))}${åben && DAGE.includes(dag) ? `<div class="knapper" style="padding-left:56px;gap:6px">
             <button class="knap sek lille" data-bytret="${esc(r.uid)}">${ik('mdi:swap-horizontal')}Byt ret</button>
+            <button class="knap sek lille" data-retret="${esc(r.uid)}">${ik('mdi:pencil-outline')}Ret retten</button>
             ${g ? '' : `<button class="knap sek lille" data-bytdag="${esc(dag)}">Byt dag</button>`}
             <button class="knap sek lille" data-gaester="${esc(r.uid)}">${ik('mdi:account-group')}${g ? 'Ret gæster' : 'Tilføj gæster'}</button>
             ${this._hv(r.due.slice(0, 10)) ? `<button class="knap sek lille" data-hvem="${esc(r.due.slice(0, 10))}">${ik('mdi:account-multiple-outline')}Hvem spiser med</button>` : ''}</div>` : ''}</div>`; })(r)).join('') || '<p class="dæmp">Ingen madplan endnu. Den laves søndag kl. 7 – eller tryk "Lav ny plan nu".</p>'}
@@ -875,9 +876,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         if (!await this._ok(this._kald('afmeld', {person: id, dato: iso, spiser_med: med === '1'}))) return;
         const f = this._hv(iso)?.folk.find(x => x[0] === id); if (f) f[2] = med === '1'; // vises med det samme – status følger lige efter
         return this._hvemArk(iso); }
-      if (d.bytret) return this._bytRet(d.bytret);
+      if (d.bytret) { this.S.aendring = ''; return this._bytRet(d.bytret); }
+      if (d.retret) { const r = this.L.retter.find(x => x.uid === d.retret); if (!r) return;
+        return this._ark(`<p class="dag">${esc(r.summary.split(' - ')[0])}</p><h2>Ret ${esc(r.summary.split(' - ').slice(1).join(' - '))}</h2><p class="dæmp">Skriv, hvad der skal ændres. AI'en beholder retten og retter kun det.</p>
+          <form class="felt" data-form="retret" data-uid="${esc(r.uid)}"><input name="aendring" placeholder="Fx uden rødkål" aria-label="Hvad skal ændres" maxlength="160" required><button class="knap">Ret retten</button></form><button class="knap sek" data-luk>Annullér</button>`, 'Ret retten'); }
       if (d.brug !== undefined) return this._gemForslag();
-      if (d.andet) { this._nr = (this._nr || 0) + 1; return this._bytRet(d.andet); }
+      if (d.andet) { this._nr = (this._nr || 0) + 1; return this._bytRet(d.andet, this.S.aendring); }
       if (d.bytdag) return this._bytDag(d.bytdag);
       if (d.bytmed) { this._luk(); if (!await this._ok(this._kald('byt_dage', {dag_a: d.bytmed, dag_b: d.med}))) return; return this._toast(`${d.bytmed} og ${d.med.toLowerCase()} er byttet`, () => this._kald('byt_dage', {dag_a: d.bytmed, dag_b: d.med})); }
       if (d.gaester) return this._gaester(d.gaester);
@@ -912,6 +916,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       if (hvad === 'lagerret') { const navn = (fd.navn || '').trim(); if (!navn) return;
         const data = {uid: form.dataset.uid, navn, maengde: fd.maengde || '', sted: fd.sted, ...(fd.sted === 'fryser' ? {optoening: fd.optoening} : fd.udloeb && fd.sted !== 'krydderi' ? {udloeb: fd.udloeb} : {})};
         if (!await this._ok(this._kald('lager_ret', data))) return; this._luk(); return this._toast(`${navn} er rettet`); }
+      if (hvad === 'retret') { const ae = (fd.aendring || '').trim(); if (!ae) return; this.S.aendring = ae; this._nr = (this._nr || 0) + 1; return this._bytRet(form.dataset.uid, ae); }
       if (hvad === 'bomdoeb') { const navn = (fd.navn || '').trim(); if (!navn) return; if (!await this._ok(this._kald('basisvare', {handling: 'omdoeb', id: form.dataset.bid, navn}))) return; this._luk(); return; }
       if (hvad === 'lager') { const data = {navn: fd.navn.trim(), sted: fd.sted, ...(fd.maengde ? {maengde: fd.maengde} : {}), ...(fd.sted === 'fryser' ? {optoening: fd.optoening} : {}), ...(fd.sted === 'koel' && fd.udloeb ? {udloeb: fd.udloeb} : {})};
         if (!data.navn) return; if (!await this._ok(this._kald('lager_tilfoej', data))) return; form.reset(); return this._toast(`${data.navn} er skrevet ind`); }
@@ -923,18 +928,19 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         this.S.enret = r ? `<div class="kort rav" style="margin-top:12px"><p class="stor">${esc(r.navn)}</p><p class="dæmp">${esc(r.tid)}${r.mangler.length ? ' · mangler: ' + esc(r.mangler.join(', ')) : ' · I har det hele'}</p>
           <ul>${r.ingredienser.map(i => `<li>${esc(i)}</li>`).join('')}</ul><ol>${r.trin.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''; this._vis(); }
     }
-    async _bytRet(uid) {
-      const r = this.L.retter.find(x => x.uid === uid), dag = r.summary.split(' - ')[0];
-      this._ark(`<p class="dag">${esc(dag)} · i stedet for</p><h2>${esc(r.summary.split(' - ').slice(1).join(' - '))}</h2><p class="dæmp">AI'en finder en anden ret med det, I har …</p>`, 'Byt ret');
+    async _bytRet(uid, ae = '') {
+      const r = this.L.retter.find(x => x.uid === uid); if (!r) return; const dag = r.summary.split(' - ')[0];
+      const hoved = `<p class="dag">${esc(dag)} · ${ae ? 'ret: ' + esc(ae) : 'i stedet for'}</p><h2>${esc(r.summary.split(' - ').slice(1).join(' - '))}</h2>`, titel = ae ? 'Ret retten' : 'Byt ret';
+      this._ark(`${hoved}<p class="dæmp">${ae ? "AI'en retter retten …" : "AI'en finder en anden ret med det, I har …"}</p>`, titel);
       const nr = this._nr;
-      const f = await this._kald('foreslaa_ret', {dag}, true).catch(() => null);
+      const f = await this._kald('foreslaa_ret', {dag, ...(ae ? {aendring: ae} : {})}, true).catch(() => null);
       if (nr !== this._nr || !this.R.querySelector('.ark')) return;  // arket er lukket eller et nyt forslag er bedt om
       if (!f) return this._luk();
       this.S.forslag = {dag, gammel: r, f};
-      this._ark(`<p class="dag">${esc(dag)} · i stedet for</p><h2>${esc(r.summary.split(' - ').slice(1).join(' - '))}</h2>
+      this._ark(`${hoved}
         <div class="kort rav" style="padding:14px 16px"><p class="dag" style="color:var(--tu)">Forslag</p><p class="stor">${esc(f.navn)}</p>
         <p class="dæmp" style="margin:0">${minutter(felter(f.beskrivelse)['SAMLET TID'])} min · ${f.mangler.length ? 'skal købes: ' + esc(f.mangler.join(', ')) : 'I har det hele'}</p></div>
-        <div class="knapper"><button class="knap" data-brug>Brug forslaget</button><button class="knap sek" data-andet="${esc(uid)}">Prøv et andet</button><button class="knap sek" data-luk>Annullér</button></div>`, 'Byt ret');
+        <div class="knapper"><button class="knap" data-brug>Brug forslaget</button><button class="knap sek" data-andet="${esc(uid)}">${ae ? 'Prøv igen' : 'Prøv et andet'}</button><button class="knap sek" data-luk>Annullér</button></div>`, titel);
     }
     // Drop dagens ret: købte varer bliver hjemme (og kommer med i næste plan); kun det, der ikke er købt og kun bruges her, kommer af listen
     _drop(uid) {

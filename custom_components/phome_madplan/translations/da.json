@@ -349,6 +349,10 @@
         "oenske": {
           "name": "Ønske",
           "description": "Valgfrit, fx \"noget med fisk\"."
+        },
+        "aendring": {
+          "name": "Ret retten",
+          "description": "Valgfrit: behold dagens ret og ændr kun dette, fx \"uden rødkål\". Går forud for ønsket."
         }
       }
     },

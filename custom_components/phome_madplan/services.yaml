@@ -22,6 +22,7 @@ foreslaa_ret:
   fields:
     dag: {required: true, selector: {select: {options: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]}}}
     oenske: {selector: {text: {}}}
+    aendring: {selector: {text: {}}}
 gem_ret:
   fields:
     dag: {required: true, selector: {select: {options: [Mandag, Tirsdag, Onsdag, Torsdag, Fredag, Lørdag, Søndag]}}}

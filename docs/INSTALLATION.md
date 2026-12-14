@@ -117,6 +117,7 @@ gratis, og én madplan om ugen ligger langt under den gratis kvote. Det tager om
 | Svar på lørdagsspørgsmålet (fri tekst) | 1 |
 | Lørdagsspørgsmålet med knapperne (*Alt blev lavet*, *Vælg det, vi sprang over*) | 0 |
 | **Byt ret** (hvert forslag, også **Prøv et andet**) | 1 |
+| **Ret retten** (fx *uden rødkål* – samme ret, kun ændringen; hvert forsøg) | 1 |
 | **Én ret af det, vi har** | 1 |
 | **Drop retten** | 1 |
 | Byt dag, flyt retten, gæster, lager, indkøb, opvasketabs, påmindelser | 0 |
