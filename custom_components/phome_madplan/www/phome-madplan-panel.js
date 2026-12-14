@@ -422,6 +422,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     }
     _todo(handling, entity_id, data) { return this._ok(this._kald(handling, data && {...data, entity_id} || {entity_id}, false, 'todo')); }
     _ok(p) { return p.then(() => true, () => false); }
+    // lørdagssvaret: kvitteringen som en kort besked – kortet forsvinder, når svaret er givet (fejl og "skriv først …" står stadig i kortet)
+    async _svar(data) { const r = await this._kald('behandl_svar', data, true).catch(() => null); if (!r) return false; if (String(r.status || '').startsWith('✓')) this._toast(r.status); return true; }
     _fejl(t) { this.R.getElementById('besked').innerHTML = `<p class="fejl" role="alert">${esc(t)}</p>`; setTimeout(() => { const b = this.R.getElementById('besked'); if (b) b.innerHTML = ''; }, 8000); }
     _toast(tekst, fortryd) {
       this.R.querySelector('.toast')?.remove(); clearTimeout(this._tt);
@@ -491,9 +493,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       const d = this._iDag(), r = this._retPaa(d), st = this._st(), m = this.L.indkob.filter(v => v.status === 'needs_action');
       const op = this.L.lager.filter(p => { const b = bruges(p), n = (String(p.description).match(/Optøning (\d) døgn/) || [])[1]; if (!b || !n || p.status !== 'needs_action') return false; const om = Math.round((fraIso(b.dato) - fraIso(d)) / 864e5); return om >= 1 && om <= Number(n); });
       const kant = iso(plusDage(fraIso(d), (7 - ((fraIso(d).getDay() + 6) % 7) - 1) % 7)), ikkeKvit = this._retter().filter(x => x.due.slice(0, 10) < kant && x.status !== 'completed');  // markeret som lavet = lavet
-      // kun lørdag aften – eller når den nye plan venter på svaret (søndag uden svar); svar_status nulstilles først næste lørdag
+      // kun mens svaret mangler: lørdag aften, til I har svaret – eller når den nye plan venter på svaret (14/12: stod fremme efter svaret)
       const lørdag = new Date().getDay() === 6 && new Date().getHours() >= 19;
-      const svar = (lørdag && (ikkeKvit.length || st.svar_status)) || st.afventer ? `<section class="kort rav" id="svar"><p class="et">${ik('mdi:message-text-outline')}Hvilke retter fik I ikke lavet?${st.afventer ? '<span class="pill or">Ny plan venter</span>' : ''}</p>
+      const svar = (lørdag && !st.svar_givet && (ikkeKvit.length || st.svar_status)) || st.afventer ? `<section class="kort rav" id="svar"><p class="et">${ik('mdi:message-text-outline')}Hvilke retter fik I ikke lavet?${st.afventer ? '<span class="pill or">Ny plan venter</span>' : ''}</p>
         ${st.svar_status ? `<p class="stor">${esc(st.svar_status)}</p>` : `<p class="dæmp">1. Tryk på hver ret, I <b>ikke</b> fik lavet (tryk igen for at fortryde).<br>2. Tryk <b>Send</b> under retterne. Dem, I ikke trykker på, regnes som lavet.<br>Fik I lavet det hele? Tryk <b>Alt blev lavet</b>. Varerne til sprungne retter kommer med i næste plan${st.afventer ? ', som laves, så snart I har svaret' : ''}.</p>`}
         ${this._valgtSvar(ikkeKvit)}
         <div class="knapper" style="margin-top:10px"><button class="knap sek lille" data-alt>${ik('mdi:check-all')}Alt blev lavet</button></div>
@@ -857,7 +859,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       if (d.taget) { this._luk(); if (await this._ok(this._kald('lager_taget_op', {uid: d.taget}))) this._toast('Taget op – ligger nu i køleskabet'); return; }
       if (d.brugt) { this._luk(); const p = this.L.lager.find(x => x.uid === d.brugt); if (!await this._todo('update_item', LISTE.lager, {item: p.uid, status: 'completed'})) return;
         return this._toast(`${p.summary} er brugt`, () => this._todo('update_item', LISTE.lager, {item: p.uid, status: 'needs_action'})); }
-      if (d.alt !== undefined) return this._ok(this._kald('behandl_svar', {alt: true}));
+      if (d.alt !== undefined) return this._svar({alt: true});
       if (d.lavplan) { if (d.lavplan === 'spørg') this.S.bekræftPlan = true; else if (d.lavplan === 'nej') this.S.bekræftPlan = false;
         else { this.S.bekræftPlan = false; this.S.travl = true; this._vis(); const r = await this._kald('lav_plan', {}, true).catch(() => null); this.S.travl = false; if (r) this._toast(r.resultat); }
         return this._vis(); }
@@ -894,9 +896,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       if (hvad === 'sprang') {
         const retter = this._retter().filter(r => this.S.sprang?.[r.uid]), fd2 = new FormData(form), hjemme = [], udloeb = {};
         for (const [k, x] of fd2) if (k[0] === 'h') { const dd = fd2.get('d' + k.slice(1)); if (dd) { hjemme.push(x); udloeb[x.replace(/\s*\d.*$/, '')] = dd; } }  // kød uden dato er kasseret
-        if (await this._ok(this._kald('behandl_svar', {ikke: retter.map(r => r.summary.split(' - ')[0].replace(/^Næste /, '').toLowerCase()), hjemme, udloeb}))) this.S.sprang = {};
+        if (await this._svar({ikke: retter.map(r => r.summary.split(' - ')[0].replace(/^Næste /, '').toLowerCase()), hjemme, udloeb})) this.S.sprang = {};
         return this._vis(); }
-      if (hvad === 'svar') { if (!fd.svar.trim()) return; if (await this._ok(this._kald('behandl_svar', {svar: fd.svar}))) form.reset(); return; }
+      if (hvad === 'svar') { if (!fd.svar.trim()) return; if (await this._svar({svar: fd.svar})) form.reset(); return; }
       if (hvad === 'tabs_koebt' || hvad === 'tabs_saet') {
         const n = Number(fd.antal); if (fd.antal === '' || !Number.isInteger(n) || n < (hvad === 'tabs_saet' ? 0 : 1)) return;
         if (!await this._ok(this._kald(hvad, {antal: n}))) return;

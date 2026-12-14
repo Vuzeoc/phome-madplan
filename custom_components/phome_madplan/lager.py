@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from .plan import BRUGES, KOED_VARE
 
@@ -86,9 +86,12 @@ def opdel(pakker_: list[dict]) -> tuple[list[dict], str]:
 
 
 def taget_op(p: dict, i_dag: date) -> str:
-    """Ny beskrivelse, når en vare er taget op af fryseren: på køl (ingen flere påmindelser), 'Bruges'-linjen bevares."""
+    """Ny beskrivelse, når en vare er taget op af fryseren: på køl (ingen flere påmindelser), 'Bruges'-linjen bevares.
+    Sidste dag: rettens dag, mindst i morgen og højst 2 døgn frem – optøet kød holder kun 1-2 døgn på køl (14/12: hakket kød lå i 5 dage)."""
     linjer = (p.get("description") or "").split("\n")
-    return "\n".join([f"Tøet op (taget op {i_dag:%d/%m})"] + linjer[1:])
+    b = BRUGES.findall(p.get("description") or "")
+    sidst = min(max(date.fromisoformat(b[0][0]) if b else i_dag, i_dag + timedelta(days=1)), i_dag + timedelta(days=2))
+    return "\n".join([f"Tøet op (taget op {i_dag:%d/%m}), udløber {sidst.isoformat()}"] + linjer[1:])
 
 
 # ---------- reservationer: "Bruges dato: ret" + "Ret-id: uid" (retten, pakken er lagt til side til) ----------

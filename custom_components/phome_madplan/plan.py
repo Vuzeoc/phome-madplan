@@ -18,7 +18,7 @@ VILDT = r"\band(e\w*)?\b|\bgås\w*|\blam(me\w*)?\b|\bduer?\b|kalkun|hjort|dådyr
 KOED = re.compile("kød|kylling|okse|svine|kalkun|laks|torsk|fisk|skinke|bacon|pølse|rejer|fars|" + VILDT)
 FISK = re.compile("(fisk|rødspætt|torsk|laks|kuller|sej|rødfisk|makrel|sild|ørred|pangasius|rejer|tun)")
 KOED_VARE = re.compile("(?i)(kød|kylling|svine|okse|kalv|flæsk|medister|kotelet|mørbrad|schnitzel|fars|bøf|grydesteg|ribbensteg|"
-                       "underlår|gullasch|nugget|skinke|bacon|pølse|flødekartof|" + VILDT + ")")
+                       "underlår|gullasch|nugget|skinke|bacon|pølse|" + VILDT + ")")
 IKKE_KOED_VARE = re.compile("(?i)(bouillon|fond|pålæg|brød|sauce|sovs|andefedt|gåsefedt)")
 BRUGES = re.compile(r"Bruges (\d{4}-\d{2}-\d{2}): ([^\n]+)")
 
@@ -80,6 +80,12 @@ def hjemme_linjer(indkob: list[dict], madplan: list[dict], i_dag: date) -> str:
     return "\n".join(linjer)
 
 
+def udloebet(p: dict, i_dag: date) -> str:
+    """Pakkens udløbsdato, hvis den er passeret – ellers "". Udløbet mad tilbydes aldrig AI'en (familien får en besked)."""
+    u = re.findall(r"udløber (\d{4}-\d{2}-\d{2})", _d(p, "description"))
+    return u[0] if u and u[0] < i_dag.isoformat() else ""
+
+
 def ledige_pakker(lager: list[dict], madplan: list[dict], i_dag: date) -> list[dict]:
     """Lagerpakker, der kan tilbydes: ingen 'Bruges', 'Bruges' efter i dag, eller 'Bruges' før i dag til en ret, der ikke blev lavet."""
     ikke_lavet = [re.sub("^[^-]* - ", "", r["summary"]).strip() for r in madplan if r["status"] == "needs_action"]
@@ -128,10 +134,12 @@ def varer(indkobsliste: str | None) -> list[str]:
 def allergi_fund(data: dict, varer: list[str], allergier: str) -> list[str]:
     """Allergi-ord, der alligevel står i en opskrift eller på indkøbslisten → 'Tirsdag: nødder'. Kun en advarsel: 'mælk' rammer også
     'kokosmælk', så familien ser selv efter (shortcut: ren delstreng, ingen ordbog over varer med allergener)."""
-    ord_ = [o for o in (x.strip().lower() for x in re.split(r",|\n| og ", allergier or "")) if len(o) >= 3]
-    ud = [f"{d}: {o}" for k, d in zip(NOEGLER, NAVNE) for o in ord_
-          if o in str(data.get(k) or "").split("FREMGANGSMÅDE:")[0].lower()]
-    return ud + [f"Indkøbslisten: {o}" for o in ord_ if any(o in v.lower() for v in varer)]
+    ord_ = [o for o in (x.strip().lower() for x in re.split(r"[,;/\n]| og ", allergier or "")) if len(o) >= 2]
+    har = lambda o, t: o in t if len(o) >= 3 else re.search(r"(?<!\w)" + re.escape(o), t) is not None  # noqa: E731 – "æg" ja, "læg" nej
+    mpk = f"{data.get('madpakker') or ''}\n{data.get('madpakke_indkob') or ''}".lower()
+    ud = [f"{d}: {o}" for k, d in zip(NOEGLER, NAVNE) for o in ord_ if har(o, str(data.get(k) or "").split("FREMGANGSMÅDE:")[0].lower())]
+    return (ud + [f"Indkøbslisten: {o}" for o in ord_ if any(har(o, v.lower()) for v in varer)]
+            + [f"Madpakkerne: {o}" for o in ord_ if har(o, mpk)])
 
 
 def plan_fejl(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = NOEGLER, har_hjemme: bool = False) -> str:

@@ -447,7 +447,9 @@ class Madplan:
         dr = self.t["droppet"]
         hl = "\n".join(x for x in (plan.hjemme_linjer(indkob, madplan, i_dag),
                                    *(f"- {l} ({d['dag']})" for d in dr for l in d.get("koebt") or [] if not plan.KOED.search(l.lower()))) if x)
-        pk, lager_hjemme = lager.opdel(plan.ledige_pakker(L.alle("needs_action"), madplan, i_dag))
+        ledige = plan.ledige_pakker(L.alle("needs_action"), madplan, i_dag)
+        udl_pk = [(p["summary"], u) for p in ledige if (u := plan.udloebet(p, i_dag))]
+        pk, lager_hjemme = lager.opdel([p for p in ledige if not plan.udloebet(p, i_dag)])
         rester = "; ".join(x for x in (self.t["rester"].strip(), lager_hjemme, *(d["koed"] for d in dr if d.get("koed") and d.get("koed_til", "") >= us.isoformat())) if x)
         personer = self.personer()
         tekst = prompt.ugeplan(uge_start=us, i_dag=i_dag, personer=personer, portioner=self.portioner(),
@@ -563,6 +565,9 @@ class Madplan:
         if af := plan.allergi_fund(data, varer, self.entry.data.get(CONF_ALLERGIER, "")):
             await self.besked("Madplan · allergi", "Et af jeres allergi-ord står i den nye plan – se efter, og byt retten, hvis det er rigtigt: "
                               + "; ".join(af) + ".", {"url": SIDE, "clickAction": SIDE}, slags="plan")
+        if udl_pk:
+            await self.besked("Madplan · lager", "Udløbet og ikke med i planen – tjek dem, eller smid dem ud: "
+                              + "; ".join(f"{n} (udløb {date.fromisoformat(u):%d/%m})" for n, u in udl_pk) + ".", slags="lager")
         if pk and (len(lb) < len(ll) or not lb or kf or for_sent or ul):
             await self.besked("Madplan · lager", plan.lager_besked(ll, lb, kf, for_sent, ul), slags="lager")
         if lb and nu.hour >= 19:
