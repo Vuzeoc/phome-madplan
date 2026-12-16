@@ -23,7 +23,8 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 - **Styr næste plan** – markér dage uden aftensmad (ingen, spiser ude, finder selv, rester), lås op til 3 varer, der skal bruges,
   eller vælg en spar-uge, hvor de samme friske varer går igen. Sæt maks tid for en ret på hverdage og i weekenden.
 - **Opskrifter med smag** – AI'en bygger retterne med en aromatisk base, flere smagsgivere og balance mellem salt, syre, fedt og
-  sødme. Skærmen holdes tændt, mens opskriften er åben.
+  sødme. Mangler en ret i ugeplanen krydderi, sovs eller forklaring, bliver AI'en bedt om at skrive den om, før planen gemmes.
+  Skærmen holdes tændt, mens opskriften er åben.
 - **Feedback på retter** – "Lav igen", "Familiefavorit", "For kedelig", "For lang tid", "Børnene kunne lide den". AI'en bruger
   det i de næste planer.
 - **Det spiser vi ikke og allergier** – to felter i indstillingerne. AI'en bruger dem aldrig, og står et allergi-ord alligevel i en ny

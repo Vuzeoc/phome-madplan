@@ -160,8 +160,10 @@ def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: fl
 
 SMAG = ("SMAG: Hver ret skal smage af noget. Byg en aromatisk base (fx løg, hvidløg, ingefær eller chili), krydr i flere trin, og balancér salt, "
         "syre (citron, lime, eddike), fedt og sødme eller varme. Woks, gryderetter og saucer skal have flere smagsgivere end én – fx soja + "
-        "hvidløg + chili + lime, ikke kun soja. Afslut med syre eller friske urter, hvor det passer. Brug først de smagsgivere, familien har "
-        "hjemme (basisvarerne), og køb højst 2 nye smagsgivere om ugen. Retterne skal stadig være børnevenlige: noget stærkt kan stå ved siden "
+        "hvidløg + chili + lime, ikke kun soja. Salt, peber og fedt er ikke smagsgivere: hver ret skal have mindst to andre, og kød, fisk og "
+        "grøntsager krydres, før de steges eller bages. SOVS: Stegt, paneret eller bagt kød og fisk med kartofler, ris eller grøntsager skal "
+        "have en sovs, dressing eller dip til, med egne ingredienser og egne trin (fx brun sovs, flødesovs, persillesovs eller en kold dressing). "
+        "Afslut med syre eller friske urter, hvor det passer. Brug først de smagsgivere, familien har hjemme (basisvarerne), og køb højst 2 nye smagsgivere om ugen. Retterne skal stadig være børnevenlige: noget stærkt kan stå ved siden "
         "af. Skriv alle smagsgivere i ingredienserne med mængde, og brug dem i fremgangsmåden.")
 FEEDBACK = {"igen": "Vil gerne have igen (tidligst 4 uger efter, i en ny udgave)",
             "favorit": "Familiefavoritter – må gerne komme igen allerede efter 2 uger (aldrig to uger i træk)", "kedelig": "Var for kedelige – giv retter i den stil mere smag",
@@ -181,10 +183,23 @@ def grund_tekst(g: str, portioner: float) -> str:
 # Opskrifternes form (ugeplan og byt ret): arbejdstid, mængder i trinnene og hele pakninger
 OPSKRIFT = ("OPSKRIFTERNE: FORBEREDELSESTID er den tid, man selv arbejder (snitter, rører, steger) – tid hvor maden passer sig selv i ovn "
             "eller gryde, hører kun med i SAMLET TID. Skriv mængden i hvert trin, hvor en ingrediens bruges (fx 'Rør 150 g creme fraiche i "
-            "saucen'), så man ikke skal kigge tilbage i ingredienserne. Varer købes i hele pakninger: bruger en ret kun en del af en pakning "
+            "saucen'), så man ikke skal kigge tilbage i ingredienserne. Fremgangsmåden skal kunne følges af en, der aldrig har lavet retten: "
+            "tilberedes noget på en bestemt måde i rettens navn (fx smørdampede kartofler eller glaserede gulerødder), skal et trin sige præcis, "
+            "hvordan det gøres. Kan du ikke forklare det, så giv retten et enklere navn. Varer købes i hele pakninger: bruger en ret kun en del af en pakning "
             "(fx 300 g af et bæger på 500 g), så brug gerne resten i en anden ret samme uge.")
 GRUNDRET = ("ÉN GRUNDRET: Personer på kur spiser samme ret som resten af familien. Tilpas kun mængden og tilbehøret i MIN PORTION "
             "(fx mere grønt og mindre ris, pasta eller kartofler) – lav aldrig en særret.")
+
+
+def bedre_tekst(opskrifter: dict[str, str], fejl: dict[str, list[str]], indkob: str, basisvarer: list[str] | None, ekstra: str) -> str:
+    """De tynde opskrifter fra ugeplanen skrives om – få ad gangen bliver de grundigere end syv i ét svar (16/12: schnitzel uden krydderi og sovs)."""
+    return ("Du er en erfaren kok. Opskrifterne nedenfor er fra familiens madplan, men de er for tynde. Skriv dem om, så de smager af noget og "
+            "kan laves uden at gætte. Det er stadig samme ret: behold kødet og dets mængde, mængden af tilbehør, antal portioner og numre som [3] "
+            "efter kødet. SAMLET TID må ikke blive længere – lav fx sovsen, mens kødet steger. Kød og fisk skal være gennemstegt. "
+            "Rettens navn må kun nævne det, der står i ingredienserne.\n"
+            f"{basis_linje(basisvarer)}\n{ekstra.strip()}\n"
+            f"INDKØBSLISTEN ER ALLEREDE:\n{indkob.strip()}\nSkriv kun det, der skal købes ud over den og basisvarerne, i feltet ekstra_indkob.\n\n"
+            + "\n\n".join(f"{NAVNE[NOEGLER.index(k)].upper()} – SKAL RETTES, den mangler: {'; '.join(fejl[k])}.\n{o.strip()}" for k, o in opskrifter.items()))
 
 
 def hensyn_tekst(spiser_ikke: str, allergier: str) -> str:

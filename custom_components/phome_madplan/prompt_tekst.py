@@ -78,7 +78,7 @@ T_FORMAT = (
     'TILBEREDNINGSTID: Antal minutter.\n'
     'SAMLET TID: Antal minutter.\n'
     'INGREDIENSER: Skriv hver ingrediens på sin egen linje med præcis mængde i gram, dl, ml, spsk, tsk eller stk. Det gælder ALT, også olie, soja, sauce, krydderier og tilbehør. Skriv fx "3 spsk soja", aldrig bare "soja". Kun salt og peber må stå som "efter smag". Retterne skal smage af noget, så brug krydderier og gerne hvidløg, citron, urter eller lignende.\n'
-    'FREMGANGSMÅDE: Skriv 6-10 nummererede trin, hvert trin på sin egen linje, korte og konkrete. Angiv varme eller ovngrader, tid og mængden, når noget tilsættes. Forklar ikke det selvfølgelige. Start med det der tager længst tid, så alt er klar samtidig. Kød og fisk skal være gennemstegt.\n'
+    'FREMGANGSMÅDE: Skriv 6-10 nummererede trin, hvert trin på sin egen linje og konkret. Angiv varme eller ovngrader, tid og mængden, når noget tilsættes. Skriv, hvordan HVER del laves, også sovs og tilbehør. Start med det der tager længst tid, så alt er klar samtidig. Kød og fisk skal være gennemstegt.\n'
     'Dårligt trin: "Steg kylling i olie."\n'
     'Godt trin: "Steg kyllingen i 1 spsk olie ved høj varme i 6-7 min."\n'
     '{min_portion}FAMILIENS PORTIONER: Resten af familien ({andre}) deler resten af retten – skriv IKKE mængder til dem. Skriv kun kort, hvis noget skal tilpasses, fx skåret i små stykker til de mindste. Ingen kalorierestriktion til børnene.\n'

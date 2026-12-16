@@ -491,6 +491,14 @@ class Madplan:
                               "beholdt. Jeg prøver automatisk igen hver hele time kl. 8-21.", slags="plan")
             return f"AI'en svarede ikke med en hel madplan ({aarsag}) – den gamle er beholdt"
         self._afvist = False
+        if tynde := plan.tynde_opskrifter({k: data[k] for k in plan_dage}):  # højst ét ekstra kald – uden brugbart svar beholdes planen
+            ny = await self.ai("Opskrifter med mere smag", prompt.bedre_tekst({k: data[k] for k in tynde}, tynde, data["indkobsliste"],
+                                                                              self.basis_aktive(), self.ekstra(feedback=False)),
+                               copy.deepcopy(ai_struktur.bedre(tynde)))
+            bedre = byt.flet_bedre(data, ny, tynde) if ny else None
+            _LOGGER.info("Madplan: tynde opskrifter (%s) %s", "; ".join(f"{k}: {', '.join(f)}" for k, f in tynde.items()), "skrevet om" if bedre else "beholdt")
+            data = bedre or data
+            varer = plan.varer(data["indkobsliste"])
         hvor = {vare.dele(v)[0]: b for v in varer if (b := vare.butik_af(v, flere))}  # flere steder: varens butik (overlever filtrene)
         if flere and (tags := [b for b in hvor.values()]):  # ugens butikker = dem, varerne faktisk står med (flest varer først)
             data["butik"] = " + ".join(sorted(set(tags), key=lambda b: (-tags.count(b), flere.index(b))))

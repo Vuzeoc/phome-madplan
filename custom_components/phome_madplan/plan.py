@@ -162,6 +162,38 @@ def plan_fejl(data: dict | None, vareliste: list[str], dage: tuple[str, ...] = N
     return ""
 
 
+# Smagsgivere ud over salt, peber og fedt – og det, der kan være sovs, dressing eller saft i retten. Kun til at bede AI'en om en bedre opskrift.
+SMAGSGIVER = re.compile(r"(?i)løg|karry|paprika|oregano|timian|rosmarin|basilikum|spidskommen|chili|cayenne|koriander|kanel|muskat|kardemomme|"
+                        r"gurkemeje|ingefær|laurbær|sennep|porre|persille|dild|estragon|salvie|mynte|citron|\blime|eddike|balsamico|so[jy]a|teriyaki|"
+                        r"østers|fiskesauce|bouillon|fond\b|kapers|peberrod|pesto|parmesan|tomatpur|\bvin\b|hvidvin|rødvin|worcester|krydderi|masala")
+SOVS = re.compile(r"(?i)sovs|sauce|fløde|fraiche|dressing|yoghurt|skyr|tomat|bouillon|fond\b|kokosmælk|\bdip|remoulade|mayonnaise|pesto|salsa|"
+                  r"ketchup|so[jy]a|teriyaki|hummus|guacamole|tzatziki")
+
+
+# "smørdampede kartofler" i navnet: tilberedningen og det, den gælder
+METODE = re.compile(r"(\w*(damp|bag|steg|rist|glaser|mariner|grill|brais|gratin|karamel|sauter|stuv)\w*) (\w{5,})")
+
+
+def tynde_opskrifter(data: dict) -> dict[str, list[str]]:
+    """Dage, hvor opskriften er hel, men mangler smag, sovs eller en forklaring → {nøgle: hvad der mangler}."""
+    ud = {}
+    for k in NOEGLER:
+        navn = ret_navn(str(data.get(k) or "")).lower()
+        if not navn or re.search("pandekage|vaffel|vafler|grød", navn):  # skal ikke have sovs og krydderier
+            continue
+        t = beskrivelse(str(data[k]))
+        ing = re.split(r",(?!\d)|\n", ingredienser(t).lower())
+        frem = (t.split("FREMGANGSMÅDE:") + [""])[1].split("MIN PORTION:")[0].lower()
+        trin = re.split(r"(?:^|\s)\d+[.)]\s", frem)[1:]
+        if f := [n for n, d in (("mindst to smagsgivere ud over salt og peber", sum(1 for x in ing if SMAGSGIVER.search(x)) < 2),
+                                ("en sovs, dressing eller dip", not SOVS.search(" ".join([navn, *ing, frem]))),
+                                ("6-10 trin, der forklarer hver del", len(trin) < 6)) if d] + [
+                f"et trin, der siger, hvordan man laver {m[0]} {m[2]} (eller et enklere navn)" for m in METODE.findall(navn)
+                if any(m[2][:5] in x for x in ing) and not any(m[2][:5] in x and m[1] in x for x in trin)]:
+            ud[k] = f
+    return ud
+
+
 def hjemme_filter(vareliste: list[str], hjemme: str, rester: str, basisvarer: list[str] | None = None) -> list[str]:
     """Indkøbslisten minus det, der er hjemme: samme vare (præcist navn eller kontrolleret synonym) – aldrig et delvist ord.
     Mængder trækkes fra, når enhederne kan sammenlignes (1 kg ris − 100 g hjemme = 900 g); ellers bevares varen med "tjek lager".

@@ -7,7 +7,8 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
-from .plan import AI_RET, AI_VARE
+from . import vare
+from .plan import AI_RET, AI_VARE, beskrivelse, ingredienser, tynde_opskrifter, varer
 from .prompt import _gen, _og, _tal, basis_linje
 from .uge import trunc90, unik
 
@@ -117,6 +118,34 @@ def foreslaa_resultat(data: dict, uid: str) -> dict | None:
             f"FORBEREDELSE: {_rens(data['forberedelse'])}")
     mangler = [s for s in (str(x).strip(" .-•") for x in data.get("mangler") or []) if s and not re.match("(?i)(ingen|intet)", s)]
     return {"navn": navn, "uid": uid, "beskrivelse": besk, "mangler": mangler}
+
+
+def flet_bedre(data: dict, ny: dict, tynde: dict[str, list[str]]) -> dict | None:
+    """De omskrevne opskrifter ind i planen med deres tider og portioner fra før. Alt eller intet, for det ekstra indkøb hører til dem alle:
+    None, når en ikke er hel, mister sin pakke fra lageret, eller når de ikke er blevet bedre."""
+    nye = {}
+    for k in tynde:
+        gl = beskrivelse(str(data[k]))
+        # pakken fra lageret står præcis som før (prøven 16/12: "rørt fars [6]" blev til "hakket svinekød [6]")
+        pakker = {m[0]: x.strip() for x in re.split(r",(?!\d)|\n", ingredienser(gl)) if (m := re.search(r"\[\d+\]", x))}
+        f = {n: v.strip() for n, v in re.findall(r"(?ms)^([A-ZÆØÅ ]+):(.*?)(?=^[A-ZÆØÅ ]+:|\Z)", gl)}
+        ing = [next((g for p, g in pakker.items() if p in x), x) for x in ny[f"{k}_ingredienser"]]
+        r = foreslaa_resultat({x: ny[f"{k}_{x}"] for x in ("navn", "trin", "min_portion")} | {"ingredienser": ing} | {
+            "forberedelsestid": f.get("FORBEREDELSESTID", ""), "tilberedningstid": f.get("TILBEREDNINGSTID", ""), "samlet_tid": f.get("SAMLET TID", ""),
+            "familiens_portioner": f.get("FAMILIENS PORTIONER", ""), "forberedelse": f.get("FORBEREDELSE", "Intet")}, "")
+        if r is None or any(p not in ingredienser(r["beskrivelse"]) for p in pakker):
+            return None
+        nye[k] = r["beskrivelse"].removeprefix(f"{AI_RET}\n")
+    if sum(map(len, tynde_opskrifter(nye).values())) >= sum(map(len, tynde.values())):
+        return None
+    liste = varer(data["indkobsliste"])
+    for v in varer("\n".join(ny.get("ekstra_indkob") or [])):
+        i = next((i for i, x in enumerate(liste) if vare.laeg_sammen(x, v)), None)
+        if i is None:
+            liste.append(v)
+        else:
+            liste[i] = vare.laeg_sammen(liste[i], v)
+    return data | nye | {"indkobsliste": "\n".join(liste)}
 
 
 def gem_ret_tjek(madplan_aabne: list[dict], indkob_aabne: list[dict], dag: str, uid: str, beskrivelse: str,

@@ -113,7 +113,7 @@ gratis, og én madplan om ugen ligger langt under den gratis kvote. Det tager om
 
 | Handling | AI-kald |
 |---|---|
-| Ugens madplan (søndag, eller **Lav ny plan nu**) | 1 – og 1 mere, hvis planen ligner sidste uge for meget |
+| Ugens madplan (søndag, eller **Lav ny plan nu**) | 1 – og 1 mere, hvis planen ligner sidste uge for meget eller ikke er hel, og 1 mere, hvis nogle af opskrifterne mangler krydderi, sovs eller forklaring |
 | Svar på lørdagsspørgsmålet (fri tekst) | 1 |
 | Lørdagsspørgsmålet med knapperne (*Alt blev lavet*, *Vælg det, vi sprang over*) | 0 |
 | **Byt ret** (hvert forslag, også **Prøv et andet**) | 1 |
@@ -122,7 +122,7 @@ gratis, og én madplan om ugen ligger langt under den gratis kvote. Det tager om
 | **Drop retten** | 1 |
 | Byt dag, flyt retten, gæster, lager, indkøb, opvasketabs, påmindelser | 0 |
 
-En almindelig uge bruger 2–5 kald. Den gratis kvote er begrænset pr. dag, men ligger langt over det. Er kvoten brugt op, siger
+En almindelig uge bruger 2–6 kald. Den gratis kvote er begrænset pr. dag, men ligger langt over det. Er kvoten brugt op, siger
 appen det og prøver selv igen hver hele time kl. 8–21. Googles daglige kvote nulstilles ved midnat amerikansk vestkysttid – det er
 omkring kl. 9 dansk tid.
 

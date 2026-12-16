@@ -27,6 +27,15 @@ MADPAKKER = {'madpakker': {'description': "Ugens madpakker, én linje pr. hverda
              'madpakke_indkob': {'description': 'Kun det ekstra, der skal købes til madpakkerne, én vare og mængde pr. linje. Tom, hvis intet.',
                                  'required': False, 'selector': {'text': None}}}
 
+def bedre(dage) -> dict:
+    """Omskrevne opskrifter: kun navn, ingredienser, trin og kur-portion pr. dag – tider og resten beholdes fra planen."""
+    return {f"{k}_{f}": BYT_RET[f] for k in dage for f in ("navn", "ingredienser", "min_portion")} | {
+        f"{k}_trin": BYT_RET["trin"] | {"description": "6-10 konkrete trin med varme, tid og mængde, ét element pr. trin – hver del af retten, også sovsen"}
+        for k in dage} | {
+        "ekstra_indkob": {"description": 'Kun det, der skal købes ekstra til de nye opskrifter, ét element pr. vare som "Vare - mængde". Tom liste, hvis intet.',
+                          "required": False, "selector": {"text": {"multiple": True}}}}
+
+
 SVAR = {'forstaaet': {'description': 'Forstod du svaret?', 'required': True, 'selector': {'boolean': {}}},
  'ikke_lavet': {'description': 'Ugedage hvor retten IKKE blev lavet',
                 'required': True,
