@@ -16,8 +16,8 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 - **Ugeplan fra tilbud** – søndag kl. 7 laves ugens 7 aftensmåltider ud fra ugens tilbud (REMA 1000, Lidl, Netto, Bilka, føtex,
   Kvickly, SuperBrugsen, 365discount, MENY, SPAR m.fl.), jeres lager og rester. Starter I midt i ugen, laves den første plan fra
   i dag til søndag. Ugeplanen viser øverst, hvad der er på tilbud, og hvilke varer der går igen i flere retter.
-- **Tilbud med gratis nøgler** – tilbuddene kommer fra ShelfAtlas og Prej med jeres egne gratis nøgler. REMA 1000 virker også uden
-  nøgle. Svarer én kilde ikke, prøves den næste. Uden nøgler laves madplanen uden tilbud (undtagen REMA 1000).
+- **Tilbud uden nøgle** – tilbuddene kommer fra eTilbudsavis (Tjek) og kræver ingen nøgle. Gratis nøgler fra ShelfAtlas og Prej er
+  valgfri og bruges som reserve: svarer én kilde ikke, prøves den næste.
 - **Ét sted eller flere steder** – vælg, om I handler i én butik om ugen (den, hvis tilbud passer bedst), eller om hver tilbudsvare
   skal købes, hvor den er billigst. En butik mere kommer kun med, når den sparer mindst det beløb, I vælger.
 - **Styr næste plan** – markér dage uden aftensmad (ingen, spiser ude, finder selv, rester), lås op til 3 varer, der skal bruges,
@@ -74,9 +74,7 @@ Kort fortalt:
    `custom_components/phome_madplan` til `/config/custom_components/`.
 2. Genstart Home Assistant.
 3. Sæt en AI op, der kan lave opgaver (fx **Google Gemini** med en gratis API-nøgle).
-4. Hent gratis nøgler til tilbuddene fra [ShelfAtlas](https://shelfatlas.com/pricing) og/eller [Prej](https://prej.dk/api)
-   (valgfrit – REMA 1000 virker uden).
-5. **Indstillinger → Enheder og tjenester → Tilføj integration → PHome Madplan**, og tilføj familien med **Tilføj person**.
+4. **Indstillinger → Enheder og tjenester → Tilføj integration → PHome Madplan**, og tilføj familien med **Tilføj person**.
 
 👉 **[Den grundige installationsguide](docs/INSTALLATION.md)** gennemgår hvert trin, også telefoner, påmindelse i butikken, kur,
 opvasker og fejlfinding.
@@ -88,15 +86,17 @@ opvasker og fejlfinding.
 
 **Valgfrit:**
 
-- Gratis nøgler fra ShelfAtlas og Prej til tilbuddene.
+- Gratis nøgler fra ShelfAtlas og Prej som reserve til tilbuddene.
 - Home Assistant-appen på telefonerne (beskeder og påmindelse i butikken).
 
 ## Data og privatliv
 
-- **Tilbud** hentes højst én gang om dagen pr. butik med jeres egne nøgler: tilbudsdata fra [ShelfAtlas](https://shelfatlas.com)
-  (REMA 1000, Lidl, Netto, Bilka, føtex, MENY, SPAR m.fl.) og [Prej](https://prej.dk) (Coop-butikkerne og nemlig). For REMA 1000
-  bruges REMA's egen app som sidste reserve – en uofficiel adgang, som kan ændre sig uden varsel. Der sendes kun butikkens navn,
-  aldrig noget om jer.
+- **Tilbud** hentes højst én gang om dagen pr. butik fra [eTilbudsavis](https://etilbudsavis.dk/agenter) (Tjeks åbne adgang for
+  AI-assistenter). Tilbuddene er lokale, så butikken og hjemmets placering, afrundet til ca. 10 km, sendes med. Tjek gemmer
+  søgningerne, men uden login er de ikke knyttet til jer. Det kan slås fra under ⚙ *Konfigurér* → *Benyt Tjek*.
+- **Reserve til tilbud**: [ShelfAtlas](https://shelfatlas.com) (REMA 1000, Lidl, Netto, Bilka, føtex, MENY, SPAR m.fl.) og
+  [Prej](https://prej.dk) (Coop-butikkerne og nemlig) med jeres egne nøgler. For REMA 1000 bruges REMA's egen app som sidste
+  reserve – en uofficiel adgang, som kan ændre sig uden varsel. Her sendes kun butikkens navn, aldrig noget om jer.
 - **Butikker** til påmindelsen hentes fra OpenStreetMap (Overpass) – kun områdets hjørner sendes, aldrig jeres position. Hvert
   område hentes én gang og huskes en måned.
 - **AI'en** får familiens fornavne og alder, for personer på kur også køn og dagligt kaloriemål, samt jeres lager, basisvarer og
@@ -111,8 +111,8 @@ tal med jeres læge.
 ## English summary
 
 PHome Madplan is a Home Assistant custom integration that plans the family's dinners for the week with an AI (any AI Task
-entity, e.g. Google Gemini on the free tier), based on this week's offers in Danish supermarkets (free keys from ShelfAtlas and
-Prej; REMA 1000 works without a key), your freezer stock and your
+entity, e.g. Google Gemini on the free tier), based on this week's offers in Danish supermarkets (from eTilbudsavis, no key
+needed; optional free keys from ShelfAtlas and Prej as backup), your freezer stock and your
 family's ages – and the staples you pick from a catalogue (sauces, spices, oils, dry goods), which it uses actively without putting
 them on the list. It writes the shopping list by store section, reminds you to thaw meat, asks on Saturday which dishes were not
 made, and pings only the person standing in a grocery store. Optional: diet tracking per person, dishwasher-tab counting and who eats with you each day (fixed absence, calendar or opt-out).

@@ -18,9 +18,9 @@ CONF_SPAR_GRAENSE = "spar_graense"  # flere steder: en butik mere kun, når AI'e
 STANDARD_SPAR = 75
 CONF_BUTIK_KM = "butik_km"  # påmindelse i butikken kun så langt hjemmefra (0 = overalt) – sommerhus: sæt højere
 STANDARD_BUTIK_KM = 30
-CONF_SHELFATLAS = "shelfatlas_noegle"  # husstandens egen gratis nøgle (ugens tilbud); uden nøgle ingen tilbud
+CONF_SHELFATLAS = "shelfatlas_noegle"  # husstandens egen gratis nøgle (ugens tilbud); reserve for Tjek
 CONF_PREJ = "prej_noegle"
-CONF_TJEK = "tjek"  # "Benyt Tjek": kun med brugerens egen tilladelse fra Tjek – standard fra
+CONF_TJEK = "tjek"  # "Benyt Tjek": tilbud fra Tjeks åbne MCP-server, til ved ny opsætning (sender hjemmets omtrentlige placering)
 CONF_TID_HVERDAG = "tid_hverdag"  # maks minutter for en ret mandag–fredag
 CONF_TID_WEEKEND = "tid_weekend"  # maks minutter lørdag og søndag
 STANDARD_TID = (45, 150)  # weekend: en flæskesteg skal kunne nås (14/12; før 60)

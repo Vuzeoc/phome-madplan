@@ -20,11 +20,11 @@
           "moduler": "Modules",
           "shelfatlas_noegle": "ShelfAtlas key (offers)",
           "prej_noegle": "Prej key (offers)",
-          "tjek": "Use Tjek (only with your own permission)"
+          "tjek": "Use Tjek (eTilbudsavis, no key needed)"
         },
         "data_description": {
           "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
-          "butikker": "The stores whose weekly offers the plan is based on (Danish stores; REMA 1000 works without a key, the others need a free key from ShelfAtlas or Prej below). The in-store reminder works in every supermarket and grocery-chain shop – also those not chosen here.",
+          "butikker": "The stores whose weekly offers the plan is based on (Danish stores; most work without a key when Use Tjek below is on). The in-store reminder works in every supermarket and grocery-chain shop – also those not chosen here.",
           "handel": "One place: each week the plan picks the shop whose offers fit the meal plan best (only offer prices are known, not the whole basket). Several places: each offer item is bought where it is cheapest among the chosen shops – only choose shops you are willing to drive to.",
           "spar_graense": "Only with Several places: the plan adds another shop only when the AI estimates it saves at least this much on the week's shopping. 0 = save the most.",
           "butik_km": "The in-store message only comes within this distance of home, so trips don't trigger messages. If you have a summer house, set it high enough to include it. 0 = everywhere.",
@@ -36,9 +36,9 @@
           "spiser_ikke": "Optional. E.g. \"red cabbage, mushrooms, liver\". Never used in the dishes.",
           "allergier": "Optional, separated by commas. E.g. \"nuts, shellfish\". The AI must never use them, and if one of the words still appears in a new plan you get a message. Always read the product labels yourself.",
           "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept.",
-          "shelfatlas_noegle": "Free personal-use key from ShelfAtlas (1,000 requests a month). Offers from REMA 1000, Lidl, Bilka, føtex, MENY, SPAR and more. Without keys only REMA 1000 has offers (from REMA's own app); other stores get a plan without offers.",
-          "prej_noegle": "Free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key.",
-          "tjek": "Only turn on if you have your own permission from Tjek to use their offer data – this is your own responsibility. When on, offers come from Tjek first for every store, with ShelfAtlas, Prej and REMA's app as backup."
+          "shelfatlas_noegle": "Free personal-use key from ShelfAtlas (1,000 requests a month). Offers from REMA 1000, Lidl, Bilka, føtex, MENY, SPAR and more. Optional: used as backup when Use Tjek is on. Without keys and without Use Tjek, only REMA 1000 has offers.",
+          "prej_noegle": "Optional free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key.",
+          "tjek": "When on, offers come first from eTilbudsavis (Tjek's open access for AI assistants) for every store – no key needed. ShelfAtlas, Prej and REMA's app are the backup. Offers are local, so your home's approximate location (about 10 km) is sent along, and Tjek stores the searches without linking them to you."
         },
         "sections": {
           "opvasker": {
@@ -90,11 +90,11 @@
           "moduler": "Modules",
           "shelfatlas_noegle": "ShelfAtlas key (offers)",
           "prej_noegle": "Prej key (offers)",
-          "tjek": "Use Tjek (only with your own permission)"
+          "tjek": "Use Tjek (eTilbudsavis, no key needed)"
         },
         "data_description": {
           "ai_task": "The AI that writes the meal plan. Google Gemini with a free API key is enough.",
-          "butikker": "The stores whose weekly offers the plan is based on (Danish stores; REMA 1000 works without a key, the others need a free key from ShelfAtlas or Prej below). The in-store reminder works in every supermarket and grocery-chain shop – also those not chosen here.",
+          "butikker": "The stores whose weekly offers the plan is based on (Danish stores; most work without a key when Use Tjek below is on). The in-store reminder works in every supermarket and grocery-chain shop – also those not chosen here.",
           "handel": "One place: each week the plan picks the shop whose offers fit the meal plan best (only offer prices are known, not the whole basket). Several places: each offer item is bought where it is cheapest among the chosen shops – only choose shops you are willing to drive to.",
           "spar_graense": "Only with Several places: the plan adds another shop only when the AI estimates it saves at least this much on the week's shopping. 0 = save the most.",
           "butik_km": "The in-store message only comes within this distance of home, so trips don't trigger messages. If you have a summer house, set it high enough to include it. 0 = everywhere.",
@@ -106,9 +106,9 @@
           "spiser_ikke": "Optional. E.g. \"red cabbage, mushrooms, liver\". Never used in the dishes.",
           "allergier": "Optional, separated by commas. E.g. \"nuts, shellfish\". The AI must never use them, and if one of the words still appears in a new plan you get a message. Always read the product labels yourself.",
           "moduler": "Choose the parts you want. Turning one off removes it from the meal plan and the panel – what you entered is kept.",
-          "shelfatlas_noegle": "Free personal-use key from ShelfAtlas (1,000 requests a month). Offers from REMA 1000, Lidl, Bilka, føtex, MENY, SPAR and more. Without keys only REMA 1000 has offers (from REMA's own app); other stores get a plan without offers.",
-          "prej_noegle": "Free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key.",
-          "tjek": "Only turn on if you have your own permission from Tjek to use their offer data – this is your own responsibility. When on, offers come from Tjek first for every store, with ShelfAtlas, Prej and REMA's app as backup."
+          "shelfatlas_noegle": "Free personal-use key from ShelfAtlas (1,000 requests a month). Offers from REMA 1000, Lidl, Bilka, føtex, MENY, SPAR and more. Optional: used as backup when Use Tjek is on. Without keys and without Use Tjek, only REMA 1000 has offers.",
+          "prej_noegle": "Optional free key from Prej (25 requests a day). Offers from the Coop stores (365discount, Kvickly, SuperBrugsen, Brugsen) and nemlig – and used for the other chains when there is no ShelfAtlas key.",
+          "tjek": "When on, offers come first from eTilbudsavis (Tjek's open access for AI assistants) for every store – no key needed. ShelfAtlas, Prej and REMA's app are the backup. Offers are local, so your home's approximate location (about 10 km) is sent along, and Tjek stores the searches without linking them to you."
         },
         "sections": {
           "opvasker": {

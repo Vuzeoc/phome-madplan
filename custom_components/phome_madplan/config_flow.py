@@ -47,7 +47,7 @@ def _hoved_schema(d: dict) -> vol.Schema:
             min=0, max=2000, step=5, unit_of_measurement="km", mode=sel.NumberSelectorMode.BOX)),
         **{vol.Optional(k, description={"suggested_value": d.get(k)}): sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD))
            for k in (CONF_SHELFATLAS, CONF_PREJ)},
-        vol.Required(CONF_TJEK, default=d.get(CONF_TJEK, False)): sel.BooleanSelector(),
+        vol.Required(CONF_TJEK, default=d.get(CONF_TJEK, not d)): sel.BooleanSelector(),  # til ved ny opsætning; en gammel uden valget er fra, til familien siger ja
         vol.Required(CONF_JUSTERING, default=d.get(CONF_JUSTERING, 100)): sel.NumberSelector(sel.NumberSelectorConfig(
             min=50, max=150, step=5, unit_of_measurement="%", mode=sel.NumberSelectorMode.SLIDER)),
         vol.Optional(CONF_FAVORITTER, description={"suggested_value": d.get(CONF_FAVORITTER)}): sel.TextSelector(

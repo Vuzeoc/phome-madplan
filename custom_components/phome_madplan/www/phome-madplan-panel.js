@@ -446,7 +446,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       return bedsteTilbud(udenButik(s, fb), b ? this.tilbud.filter(t => t.butik === b) : this.tilbud); }
     // Kildeangivelse (krav fra ShelfAtlas/Prej) – eller hvordan man får tilbud, når der mangler en nøgle
     _kildeTekst() { const k = this.tilbudKilder || [], u = this.tilbudUden || [];
-      return `<p class="dæmp" style="margin:8px 0 0">${k.length ? `Tilbudsdata fra ${esc(k.join(' og '))}.` : ''}${u.length ? ` Ingen tilbud fra ${esc(u.join(', '))}: tilføj en gratis nøgle fra ${k.length ? 'Prej eller ShelfAtlas' : 'ShelfAtlas eller Prej'} under Indstillinger → Enheder og tjenester → PHome Madplan → Konfigurer.` : ''}</p>`; }
+      return `<p class="dæmp" style="margin:8px 0 0">${k.length ? `Tilbudsdata fra ${esc(k.join(' og '))}.` : ''}${u.length ? ` Ingen tilbud fra ${esc(u.join(', '))}: slå Benyt Tjek til, eller tilføj en gratis nøgle fra ${k.length ? 'Prej eller ShelfAtlas' : 'ShelfAtlas eller Prej'} under Indstillinger → Enheder og tjenester → PHome Madplan → Konfigurer.` : ''}</p>`; }
     // Madplanens varer, der ikke er købt og kun bruges i retten (ikke i de andre) – de kommer af listen, når retten byttes eller droppes
     _kunTil(ret, andre) { return this.L.indkob.filter(i => i.status === 'needs_action' && i.description === 'AI-INDKOB' && !/\(gæster/i.test(i.summary)
       && brugesPaa(i.summary, [ret]).length && !brugesPaa(i.summary, andre).length); }

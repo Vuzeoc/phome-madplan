@@ -1,5 +1,5 @@
-"""Ugens tilbud fra ShelfAtlas og Prej (hver husstand med sin egen gratis nøgle), REMA's egen app (uden nøgle) og – kun når familien selv
-har slået "Benyt Tjek" til (kræver egen tilladelse fra Tjek) – Tjek. Svarene omsættes til
+"""Ugens tilbud fra ShelfAtlas og Prej (hver husstand med sin egen gratis nøgle), REMA's egen app (uden nøgle) og – med "Benyt Tjek"
+slået til, som det er ved en ny opsætning – Tjeks åbne MCP-server (eTilbudsavis, uden nøgle). Svarene omsættes til
 samme form som de gamle Tjek-tilbud (heading, pricing, quantity, run_from, run_till), så panel og prompt er uændrede."""
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ _LOGGER = logging.getLogger(__name__)
 INGEN = "(ingen tilbud fundet)"
 SA, PREJ = "https://api.shelfatlas.com/api/v1/public/catalog/", "https://api.prej.app/v1/"
 REMA = "https://api.digital.rema1000.dk/api/v3/"  # shortcut: REMA-appens API er udokumenteret og kan ændres uden varsel – derfor kun sidste reserve
-TJEK = "https://squid-api.tjek.com/v2/"  # kun med brugerens eget valg og egen tilladelse fra Tjek (opsætningen: "Benyt Tjek")
-NAVN = {"sa": "ShelfAtlas", "prej": "Prej", "rema": "REMA 1000", "tjek": "Tjek"}
+TJEK = "https://etilbudsavis.dk/mcp"  # Tjeks åbne MCP-server (ikke deres API). Kun med "Benyt Tjek" slået til
+NAVN = {"sa": "ShelfAtlas", "prej": "Prej", "rema": "REMA 1000", "tjek": "eTilbudsavis"}
 FRI = {"rema"}  # kilder uden nøgle
 # Kæde (gamle Tjek-id'er bevares som nøgler – de står i brugernes opsætning) → kilder i prioriteret rækkefølge (kilde, slug).
 # Prej har Coop-kædernes aviser, ShelfAtlas resten; den næste er reserve, når en nøgle mangler, kilden fejler eller er tom.
@@ -39,7 +39,10 @@ KILDER = {
     "70d42L": (("sa", "abc-lavpris"),),
     "f6f54": (("sa", "let-koeb"),),
 }
-SIDER = {"sa": 5, "prej": 4, "rema": 5, "tjek": 4}  # shortcut: højst 1000/400 tilbud pr. kæde (gratis-kvoterne: 1000 kald/md og 25 kald/døgn); hæv ved betalt plan
+SIDER = {"sa": 5, "prej": 4, "rema": 5, "tjek": 4}  # shortcut: højst 1000/400 tilbud pr. kæde (gratis-kvoterne: 1000 kald/md og 25 kald/døgn); hæv ved betalt plan. Tjek: sider pr. afdeling
+# Tjeks afdelinger: maden først, for planen får kun de første LOFT tilbud. Resten (tøj, elektronik, blomster …) hentes ikke
+AFDELINGER = ("meat-and-fish", "fruits-and-vegetables", "dairy-and-cold", "colonial", "frozen", "cold-cuts", "bread-and-cakes",
+              "beverages", "snacks-and-candies", "household")
 LOFT = 200  # tilbud pr. butik i prompten (Bilka har ~1850 inkl. nonfood)
 DK = ZoneInfo("Europe/Copenhagen")
 ENHEDER = {"g": ("kg", .001), "kg": ("kg", 1), "ml": ("l", .001), "cl": ("l", .01), "dl": ("l", .1), "l": ("l", 1), "pcs": ("pcs", 1)}
@@ -59,7 +62,7 @@ def _tilbud(navn, pris: float, fra: str, til: str, maengde=None, enhed=None, stk
         si, f = ENHEDER[enhed]
         q = {"size": {"from": maengde, "to": maengde}, "unit": {"symbol": enhed, "si": {"symbol": si, "factor": f}}, "pieces": {"from": stk}}
     pris = round(pris, 2)
-    return {"heading": str(navn)[:120], "pricing": {"price": pris if pris % 1 else int(pris)}, "quantity": q,
+    return {"heading": " ".join(str(navn).split())[:120], "pricing": {"price": pris if pris % 1 else int(pris)}, "quantity": q,
             "run_from": f"{fra}T00:00:00", "run_till": f"{til}T23:59:59"}
 
 
@@ -115,16 +118,32 @@ def fra_prej(o: dict, i_dag: date) -> dict | None:
 
 
 def fra_tjek(o: dict) -> dict | None:
-    """Tjek-tilbud → fælles form. Tiderne er dansk midnat i UTC ('2026-12-13T23:00:00+0000' = 14/12); størrelsen står i quantity."""
+    """Tjek-tilbud → fælles form. Kun avisvarer (ikke fast sortiment) med en pris, alle kan få – "fra"-, app- og medlemspriser har
+    ingen price. Tiderne er dansk midnat i UTC ('2026-12-13T23:00:00+0000' = 14/12); størrelsen er pris ÷ enhedspris."""
     try:
-        pris, fra, til = float(o["pricing"]["price"]), _dk_dag(o["run_from"]), _dk_dag(o["run_till"])
-        q = o.get("quantity") or {}
-        mg, en, stk = (q.get("size") or {}).get("from"), (q.get("unit") or {}).get("symbol"), (q.get("pieces") or {}).get("from") or 1
-    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+        pris, fra, til = float(o["price"]), _dk_dag(o["validFrom"]), _dk_dag(o["validUntil"])
+        up = float(o.get("unitPrice") or 0)
+    except (KeyError, TypeError, ValueError, OverflowError):
         return None
-    if not o.get("heading") or pris <= 0:
+    if not o.get("name") or o.get("source") != "publication" or pris <= 0:
         return None
-    return _tilbud(o["heading"], pris, fra, til, mg, en, stk)
+    return _tilbud(o["name"], pris, fra, til, *_efter_enhedspris(pris, up, {"kilogram": "kg", "liter": "l", "piece": "stk"}.get(o.get("baseUnit"))))
+
+
+def _tjek_kald(bid: str, sted: dict, afdeling: str, side: int) -> dict:
+    """MCP-kaldet (JSON-RPC) efter en side af en afdelings tilbud. sted: {latitude, longitude} – uden sted svarer serveren for København."""
+    # shortcut: kaldes uden MCP's initialize, som serveren ikke kræver (17/12-2026); brug et MCP-bibliotek, hvis den begynder på det
+    return {"jsonrpc": "2.0", "id": side, "method": "tools/call", "params": {"name": "offers_search", "arguments": {
+        "businessIds": [bid], "department": afdeling, "coordinates": sted, "limit": 100, "offset": (side - 1) * 100}}}
+
+
+def _tjek_raekker(svar) -> list | None:
+    """Tilbuddene i MCP-svaret. None ved fejl – den kommer som HTTP 200 med error eller isError."""
+    try:
+        return svar["result"]["structuredContent"]["queries"][0]["offers"]
+    except (KeyError, IndexError, TypeError):
+        _LOGGER.warning("Madplan: tilbud fra eTilbudsavis kunne ikke læses: %s", str(svar)[:200])
+        return None
 
 
 def fra_rema(o: dict) -> dict | None:
@@ -141,33 +160,54 @@ def fra_rema(o: dict) -> dict | None:
     return _tilbud(str(o["name"]).capitalize(), pris, fra, til, *_efter_enhedspris(pris, up, {"ltr": "l"}.get(x.get("compare_unit"), x.get("compare_unit"))))
 
 
-async def hent_kaede(session, k: str, slug: str, noegle: str, i_dag: date) -> list[dict] | None:
-    """Kædens tilbud fra én kilde. None ved fejl (nøgle afvist, kvote brugt, netværk) – så prøves næste kilde eller gårsdagens beholdes."""
+async def _hent(kald, k: str, slug: str):
+    """Svaret på et kald som JSON. None ved fejl (nøgle afvist, kvote brugt, netværk)."""
+    try:
+        async with asyncio.timeout(30):
+            r = await kald
+            if r.status != 200:
+                _LOGGER.warning("Madplan: tilbud fra %s (%s) fejlede: HTTP %s", NAVN[k], slug, r.status)
+                return None
+            return await r.json()
+    except (TimeoutError, aiohttp.ClientError, ValueError) as e:
+        _LOGGER.warning("Madplan: tilbud fra %s (%s) fejlede: %s", NAVN[k], slug, e)
+        return None
+
+
+async def _hent_tjek(session, bid: str, sted: dict) -> list[dict] | None:
+    """Kædens tilbud fra Tjek, afdeling for afdeling. Som hent_kaede: None ved fejl først, det hentede ved fejl midt i."""
+    ud: list[dict] = []
+    for afdeling in AFDELINGER:
+        for side in range(1, SIDER["tjek"] + 1):
+            svar = await _hent(session.post(TJEK, json=_tjek_kald(bid, sted, afdeling, side), headers={"Accept": "application/json, text/event-stream"}), "tjek", bid)
+            raekker = None if svar is None else _tjek_raekker(svar)
+            if not isinstance(raekker, list):
+                return ud or None
+            raekker = [o for o in raekker if isinstance(o, dict)]
+            ud += [t for o in raekker if (t := fra_tjek(o))]
+            if len(raekker) < 100 or raekker[-1].get("source") != "publication":
+                break  # avisvarerne kommer først – resten er butikkens faste sortiment
+    return ud
+
+
+async def hent_kaede(session, k: str, slug: str, noegle, i_dag: date) -> list[dict] | None:
+    """Kædens tilbud fra én kilde (for Tjek er noegle stedet). None ved fejl – så prøves næste kilde eller gårsdagens beholdes."""
+    if k == "tjek":
+        return await _hent_tjek(session, slug, noegle)
     ud: list[dict] = []
     cursor = None
     for side in range(1, SIDER[k] + 1):
         url = (f"{SA}offers?chain_slug={slug}&limit=200" + (f"&cursor={cursor}" if cursor else "") if k == "sa"
                else f"{PREJ}offers?chain={slug}&limit=100&page={side}" if k == "prej"
-               else f"{TJEK}offers?dealer_ids={slug}&country_id=DK&limit=100&offset={(side - 1) * 100}" if k == "tjek"
                else f"{REMA}products?per_page=1000&page={side}")
-        try:
-            async with asyncio.timeout(30):
-                r = await session.get(url, headers={"Authorization": f"Bearer {noegle}"} if noegle and k != "tjek" else {})
-                if r.status != 200:
-                    _LOGGER.warning("Madplan: tilbud fra %s (%s) fejlede: HTTP %s", NAVN[k], slug, r.status)
-                    return ud or None
-                svar = await r.json()
-        except (TimeoutError, aiohttp.ClientError, ValueError) as e:
-            _LOGGER.warning("Madplan: tilbud fra %s (%s) fejlede: %s", NAVN[k], slug, e)
-            return ud or None
-        raekker = svar if k == "tjek" else svar.get("offers" if k == "prej" else "data") if isinstance(svar, dict) else None
+        svar = await _hent(session.get(url, headers={"Authorization": f"Bearer {noegle}"} if noegle else {}), k, slug)
+        raekker = svar.get("offers" if k == "prej" else "data") if isinstance(svar, dict) else None
         if not isinstance(raekker, list):
             return ud or None
-        ud += [t for o in raekker if isinstance(o, dict) and (t := fra_prej(o, i_dag) if k == "prej" else fra_shelfatlas(o) if k == "sa"
-                                                          else fra_tjek(o) if k == "tjek" else fra_rema(o))]
+        ud += [t for o in raekker if isinstance(o, dict) and (t := fra_prej(o, i_dag) if k == "prej" else fra_shelfatlas(o) if k == "sa" else fra_rema(o))]
         if k == "sa" and not (cursor := (svar.get("pagination") or {}).get("cursor")):
             break
-        if k in ("prej", "tjek") and len(raekker) < 100:
+        if k == "prej" and len(raekker) < 100:
             break
         if k == "rema" and side >= ((svar.get("meta") or {}).get("pagination") or {}).get("last_page", 0):
             break

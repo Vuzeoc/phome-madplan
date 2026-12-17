@@ -7,19 +7,18 @@ til en kørende madplan med familie, telefoner og påmindelser. Regn med 15–20
 
 1. Hent PHome Madplan i **Marketplace**, og genstart (afsnit 2).
 2. Sæt **Google Gemini** op med en gratis nøgle fra [Google AI Studio](https://aistudio.google.com/apikey) (afsnit 3).
-3. Hent gratis nøgler til tilbuddene fra [ShelfAtlas](https://shelfatlas.com/pricing) og/eller [Prej](https://prej.dk/api) – **valgfrit**. Vil I ikke oprette nøgler, så spring trinnet over: madplanen laves alligevel – bare af almindelige varer i stedet for ugens tilbud (afsnit 4).
-4. **Tilføj integration → PHome Madplan**: vælg AI, butikker og indsæt nøglerne (afsnit 4).
-5. **Tilføj person** for hvert familiemedlem (afsnit 5). Ti minutter efter kommer den første madplan (afsnit 6).
+3. **Tilføj integration → PHome Madplan**: vælg AI og butikker (afsnit 4). Tilbuddene kræver ingen nøgle.
+4. **Tilføj person** for hvert familiemedlem (afsnit 5). Ti minutter efter kommer den første madplan (afsnit 6).
 
 Hvert trin har billeder, hvor det, du skal trykke på, er markeret med rødt.
 
-**Her får du nøglerne (alle gratis):**
+**Her får du nøglerne (alle gratis – kun den til AI'en er nødvendig):**
 
 | Nøgle | Hent den her | Begynder med | Sættes ind |
 |---|---|---|---|
 | Google Gemini (AI) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) → *Create API key* | `AIza` | Google Gemini-integrationen (afsnit 3) |
-| ShelfAtlas (tilbud) | [shelfatlas.com/pricing](https://shelfatlas.com/pricing) → opret gratis konto | `sa_live_` | PHome Madplan → ⚙ → *Nøgle til ShelfAtlas* (afsnit 4) |
-| Prej (tilbud) | [prej.dk/api](https://prej.dk/api) → *Få gratis nøgle* | `prej_` | PHome Madplan → ⚙ → *Nøgle til Prej* (afsnit 4) |
+| ShelfAtlas (tilbud, valgfri) | [shelfatlas.com/pricing](https://shelfatlas.com/pricing) → opret gratis konto | `sa_live_` | PHome Madplan → ⚙ → *Nøgle til ShelfAtlas* (afsnit 4) |
+| Prej (tilbud, valgfri) | [prej.dk/api](https://prej.dk/api) → *Få gratis nøgle* | `prej_` | PHome Madplan → ⚙ → *Nøgle til Prej* (afsnit 4) |
 
 **Indhold**
 
@@ -49,7 +48,7 @@ Du skal bruge:
 |---|---|
 | **Home Assistant** | 2026.11 eller nyere (Home Assistant OS, Container eller Core). |
 | **En AI** | En integration, der giver en *AI Task*-entitet (`ai_task.…`). Google Gemini er gratis og rigeligt (afsnit 3). |
-| **Nøgler til tilbud** (valgfrit) | Gratis nøgler fra ShelfAtlas og/eller Prej (afsnit 4). REMA 1000 virker uden. |
+| **Nøgler til tilbud** (valgfrit) | Tilbuddene virker uden nøgle. Gratis nøgler fra ShelfAtlas og/eller Prej kan bruges som reserve (afsnit 4). |
 | **Telefoner** (valgfrit) | Home Assistant-appen (Companion) på de telefoner, der skal have beskeder. |
 | **HACS** (valgfrit) | Gør installation og opdateringer nemmere. |
 
@@ -131,22 +130,29 @@ omkring kl. 9 dansk tid.
 
 ## 4. Tilføj PHome Madplan
 
-### Nøgler til tilbuddene (gratis – hent dem først)
+### Tilbuddene
 
-Tilbuddene hentes med jeres egne gratis nøgler. Hver husstand har sin egen, og den gemmes kun i jeres Home Assistant. Du kan
-springe nøglerne over og sætte dem ind senere – **REMA 1000** virker også helt uden nøgle.
+Tilbuddene hentes fra **eTilbudsavis** (Tjek) og kræver ingen nøgle. Det styres af kontakten **Benyt Tjek**, som er slået til ved en
+ny opsætning. Tilbuddene er lokale, så hjemmets placering, afrundet til ca. 10 km, sendes med. Der hentes
+madvarer, drikke, snacks og husholdning – ikke tøj, elektronik og lignende.
 
-> **Ingen nøgler – kun AI:** Det virker. Uden nøgler laver AI'en stadig en hel madplan med opskrifter og indkøbsliste, bare
-> ud fra almindelige varer i de butikker, I har valgt, i stedet for ugens tilbud. Nøglerne kan sættes ind senere under ⚙ *Konfigurér*.
+> **Har I opdateret fra en version før 0.2.13?** Så er jeres valg ikke ændret. Slå **Benyt Tjek** til under ⚙ *Konfigurér*.
+
+ABC Lavpris gav ingen tilbud fra eTilbudsavis, da det blev prøvet i december 2026. Her skal der en ShelfAtlas-nøgle til.
+
+### Nøgler som reserve (valgfrit)
+
+Med en gratis nøgle fra ShelfAtlas eller Prej er der en reserve, hvis eTilbudsavis ikke svarer. Hver husstand har sin egen nøgle,
+og den gemmes kun i jeres Home Assistant. Nøglerne kan også sættes ind senere under ⚙ *Konfigurér*.
 
 | Kilde | Butikker | Sådan får du nøglen |
 |---|---|---|
 | **ShelfAtlas** | REMA 1000, Lidl, Netto, Bilka, føtex, MENY, SPAR, Løvbjerg, ABC Lavpris m.fl. | Opret en gratis konto på [shelfatlas.com](https://shelfatlas.com/pricing) (1.000 kald om måneden, personlig brug). Nøglen begynder med `sa_live_`. |
 | **Prej** | 365discount, Kvickly, SuperBrugsen, Brugsen, nemlig – og også Lidl, Netto, Bilka, føtex, MENY og SPAR (se tabellen nedenfor) | Tryk *Få gratis nøgle* på [prej.dk/api](https://prej.dk/api) (25 kald om dagen). Nøglen begynder med `prej_`. |
 
-**Hvilken nøgle dækker hvilken butik?** Den første kilde bruges; svarer den ikke eller er den tom, prøves den næste.
+**Hvilken nøgle dækker hvilken butik?** eTilbudsavis spørges først, når *Benyt Tjek* er slået til. Svarer den ikke, eller er den tom, prøves kilderne her:
 
-| Butik | Med ShelfAtlas-nøgle | Med Prej-nøgle | Uden nøgle |
+| Butik | Med ShelfAtlas-nøgle | Med Prej-nøgle | Uden nøgle og uden *Benyt Tjek* |
 |---|---|---|---|
 | REMA 1000 | ✔ (først) | ✔ | ✔ (REMA's egen app) |
 | Lidl, Netto, Bilka, føtex, MENY, SPAR, Min Købmand | ✔ (først) | ✔ | – |
@@ -158,7 +164,7 @@ Har I kun **én** nøgle, så tag **ShelfAtlas**, hvis I mest handler i Lidl, Ne
 mest handler i Coop-butikkerne (Kvickly, SuperBrugsen, Brugsen, 365discount). Netto har kun få tilbud hos begge kilder lige nu.
 
 Med begge nøgler er der en reserve: Svarer den ene kilde ikke, eller har den ingen tilbud, prøves den anden. Hver butik hentes højst
-én gang om dagen, så kvoterne rækker langt. Uden nøgler laves madplanen uden tilbud (undtagen REMA 1000).
+én gang om dagen, så kvoterne rækker langt. Uden nøgler og med *Benyt Tjek* slået fra laves madplanen uden tilbud (undtagen REMA 1000).
 
 > **Tip:** Hold nøglerne hemmelige – del dem aldrig i et skærmbillede eller et forum.
 
@@ -176,7 +182,8 @@ Med begge nøgler er der en reserve: Svarer den ene kilde ikke, eller har den in
 |---|---|---|
 | ① | **AI** | Vælg **Google AI Task** fra afsnit 3 (eller din egen AI). |
 | ② | **Tilbudsaviser til madplanen** | Tryk **+ Tilføj** og vælg de butikker, hvis ugetilbud planen skal bygges på – fx REMA 1000 og Lidl. Det påvirker **ikke** påmindelsen i butikken, som virker i alle dagligvarebutikker. |
-| ③ | **Nøgle til ShelfAtlas / Nøgle til Prej** | Indsæt nøglerne fra [shelfatlas.com](https://shelfatlas.com/pricing) og [prej.dk/api](https://prej.dk/api). Felterne må gerne stå tomme. |
+| ③ | **Nøgle til ShelfAtlas / Nøgle til Prej** | Indsæt nøglerne fra [shelfatlas.com](https://shelfatlas.com/pricing) og [prej.dk/api](https://prej.dk/api), hvis I vil have en reserve. Felterne må gerne stå tomme. |
+| | **Benyt Tjek** | Lige under nøglerne. Er den slået til, hentes tilbuddene fra eTilbudsavis uden nøgle. |
 
 ![Vælg AI](billeder/guide/08-vaelg-ai.png)
 
@@ -432,7 +439,7 @@ fryseren frigives.
 | **"AI'en svarede ikke med en hel madplan (…)"** | Årsagen står i parentesen. Den gamle plan er beholdt, og appen prøver selv igen hver hele time kl. 8–21. *Kvoten er brugt op*: vent, den nulstilles i løbet af døgnet. *Nøglen blev afvist*: tjek Gemini-nøglen under **Indstillinger → Enheder & tjenester → Google Gemini**. *Svaret kunne ikke bruges* eller *opskriften til … var ikke hel*: AI'en svarede halvt (beskeden siger, hvad der manglede, fx antal tegn eller FREMGANGSMÅDE) – appen har allerede spurgt én gang til. Tryk **Lav ny plan nu** igen; årsagen står også i loggen (**Indstillinger → System → Logs**). *Tilføj mindst én person*: se afsnit 5. |
 | **"Uventet fejl (…) – prøver igen hver time"** | En fejl i PHome Madplan, ikke i din opsætning. Den gamle plan er beholdt. Opret en fejlrapport under [Issues](https://github.com/Vuzeoc/phome-madplan/issues) med teksten i parentesen og linjerne under *"Madplan: planen kunne ikke laves"* i loggen. Fjern nøgler, før du sender. |
 | **Hvor skal tilbudsnøglen hen?** | **Indstillinger → Enheder & tjenester → PHome Madplan → ⚙** ud for PHome Madplan → felterne **Nøgle til ShelfAtlas** og **Nøgle til Prej** → **Indsend** (se billederne i afsnit 4). |
-| **Ingen tilbudspriser** | Er der en nøgle til butikkens kilde (afsnit 4)? Panelet skriver, hvilke butikker der mangler en nøgle. Ellers svarer kilden ikke lige nu – så bruges gårsdagens tilbud, og der prøves igen i morgen. |
+| **Ingen tilbudspriser** | Er *Benyt Tjek* slået til, eller er der en nøgle til butikkens kilde (afsnit 4)? Panelet skriver, hvilke butikker der mangler en kilde. Ellers svarer kilden ikke lige nu – så bruges gårsdagens tilbud, og der prøves igen i morgen. |
 | **Ingen påmindelse i butikken** | Tjek at *Person* og *Telefon* er valgt, at *Påmindelse i butikken* er krydset af, og at appen må bruge placeringen hele tiden. |
 | **Ingen beskeder overhovedet** | Er **Prøvetilstand** stadig slået til? |
 | **Gamle udgave af panelet** | Genindlæs siden (Ctrl+F5) efter en opdatering. |

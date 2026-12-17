@@ -279,7 +279,9 @@ class Madplan:
     async def tilbud_raa(self, bid: str) -> tuple[list[dict], str | None]:
         """Kædens tilbud og kildens navn – hentet højst én gang om dagen pr. kæde. Fejler en kilde eller er tom, prøves den næste;
         fejler alle, beholdes de forrige til i morgen."""
-        noegler = {"sa": self.entry.data.get(CONF_SHELFATLAS), "prej": self.entry.data.get(CONF_PREJ), "tjek": self.entry.data.get(CONF_TJEK)}
+        # Tjek har ingen nøgle, men skal vide hvor: hjemmets placering afrundet til ca. 10 km (aldrig adressen)
+        sted = {"latitude": round(self.hass.config.latitude, 1), "longitude": round(self.hass.config.longitude, 1)}
+        noegler = {"sa": self.entry.data.get(CONF_SHELFATLAS), "prej": self.entry.data.get(CONF_PREJ), "tjek": sted if self.entry.data.get(CONF_TJEK) else None}
         valg, dag = tilbud.kilder(bid, noegler), self.i_dag().isoformat()
         if not valg:
             return [], None
