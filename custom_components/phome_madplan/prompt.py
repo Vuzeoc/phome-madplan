@@ -128,9 +128,10 @@ def ugeplan(*, uge_start: date, i_dag: date, personer: list[dict], portioner: fl
     for r in madplan:
         if (r.get("description") or "").startswith(AI_RET) and (r.get("due") or "") <= k:
             st = "lavet" if r["status"] == "completed" else ("spises i aften – ikke en rest, ryk den ikke" if r.get("due") == d else "IKKE lavet")
-            dele.append(f"- {r['summary']} [{r.get('due', '')}] ({st}): {ingredienser(r['description']).strip()[:300]}\n")
+            dele.append(f"- {r['summary']} [{r.get('due', '')}] ({st}): {ingredienser(r['description']).replace(' (hjemme)', '').strip()[:300]}\n")  # "(hjemme)" gjaldt sidste uge
     dele.append("Sidste uges indkøbsliste: ")
-    dele += [f"{v['summary']}{' (købt)' if v['status'] == 'completed' else ' (ikke afkrydset)'}; " for v in indkob]
+    dele += [f"{v['summary']}{' (købt)' if v['status'] == 'completed' else ' (ikke afkrydset)'}; " for v in indkob
+             if not v.get("completed") or v["completed"][:10] >= (i_dag - timedelta(days=8)).isoformat()]  # gamle køb er spist
     dele += [T.T_HJEMME, hjemme_linjer, T.T_REGLER]
     if rester.strip() not in ("", "unknown", "unavailable"):
         dele.append(f"Familien har selv skrevet, at dette er hjemme, og det er sikkert: {rester.strip()}\n")

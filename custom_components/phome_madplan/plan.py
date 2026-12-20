@@ -9,6 +9,7 @@ import re
 from datetime import date, timedelta
 
 from . import basis, vare
+from .const import BUTIKKER
 from .uge import NAVNE, NOEGLER, kant, trunc90, unik
 
 AI_RET, AI_VARE = "AI-MADPLAN", "AI-INDKOB"
@@ -58,9 +59,33 @@ def tidligere_uger(uger: list[dict], uge_start: date, favoritter: set[str] | fro
     return ud
 
 
+def _uden_butik(summary: str) -> str:
+    """'REMA 1000 Rødkål - 950 g' → 'Rødkål - 950 g' – opskrifterne skriver bare rødkål."""
+    return re.sub(r"\b(%s)\b" % "|".join(map(re.escape, BUTIKKER.values())), " ", summary, flags=re.I).strip()
+
+
+def _varenavn(summary: str) -> str:
+    return vare.dele(_uden_butik(summary))[0]
+
+
 def _koebte_navne(indkob: list[dict]) -> list[str]:
     """Navnene på madplanens købte varer (afkrydset AI-INDKOB), sammenlignelige med ingredienserne."""
-    return [n for v in indkob if v["status"] == "completed" and _d(v, "description") == AI_VARE and len(n := vare.dele(v["summary"])[0]) >= 3]
+    return [n for v in indkob if v["status"] == "completed" and _d(v, "description") == AI_VARE and len(n := _varenavn(v["summary"])) >= 3]
+
+
+def ikke_koebt(indkob: list[dict], data: dict, varer: list[str], rester: str) -> list[str]:
+    """Madplanens varer, der aldrig blev krydset af, og som de nye retter bruger: de er ikke hjemme og skal på den nye liste,
+    selv om AI'en regnede med dem. Mængden er den, de nye retter skal bruge. Familiens egen note om, hvad der er hjemme, går forud."""
+    linjer = [vare.dele(l) for k in NOEGLER for l in re.split(r"\n|,(?!\d)", ingredienser(data.get(k) or "")) if "fra lager" not in l.lower()]
+    har, ud = {_varenavn(v) for v in varer} | {n for n, _ in vare.hjemme_poster(rester)}, []
+    for v in indkob:
+        if v["status"] == "completed" or _d(v, "description") != AI_VARE or len(n := _varenavn(v["summary"])) < 3 or n in har:
+            continue
+        if brug := [m for x, m in linjer if vare.hel(n, x)]:
+            har.add(n)
+            ens = all(brug) and len({m[1] for m in brug}) == 1
+            ud.append(f"{_uden_butik(v['summary']).split(' - ')[0].strip()} - {vare.tekst(sum(m[0] for m in brug), brug[0][1])}" if ens else v["summary"])
+    return ud
 
 
 def ret_koebt(indkob: list[dict], r: dict) -> list[str]:
@@ -124,6 +149,8 @@ def gentaget(sidste: list[str], data: dict | None) -> list[str]:
 
 def varer(indkobsliste: str | None) -> list[str]:
     s = str(indkobsliste or "").replace("\r", "").strip()
+    # flere varer på én linje kun med mellemrum: "Creme fraiche - 100 g Kartofler - 2 kg" (20/12)
+    s = re.sub(r"( - \d[\d.,]*(?: ?[a-zæøå]+)?(?: \([^)]*\))?) +(?=[A-ZÆØÅ][^\n]*? - \d)", r"\1\n", s)
     # liste på én linje: ", " og "; " deler kun, når hvert stykke har en mængde ("Skinke, kogt - 200 g" er én vare; 1,5 kg har intet
     # mellemrum) – ellers som før kun ". " (der også kan knække "Øko. kartofler")
     stk = re.split(r"[.,;] ", s)

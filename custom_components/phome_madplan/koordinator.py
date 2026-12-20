@@ -34,8 +34,8 @@ SIDE = "/phome-madplan"
 STANDARD = {"svar_givet": False, "afventer": False, "rester": "", "udloeb": "", "rester_gaet": "", "butik": "", "begrundelse": "",
             "svar": "", "svar_status": "", "droppet": [], "historik": [], "vaegt": {}, "fliser": {}, "tabs": None, "tabs_sidst": None, "basis": None, "feedback": [], "faste": [], "madpakker": {},
             "uden_ret": {}, "valg": {"laas": [], "spar": False}, "afmeldt": {}, "ret_port": {}}  # ret_port: ret-id → portioner, retten er skrevet til  # afmeldt: dato → {person-id: spiser med (True/False)}
-# Lørdag: ét tryk – alt blev lavet, eller vælg det, I sprang over, i panelet (fritekst som reserve)
-SVARKNAPPER = [{"action": "MADPLAN_ALT_LAVET", "title": "Alt blev lavet"}, {"action": "URI", "title": "Vælg det, vi sprang over", "uri": f"{SIDE}#svar"},
+# Lørdag: ét tryk – alt eller ingen blev lavet. Nogle af dem: tryk på beskeden, og vælg dem i panelet (fritekst som reserve)
+SVARKNAPPER = [{"action": "MADPLAN_ALT_LAVET", "title": "Alt blev lavet"}, {"action": "MADPLAN_INGEN_LAVET", "title": "Ingen blev lavet"},
                {"action": "MADPLAN_SVAR", "title": "Skriv svar", "behavior": "textInput", "textInputButtonTitle": "Send",
                 "textInputPlaceholder": "fx tirsdag og torsdag, kylling 17/11"}]
 
@@ -505,6 +505,7 @@ class Madplan:
         if flere and (tags := [b for b in hvor.values()]):  # ugens butikker = dem, varerne faktisk står med (flest varer først)
             data["butik"] = " + ".join(sorted(set(tags), key=lambda b: (-tags.count(b), flere.index(b))))
         varer = plan.hjemme_filter(varer, hl, rester, self.basis_aktive())
+        varer += plan.hjemme_filter(plan.ikke_koebt(indkob, data, varer, rester), "", "", self.basis_aktive())
         ll = plan.lager_linjer(data, pk)
         lb = plan.lager_brug(ll, pk, data, us, i_dag)
         nulstil, for_sent, kf = plan.kod_nulstil(pk, lb), plan.kod_for_sent(pk, lb, us), plan.kod_fjernet(varer, pk)
@@ -591,22 +592,24 @@ class Madplan:
         retter = [r["navn"] for r in svar.retter_at_kvittere(self.lister["retter"].alle(), self.i_dag()) if not r["lavet"]]  # markeret som lavet = lavet
         if retter:
             await self.besked("Madplan: blev alt lavet?", "Ikke markeret som lavet:\n" + "\n".join(f"• {r}" for r in retter)
-                              + "\nTryk Alt blev lavet – eller Vælg det, vi sprang over, så kommer varerne med i næste plan.",
+                              + "\nTryk Alt blev lavet eller Ingen blev lavet. Var det kun nogle af dem, så tryk på beskeden, og vælg dem.",
                               {"tag": "madplan_lavet", "actions": SVARKNAPPER, "url": f"{SIDE}#svar", "clickAction": f"{SIDE}#svar"}, slags="loerdag")
 
     async def paamind(self) -> None:
         mangler = svar.mangler(self.lister["retter"].alle("needs_action"), self.i_dag())
         await self.besked("Madplanen venter på jer", ("Den nye madplan laves først, når ugens retter er krydset af, eller I har svaret, hvad der er "
-                          "tilbage. Mangler:\n" + "\n".join(mangler)).strip(),
+                          "tilbage. Mangler:\n" + "\n".join(mangler) + "\nBlev ingen af dem lavet, så tryk Ingen blev lavet.").strip(),
                           {"tag": "madplan_lavet", "actions": SVARKNAPPER, "url": f"{SIDE}#svar", "clickAction": f"{SIDE}#svar"}, slags="loerdag")
 
     async def behandl_svar(self, tekst_: str | None, alt: bool = False, ikke_valgt: list[str] | None = None,
-                           hjemme: list[str] | None = None, udloeb_valgt: dict | None = None) -> str:
+                           hjemme: list[str] | None = None, udloeb_valgt: dict | None = None, ingen: bool = False) -> str:
         """Lørdagssvaret: AI'en tolker fritekst → ikke lavede dage, rester og udløbsdatoer. Uklare svar ændrer intet.
-        Valgt i panelet (ikke_valgt + hjemme + udløb pr. vare) bruges som det er – uden AI."""
+        Valgt i panelet (ikke_valgt + hjemme + udløb pr. vare) bruges som det er – uden AI. ingen = ingen af de åbne retter blev lavet."""
         R, i_dag = self.lister["retter"], self.i_dag()
         t = svar.tekst(tekst_)
         retter = svar.retter_at_kvittere(R.alle(), i_dag)
+        if ikke_valgt is None and not alt and (ingen or svar.uden_indhold(t)):  # intet at tilføje: det, der ikke er krydset af, blev ikke lavet
+            ikke_valgt = [r["dag"] for r in retter if not r["lavet"]]
         ikke, rester, udloeb = [], (self.t["rester"] if alt else ""), (self.t["udloeb"] if alt else "")
         if ikke_valgt is not None and not alt:
             ikke = [d.lower() for d in ikke_valgt]
@@ -684,8 +687,8 @@ class Madplan:
 
     async def _svarknap(self, ev: Event) -> None:
         a = ev.data.get("action")
-        if a in ("MADPLAN_SVAR", "MADPLAN_ALT_LAVET"):
-            await self.behandl_svar(ev.data.get("reply_text"), a == "MADPLAN_ALT_LAVET")
+        if a in ("MADPLAN_SVAR", "MADPLAN_ALT_LAVET", "MADPLAN_INGEN_LAVET"):
+            await self.behandl_svar(ev.data.get("reply_text"), a == "MADPLAN_ALT_LAVET", ingen=a == "MADPLAN_INGEN_LAVET")
             await self.besked("Madplan", self.t["svar_status"], slags="loerdag")
 
     async def lager_paamind(self) -> None:

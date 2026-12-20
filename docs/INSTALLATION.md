@@ -114,7 +114,7 @@ gratis, og én madplan om ugen ligger langt under den gratis kvote. Det tager om
 |---|---|
 | Ugens madplan (søndag, eller **Lav ny plan nu**) | 1 – og 1 mere, hvis planen ligner sidste uge for meget eller ikke er hel, og 1 mere, hvis nogle af opskrifterne mangler krydderi, sovs eller forklaring |
 | Svar på lørdagsspørgsmålet (fri tekst) | 1 |
-| Lørdagsspørgsmålet med knapperne (*Alt blev lavet*, *Vælg det, vi sprang over*) | 0 |
+| Lørdagsspørgsmålet med knapperne (*Alt blev lavet*, *Ingen blev lavet*, eller valgt i panelet) | 0 |
 | **Byt ret** (hvert forslag, også **Prøv et andet**) | 1 |
 | **Ret retten** (fx *uden rødkål* – samme ret, kun ændringen; hvert forsøg) | 1 |
 | **Én ret af det, vi har** | 1 |
@@ -283,7 +283,7 @@ Beskederne er:
 | Besked | Hvornår |
 |---|---|
 | Ny madplan klar | Når planen er lavet (søndag kl. 7, eller når I laver den). |
-| Lørdagsspørgsmålet | Lørdag kl. 19: hvilke retter blev ikke lavet? Tryk *Alt blev lavet*, *Vælg det, vi sprang over* eller skriv et svar. |
+| Lørdagsspørgsmålet | Lørdag kl. 19: hvilke retter blev ikke lavet? Tryk *Alt blev lavet* eller *Ingen blev lavet*, vælg retterne i panelet, eller skriv et svar. |
 | Påmindelse om at krydse af | Hver time kl. 8–21, hvis planen venter på svar. |
 | Tag kød op | Kl. 19 dagen før (eller 2 dage før), når en ret bruger noget fra fryseren. |
 | Påmindelse i butikken | Når man har stået i en dagligvarebutik i 3 minutter (afsnit 8). |

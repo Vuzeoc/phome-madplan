@@ -30,6 +30,11 @@ def tekst(svar) -> str:
     return "" if t.lower() in ("unknown", "unavailable", "none") else t
 
 
+def uden_indhold(t: str) -> bool:
+    """Svaret er kun tegn, fx "." eller "-" – skrevet for at komme videre."""
+    return bool(t) and not any(c.isalnum() for c in t)
+
+
 def tolk(ai: dict | None) -> tuple[bool, list[str], str, str]:
     """AI'ens svar → (forstået, ikke_lavet, rester, udløb). Forkerte typer = ikke forstået / tomt."""
     d = ai if isinstance(ai, dict) else {}

@@ -41,7 +41,7 @@ SVAR = {'forstaaet': {'description': 'Forstod du svaret?', 'required': True, 'se
                 'required': True,
                 'selector': {'select': {'multiple': True,
                                         'options': ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag']}}},
- 'rester': {'description': 'Varer hjemme fra ikke-lavede retter inkl. udløbsdato på kød/fisk',
+ 'rester': {'description': 'Varer, familien selv skriver, at de har hjemme, inkl. udløbsdato på kød/fisk – tom, hvis svaret ikke nævner varer',
             'required': True,
             'selector': {'text': {}}},
  'udloeb': {'description': 'Udløbsdatoer på kød/fisk som vare=ÅÅÅÅ-MM-DD adskilt af semikolon, tom hvis ingen',

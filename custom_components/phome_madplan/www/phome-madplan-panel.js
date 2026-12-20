@@ -496,9 +496,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       // kun mens svaret mangler: lørdag aften, til I har svaret – eller når den nye plan venter på svaret (14/12: stod fremme efter svaret)
       const lørdag = new Date().getDay() === 6 && new Date().getHours() >= 19;
       const svar = (lørdag && !st.svar_givet && (ikkeKvit.length || st.svar_status)) || st.afventer ? `<section class="kort rav" id="svar"><p class="et">${ik('mdi:message-text-outline')}Hvilke retter fik I ikke lavet?${st.afventer ? '<span class="pill or">Ny plan venter</span>' : ''}</p>
-        ${st.svar_status ? `<p class="stor">${esc(st.svar_status)}</p>` : `<p class="dæmp">1. Tryk på hver ret, I <b>ikke</b> fik lavet (tryk igen for at fortryde).<br>2. Tryk <b>Send</b> under retterne. Dem, I ikke trykker på, regnes som lavet.<br>Fik I lavet det hele? Tryk <b>Alt blev lavet</b>. Varerne til sprungne retter kommer med i næste plan${st.afventer ? ', som laves, så snart I har svaret' : ''}.</p>`}
+        ${st.svar_status ? `<p class="stor">${esc(st.svar_status)}</p>` : `<p class="dæmp">1. Tryk på hver ret, I <b>ikke</b> fik lavet (tryk igen for at fortryde).<br>2. Tryk <b>Send</b> under retterne. Dem, I ikke trykker på, regnes som lavet.<br>Fik I lavet det hele? Tryk <b>Alt blev lavet</b>.${ikkeKvit.length ? ' Fik I ikke lavet nogen af dem? Tryk <b>Ingen blev lavet</b> (fersk kød og fisk, I har købt, regnes så som kasseret).' : ''} Varerne til sprungne retter kommer med i næste plan${st.afventer ? ', som laves, så snart I har svaret' : ''}.</p>`}
         ${this._valgtSvar(ikkeKvit)}
-        <div class="knapper" style="margin-top:10px"><button class="knap sek lille" data-alt>${ik('mdi:check-all')}Alt blev lavet</button></div>
+        <div class="knapper" style="margin-top:10px"><button class="knap sek lille" data-alt>${ik('mdi:check-all')}Alt blev lavet</button>${ikkeKvit.length ? `<button class="knap sek lille" data-ingen>${ik('mdi:close')}Ingen blev lavet</button>` : ''}</div>
         <details style="margin-top:10px"><summary class="dæmp">Skriv selv i stedet</summary><form class="felt" data-form="svar"><input name="svar" placeholder="fx tirsdag og torsdag, kylling 17/12" aria-label="Jeres svar"><button class="knap">Send</button></form></details></section>` : '';
       const kort = r ? (() => {
         const f = felter(r.description), lavet = r.status === 'completed', hv = hvorfor(r, this.L.lager, st.butik), mp = kurPortioner(f['MIN PORTION'], this._kur().map(x => x.attributes.navn)).map(([n, t]) => [n, (t.match(/(\d{3,4})\s*kcal/) || [])[1]]).filter(x => x[1]);
@@ -860,6 +860,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       if (d.brugt) { this._luk(); const p = this.L.lager.find(x => x.uid === d.brugt); if (!await this._todo('update_item', LISTE.lager, {item: p.uid, status: 'completed'})) return;
         return this._toast(`${p.summary} er brugt`, () => this._todo('update_item', LISTE.lager, {item: p.uid, status: 'needs_action'})); }
       if (d.alt !== undefined) return this._svar({alt: true});
+      if (d.ingen !== undefined) return this._svar({svar: '-'});  // kun tegn = det, der ikke er krydset af, blev ikke lavet
       if (d.lavplan) { if (d.lavplan === 'spørg') this.S.bekræftPlan = true; else if (d.lavplan === 'nej') this.S.bekræftPlan = false;
         else { this.S.bekræftPlan = false; this.S.travl = true; this._vis(); const r = await this._kald('lav_plan', {}, true).catch(() => null); this.S.travl = false; if (r) this._toast(r.resultat); }
         return this._vis(); }

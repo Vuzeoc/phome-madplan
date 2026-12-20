@@ -43,7 +43,7 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 - **Hvem spiser med (valgfri)** – fast fravær pr. person (fx hver anden uge fredag–tirsdag), en kalender pr. person eller afmelding
   i panelet. Opskrifter og indkøb laves til dem, der spiser med den dag.
 - **Lørdagsspørgsmålet** – lørdag kl. 19 spørger den, hvilke retter der ikke blev lavet, så resterne kommer med i næste uge. Ét tryk
-  på "Alt blev lavet" er nok, eller vælg det, I sprang over.
+  på "Alt blev lavet" eller "Ingen blev lavet" er nok, eller vælg det, I sprang over.
 - **Byt dag, byt ret, ret retten, gæster og "én ret af det, vi har"** – AI'en foreslår, I bestemmer. *Ret retten* beholder
   dagens ret og ændrer kun det, I skriver, fx "uden rødkål".
 - **Flyt eller drop dagens ret** – bliver det ikke til noget i aften, kan retten flyttes eller droppes. Ved drop foreslår AI'en,
