@@ -31,8 +31,8 @@ def tekst(svar) -> str:
 
 
 def uden_indhold(t: str) -> bool:
-    """Svaret er kun tegn, fx "." eller "-" – skrevet for at komme videre."""
-    return bool(t) and not any(c.isalnum() for c in t)
+    """Svaret er kun skilletegn, fx "." eller "-" – skrevet for at komme videre. 👍 og "?" er et svar og går til AI'en."""
+    return bool(t) and not t.strip(" .,;:-–—_")
 
 
 def tolk(ai: dict | None) -> tuple[bool, list[str], str, str]:
@@ -56,7 +56,7 @@ def status(ikke_lavet: list[str], rester: str) -> str:
 
 
 def ikke_forstaaet(t: str) -> str:
-    return f'Forstod ikke "{t}". Intet er ændret. Skriv fx "tirsdag og torsdag, kylling 17/11" eller tryk Alt er lavet.'[:255]
+    return f'Forstod ikke "{t}". Intet er ændret. Skriv fx "tirsdag og torsdag, kylling 17/11" eller tryk Alt blev lavet.'[:255]
 
 
 def prompt(i_dag, retter: list[dict], tekst_: str, rester: str, udloeb: str) -> str:

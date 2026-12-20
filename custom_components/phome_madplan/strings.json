@@ -307,7 +307,7 @@
           "description": "Fx \"tirsdag og torsdag blev ikke lavet, kylling udløber 17/11\"."
         },
         "alt": {
-          "name": "Alt er lavet",
+          "name": "Alt blev lavet",
           "description": "Krydser alle ugens retter af."
         },
         "ikke": {
@@ -471,20 +471,6 @@
         "kg": {
           "name": "Vægt",
           "description": "I kg."
-        }
-      }
-    },
-    "importer": {
-      "name": "Importér fra gamle lister",
-      "description": "Engangsflytning fra todo.madplan, todo.kodlager og todo.indkobsliste_2. Læser kun de gamle lister.",
-      "fields": {
-        "overskriv": {
-          "name": "Overskriv",
-          "description": "Erstat appens lister, selv om de ikke er tomme."
-        },
-        "vaegt_person": {
-          "name": "Vægt til person",
-          "description": "Id på personen på kur, der får de gamle vejninger."
         }
       }
     },

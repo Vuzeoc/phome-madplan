@@ -474,20 +474,6 @@
         }
       }
     },
-    "importer": {
-      "name": "Import from old lists",
-      "description": "One-off move from todo.madplan, todo.kodlager and todo.indkobsliste_2. Only reads the old lists.",
-      "fields": {
-        "overskriv": {
-          "name": "Overwrite",
-          "description": "Replace the app's lists even if they are not empty."
-        },
-        "vaegt_person": {
-          "name": "Weight for person",
-          "description": "Id of the person on a diet who gets the old weigh-ins."
-        }
-      }
-    },
     "tabs_koebt": {
       "name": "Dishwasher tabs bought",
       "description": "Adds the number bought and removes Opvasketabs from the shopping list.",

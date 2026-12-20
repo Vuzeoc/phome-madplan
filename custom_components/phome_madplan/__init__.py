@@ -7,6 +7,7 @@ from pathlib import Path
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from homeassistant.components import frontend, panel_custom
@@ -21,6 +22,7 @@ STI = f"/{DOMAIN}_static"
 PANEL = "phome-madplan"
 
 PLATFORMS = ["sensor", "todo"]
+DATAFILER = ("retter", "indkob", "lager", "tilstand", "tilbud")
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -63,3 +65,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if ok and "frontend" in hass.config.components:
             frontend.async_remove_panel(hass, PANEL, warn_if_unknown=False)
         return ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Slettes integrationen, slettes også dens data (lister, vægt, tilbud) – ellers lå de stadig på disken og i alle nye backupper."""
+    for n in DATAFILER:
+        await Store(hass, 1, f"{DOMAIN}.{n}").async_remove()

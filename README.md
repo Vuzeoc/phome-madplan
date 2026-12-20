@@ -100,7 +100,8 @@ opvasker og fejlfinding.
 - **Butikker** til påmindelsen hentes fra OpenStreetMap (Overpass) – kun områdets hjørner sendes, aldrig jeres position. Hvert
   område hentes én gang og huskes en måned.
 - **AI'en** får familiens fornavne og alder, for personer på kur også køn og dagligt kaloriemål, samt jeres lager, basisvarer og
-  indkøbsliste – men aldrig fødselsdato, vægt eller højde.
+  indkøbsliste. Den får også det, I selv skriver ind: allergier og det, I ikke kan lide, favoritter, feedback på retter, hvem der
+  spiser med hvilke dage, og jeres svar om ugens retter. Den får aldrig fødselsdato, vægt eller højde fra appens felter.
 - Alt andet bliver i jeres Home Assistant.
 
 Kalorietallet er et vejledende estimat og ikke rådgivning. Det gælder ikke ved graviditet eller amning. Ved sygdom eller medicin:

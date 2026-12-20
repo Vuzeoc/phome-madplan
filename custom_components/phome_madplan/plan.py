@@ -60,8 +60,9 @@ def tidligere_uger(uger: list[dict], uge_start: date, favoritter: set[str] | fro
 
 
 def _uden_butik(summary: str) -> str:
-    """'REMA 1000 Rødkål - 950 g' → 'Rødkål - 950 g' – opskrifterne skriver bare rødkål."""
-    return re.sub(r"\b(%s)\b" % "|".join(map(re.escape, BUTIKKER.values())), " ", summary, flags=re.I).strip()
+    """'REMA 1000 Rødkål - 950 g' og 'Rødkål - 950 g (REMA 1000)' → 'Rødkål - 950 g' – opskrifterne skriver bare rødkål."""
+    b = "|".join(map(re.escape, BUTIKKER.values()))
+    return " ".join(re.sub(rf"\(\s*(?:{b})\s*\)|\b(?:{b})\b", " ", summary, flags=re.I).split())
 
 
 def _varenavn(summary: str) -> str:
@@ -73,18 +74,50 @@ def _koebte_navne(indkob: list[dict]) -> list[str]:
     return [n for v in indkob if v["status"] == "completed" and _d(v, "description") == AI_VARE and len(n := _varenavn(v["summary"])) >= 3]
 
 
-def ikke_koebt(indkob: list[dict], data: dict, varer: list[str], rester: str) -> list[str]:
-    """Madplanens varer, der aldrig blev krydset af, og som de nye retter bruger: de er ikke hjemme og skal på den nye liste,
-    selv om AI'en regnede med dem. Mængden er den, de nye retter skal bruge. Familiens egen note om, hvad der er hjemme, går forud."""
-    linjer = [vare.dele(l) for k in NOEGLER for l in re.split(r"\n|,(?!\d)", ingredienser(data.get(k) or "")) if "fra lager" not in l.lower()]
-    har, ud = {_varenavn(v) for v in varer} | {n for n, _ in vare.hjemme_poster(rester)}, []
+def _fra_lager(linje: str) -> bool:
+    """Ingrediensen kommer fra en pakke: '(fra lager [3])', '[3]', '(lager, på køl)' eller '(fra fryseren)'."""
+    return bool(re.search(r"(?i)\bfra lager|\(lager|fra fryseren|\[\d+\]", linje))
+
+
+def _ingredienslinjer(data: dict) -> list[str]:
+    return [l for k in NOEGLER for l in re.split(r"\n|,(?!\d)", ingredienser(beskrivelse(str(data.get(k) or "")))) if l.strip()]
+
+
+def ikke_koebt(indkob: list[dict], data: dict, varer: list[str]) -> list[str]:
+    """Det, der mangler på den nye liste af madplanens varer, som aldrig blev krydset af, og som de nye retter bruger: de er ikke
+    hjemme, selv om AI'en regnede med dem. Mængden er de nye retters (minus det, der allerede står på listen). Det, familien selv har
+    skrevet er hjemme, trækkes fra bagefter (hjemme_filter). Er en anden af planens linjer med samme navn købt, er varen købt.
+    shortcut: kun hele ord og FLERTAL – 'fløde' og 'madlavningsfløde' er to varer; udvid FLERTAL, når et ord dukker op."""
+    linjer = [vare.dele(l) for l in _ingredienslinjer(data) if not _fra_lager(l)]
+    navne, paa = {x for x, _ in linjer}, [vare.dele(_uden_butik(v)) for v in varer]
+    set_ = {_varenavn(v["summary"]) for v in indkob if v["status"] == "completed" and _d(v, "description") in (AI_VARE, AI_MADPAKKE)}
+
+    def daekket(x: str) -> bool:  # 'Beauvais rødkål' på listen dækker 'rødkål' – men 'søde kartofler' ikke 'kartofler', når retterne bruger begge
+        return any(h == x or (h and h not in navne and (vare.hel(h, x) or vare.hel(x, h))) for h, _ in paa)
+
+    ud = []
     for v in indkob:
-        if v["status"] == "completed" or _d(v, "description") != AI_VARE or len(n := _varenavn(v["summary"])) < 3 or n in har:
+        n = _varenavn(v["summary"])
+        if v["status"] == "completed" or _d(v, "description") not in (AI_VARE, AI_MADPAKKE) or not n or n in set_:
             continue
-        if brug := [m for x, m in linjer if vare.hel(n, x)]:
-            har.add(n)
-            ens = all(brug) and len({m[1] for m in brug}) == 1
-            ud.append(f"{_uden_butik(v['summary']).split(' - ')[0].strip()} - {vare.tekst(sum(m[0] for m in brug), brug[0][1])}" if ens else v["summary"])
+        set_.add(n)
+        har = [m for h, m in paa if h == n]
+        if not (brug := [m for x, m in linjer if (x == n if har else vare.hel(n, x) and not daekket(x))]):
+            continue
+        if all(brug + har) and len({m[1] for m in brug + har}) == 1 and brug[0][1] in ("g", "ml", "stk"):
+            if (tal := sum(m[0] for m in brug) - sum(m[0] for m in har)) > 0:
+                ud.append(f"{_uden_butik(v['summary']).split(' - ')[0].strip()} - {vare.tekst(tal, brug[0][1])}")
+        elif not har:  # '1 tsk karry' siger intet om, hvor meget man køber: linjen som før
+            ud.append(_uden_butik(v["summary"]))
+    return ud
+
+
+def flet_varer(varer: list[str], nye: list[str]) -> list[str]:
+    """Listen med de nye varer – lagt sammen med en linje, der allerede har varen i samme enhed."""
+    ud = list(varer)
+    for v in nye:
+        i = next((i for i, x in enumerate(ud) if vare.laeg_sammen(x, v)), None)
+        ud[len(ud) if i is None else i:len(ud) if i is None else i + 1] = [v if i is None else vare.laeg_sammen(ud[i], v)]
     return ud
 
 
@@ -92,7 +125,7 @@ def ret_koebt(indkob: list[dict], r: dict) -> list[str]:
     """Rettens ingredienslinjer, der er købt (hele ord – 'løg' er ikke 'hvidløg'); aldrig kød fra lageret."""
     kobt = _koebte_navne(indkob)
     return [l.strip() for l in re.split(r"\n|,(?!\d)", ingredienser(r["description"]))
-            if l.strip() and "fra lager" not in l.lower()
+            if l.strip() and not _fra_lager(l)
             and any(vare.hel(n, vare.norm(l)) for n in kobt)]
 
 
@@ -149,12 +182,12 @@ def gentaget(sidste: list[str], data: dict | None) -> list[str]:
 
 def varer(indkobsliste: str | None) -> list[str]:
     s = str(indkobsliste or "").replace("\r", "").strip()
-    # flere varer på én linje kun med mellemrum: "Creme fraiche - 100 g Kartofler - 2 kg" (20/12)
-    s = re.sub(r"( - \d[\d.,]*(?: ?[a-zæøå]+)?(?: \([^)]*\))?) +(?=[A-ZÆØÅ][^\n]*? - \d)", r"\1\n", s)
     # liste på én linje: ", " og "; " deler kun, når hvert stykke har en mængde ("Skinke, kogt - 200 g" er én vare; 1,5 kg har intet
     # mellemrum) – ellers som før kun ". " (der også kan knække "Øko. kartofler")
     stk = re.split(r"[.,;] ", s)
     linjer = (s if "\n" in s else "\n".join(stk) if all(re.search(r"\d", x) for x in stk) else s.replace(". ", "\n")).split("\n")
+    # flere varer på én linje kun med mellemrum: "Creme fraiche - 100 g Kartofler - 2 kg" (20/12)
+    linjer = re.sub(r"( - \d[\d.,]*(?: ?(?:[a-zæøå]+|[LG]|KG|ML|CL|DL|STK|Stk))?(?: \([^)]*\))*) +(?=[A-ZÆØÅ][^\n]*? - \d)", r"\1\n", "\n".join(linjer)).split("\n")
     return [s for s in (x.strip(" .-•") for x in linjer) if s and not re.match(r"(?i)(ingen|intet)\b", s)]
 
 
@@ -288,9 +321,20 @@ def kod_for_sent(pakker: list[dict], brug: list[dict], uge_start: date) -> list[
     return ud
 
 
-def kod_fjernet(vareliste: list[str], pakker: list[dict]) -> list[str]:
-    """Kødvarer, der fjernes fra indkøbslisten, når der er et lager."""
-    return [v for v in vareliste if KOED_VARE.search(v) and not IKKE_KOED_VARE.search(v)] if pakker else []
+def lager_raekker(pakker: list[dict], dage: tuple[str, ...]) -> bool:
+    """Kødpakkerne rækker til ugen (mindst 5, eller én pr. dag i en kort uge): så kommer alt kød fra dem. Ellers købes resten."""
+    return sum(bool(KOED_VARE.search(p["summary"]) and not IKKE_KOED_VARE.search(p["summary"])) for p in pakker) >= max(1, min(5, len(dage)))
+
+
+def kod_fjernet(vareliste: list[str], pakker: list[dict], data: dict | None = None) -> list[str]:
+    """Kødvarer, der fjernes fra indkøbslisten, når der er et lager. data = planen, når pakkerne ikke rækker til ugen: så fjernes kun det
+    kød, opskrifterne alene tager fra pakkerne."""
+    koed = [v for v in vareliste if KOED_VARE.search(v) and not IKKE_KOED_VARE.search(v)] if pakker else []
+    if data is None:
+        return koed
+    linjer = _ingredienslinjer(data)
+    bruger = lambda v, fra: any(_fra_lager(l) == fra and vare.hel(_varenavn(v), vare.norm(l)) for l in linjer)  # noqa: E731
+    return [v for v in koed if bruger(v, True) and not bruger(v, False)]
 
 
 def udloeb_kontrol(data: dict, udloeb: str, uge_start: date) -> tuple[dict, str]:
@@ -336,7 +380,9 @@ FELTER = re.compile(r"\.?\s*(FORBEREDELSESTID|TILBEREDNINGSTID|SAMLET TID|INGRED
 def beskrivelse(tekst: str) -> str:
     """Opskriften som den gemmes: felterne på egne linjer, og FREMGANGSMÅDE stavet ens (opskriftssiderne læser dem)."""
     # .strip(): HA's skabeloner fjerner altid mellemrum i enderne af resultatet
-    return (f"{AI_RET}\n" + re.sub(r"(?m)^FREMGANG\w*M\wDE:", "FREMGANGSMÅDE:", FELTER.sub(lambda m: f"\n{m.group(1).upper()}:", tekst))).strip()
+    t = (f"{AI_RET}\n" + re.sub(r"(?m)^FREMGANG\w*M\wDE:", "FREMGANGSMÅDE:", FELTER.sub(lambda m: f"\n{m.group(1).upper()}:", tekst))).strip()
+    # AI'en skriver nogle gange ingredienserne på én linje med punktum imellem (prøven 20/12): hver på sin egen linje
+    return re.sub(r"(?<=\nINGREDIENSER:)[\s\S]*?(?=\.?\s*FREMGANG|\n[A-ZÆØÅ ]{6,}:|$)", lambda m: re.sub(r"\.\s+(?=[A-ZÆØÅ])", "\n", m[0]), t)
 
 
 def ret_titel(noegle: str, tekst: str, i_dag: date) -> str:
@@ -388,7 +434,7 @@ def kod_uden_lager(data: dict, linjer: list[str], pakker: list[dict]) -> list[st
     brugt = {str(x).split(":")[0].strip().lower() for x in linjer}
     return [ret_navn(str(data[k])) for k, d in zip(NOEGLER, NAVNE) if pakker and d.lower() not in brugt and any(
         KOED_VARE.search(x) and not IKKE_KOED_VARE.search(x) and "lager" not in x.lower()
-        for x in re.split(r",(?!\d)|\n", str(data.get(k) or "").split("FREMGANGSMÅDE:")[0].split("INGREDIENSER:")[-1]))]
+        for x in re.split(r",(?!\d)|\n", beskrivelse(str(data.get(k) or "")).split("FREMGANGSMÅDE:")[0].split("INGREDIENSER:")[-1]))]
 
 
 def lager_besked(linjer: list[str], brug: list[dict], fjernet: list[str], for_sent: list[str], uden: list[str] = ()) -> str:

@@ -338,7 +338,9 @@ Alle · Fryser · Køleskab · Skab · Basisvarer. Tryk **Tilføj vare** på en 
 - **Fryser** – navn, antal pakker, mængde pr. pakke og optøning (1 eller 2 døgn, eller "steges frosne"). Flere pakker gemmes hver
   for sig, men vises samlet (fx *Hakket svinekød · 2 pakker à 500 g · 1 reserveret til torsdag*). **Vis pakker** viser hver pakke med
   **Tag op** og **Ret** (navn, mængde, placering). Madplanen reserverer pakkerne til ugens retter og minder jer om at tage dem op – byttes
-  en dag eller en ret, følger reservationen med.
+  en dag eller en ret, følger reservationen med. Har I mindst fem pakker kød på lageret (færre i en kort uge), kommer ugens kød
+  derfra. Har I færre, bruges de først, og resten af kødet kommer på indkøbslisten. Appen kender pakkerne på navnet, fx *hakket
+  oksekød*, *koteletter* eller *kylling*. Fisk tæller ikke med.
 - **Køleskab og skab** – navn, mængde og evt. udløbsdato, så varen planlægges før den udløber.
 
 ![Lager](billeder/lager.png)
@@ -448,5 +450,7 @@ Log: **Indstillinger → System → Logfiler**, og søg på `madplan`. Tryk **Vi
 
 ## 15. Afinstallation
 
-1. **Indstillinger → Enheder og tjenester → PHome Madplan → ⋮ → Slet**. Lister, sensorer og sidepanel forsvinder.
+1. **Indstillinger → Enheder og tjenester → PHome Madplan → ⋮ → Slet**. Lister, sensorer og sidepanel forsvinder, og
+   madplanens egne data (madplan, indkøbsliste, lager, vægt og tilbud) slettes fra Home Assistant. Det kan ikke fortrydes. Gamle
+   backupper har dem stadig.
 2. Fjern den i HACS (eller slet mappen `custom_components/phome_madplan`), og genstart.

@@ -88,10 +88,6 @@ registrer_vaegt:
   fields:
     person: {required: true, selector: {text: {}}}
     kg: {required: true, selector: {number: {min: 30, max: 300, step: 0.1, unit_of_measurement: kg, mode: box}}}
-importer:
-  fields:
-    overskriv: {default: false, selector: {boolean: {}}}
-    vaegt_person: {selector: {text: {}}}
 tabs_koebt:
   fields:
     antal: {required: true, default: 40, selector: {number: {min: 1, max: 1000, step: 1, unit_of_measurement: stk, mode: box}}}

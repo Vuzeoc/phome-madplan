@@ -10,12 +10,12 @@ import re
 ENHED = {"g": ("g", 1), "gram": ("g", 1), "kg": ("g", 1000), "ml": ("ml", 1), "cl": ("ml", 10), "dl": ("ml", 100), "l": ("ml", 1000),
          "liter": ("ml", 1000), "stk": ("stk", 1)}
 # tal (evt. 1,5 eller 8-12), og en enhed, der står alene (ikke "g" i "gulerod")
-MAENGDE = re.compile(r"(?<![\w%,.\-])(?:\d+\s*[×x]\s*)?(\d+(?:[.,]\d+)?)(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*(kg|gram|g|ml|cl|dl|liter|l|stk|spsk|tsk|dåser|dåse|pakker|pakke|"
+MAENGDE = re.compile(r"(?<![\w%,.\-])(?:(?P<gange>\d+)\s*[×x]\s*)?(?P<tal>\d+(?:[.,]\d+)?)(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*(?P<enhed>kg|gram|g|ml|cl|dl|liter|l|stk|spsk|tsk|dåser|dåse|pakker|pakke|"
                      r"bundter|bundt|fed|poser|pose|glas|knivspids)?\.?(?![\wæøå%\-])", re.I)
 STOERRELSE = {"stor", "store", "lille", "små", "mellemstor", "mellemstore", "ca", "ca.", "à"}
 FLERTAL = {"tomater": "tomat", "gulerødder": "gulerod", "kartofler": "kartoffel", "peberfrugter": "peberfrugt", "agurker": "agurk",
            "citroner": "citron", "æbler": "æble", "pærer": "pære", "bananer": "banan", "porrer": "porre", "champignoner": "champignon",
-           "squasher": "squash", "auberginer": "aubergine", "limefrugter": "lime", "rødløg": "rødløg", "æg": "æg"}
+           "squasher": "squash", "avocadoer": "avocado", "courgetter": "courgette", "appelsiner": "appelsin", "auberginer": "aubergine", "limefrugter": "lime", "rødløg": "rødløg", "æg": "æg"}
 TJEK = "tjek lager"
 
 
@@ -37,7 +37,7 @@ def maengde(tekst: str) -> tuple[float, str] | None:
     m = MAENGDE.search(str(tekst))
     if not m:
         return None
-    tal, enhed = float(m.group(1).replace(",", ".")), (m.group(2) or "stk").lower()
+    tal, enhed = float(m["tal"].replace(",", ".")) * int(m["gange"] or 1), (m["enhed"] or "stk").lower()
     enhed = {"dåser": "dåse", "pakker": "pakke", "bundter": "bundt", "poser": "pose"}.get(enhed, enhed)
     grund, faktor = ENHED.get(enhed, (enhed, 1))
     return tal * faktor, grund

@@ -10,7 +10,6 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
 
@@ -19,7 +18,6 @@ from .const import BUTIKKER, DOMAIN
 from .koordinator import Madplan
 
 DAG = vol.In(["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"])
-GAMLE = {"retter": "todo.madplan", "lager": "todo.kodlager", "indkob": "todo.indkobsliste_2"}
 
 
 def _mp(hass: HomeAssistant, skriver: bool = False) -> Madplan:
@@ -225,48 +223,6 @@ def registrer(hass: HomeAssistant) -> None:
     async def butikker(c: ServiceCall):
         return await _mp(hass).butikker_naer()
 
-    async def importer(c: ServiceCall):
-        """Engangsflytning fra de gamle lister og hjælpere. Læser kun – de gamle lister og hjælpere røres ikke."""
-        mp = _mp(hass, True)
-        if any(l.punkter for l in mp.lister.values()) and not c.data["overskriv"]:
-            raise ServiceValidationError("Appens lister er ikke tomme. Brug overskriv, hvis de skal erstattes.")
-        antal = {}
-        for noegle, gammel in GAMLE.items():
-            if hass.states.get(gammel) is None:
-                continue
-            r = await hass.services.async_call("todo", "get_items", {"entity_id": gammel, "status": ["needs_action", "completed"]},
-                                               blocking=True, return_response=True)
-            l = mp.lister[noegle]
-            l.punkter = [{k: (v[:10] if k == "due" else v) for k, v in p.items() if k in ("uid", "summary", "status", "description", "due", "completed")}
-                         for p in r[gammel]["items"]]
-            await l._gem()  # noqa: SLF001
-            antal[noegle] = len(l.punkter)
-        st = lambda e: (s.state if (s := hass.states.get(e)) and s.state not in ("unknown", "unavailable") else None)  # noqa: E731
-        for felt, e in (("rester", "input_text.madplan_rester"), ("udloeb", "input_text.madplan_udloeb"), ("rester_gaet", "input_text.madplan_rester_gaet"),
-                        ("butik", "input_text.madplan_butik"), ("svar_status", "input_text.madplan_svar_status")):
-            if (v := st(e)) is not None:
-                mp.t[felt] = v
-        if (v := st("counter.opvasketabs")) is not None:  # den gamle tæller
-            mp.t["tabs"] = int(float(v))
-        for felt, e in (("svar_givet", "input_boolean.madplan_svar_givet"), ("afventer", "input_boolean.madplan_afventer_kvittering")):
-            if (v := st(e)) is not None:
-                mp.t[felt] = v == "on"
-        if (h := hass.states.get("sensor.madplan_historik")) and isinstance(h.attributes.get("uger"), list):
-            mp.t["historik"] = h.attributes["uger"][:4]
-        if pid := c.data.get("vaegt_person"):
-            if not any(p["id"] == pid and p["kur"] for p in mp.personer()):
-                raise ServiceValidationError("vaegt_person skal være en person på kur (personens id fra opsætningen)")
-            v = {}
-            for felt, e in (("seneste", "input_number.vaegt_seneste"), ("seneste_dato", "input_datetime.vaegt_seneste_dato"),
-                            ("forrige", "input_number.vaegt_forrige"), ("forrige_dato", "input_datetime.vaegt_forrige_dato")):
-                if (x := st(e)) is not None:
-                    v[felt] = float(x) if "dato" not in felt else x[:10]
-            mp.t["vaegt"][pid] = v
-        await mp._gem()  # noqa: SLF001
-        return {"importeret": antal}
-
-    async_register_admin_service(hass, DOMAIN, "importer", importer, vol.Schema(
-        {vol.Optional("overskriv", default=False): cv.boolean, vol.Optional("vaegt_person"): cv.string}), SupportsResponse.OPTIONAL)
     S = SupportsResponse
     for navn, f, schema, svar_ in (
         ("lav_plan", lav_plan, {}, S.OPTIONAL),
@@ -300,7 +256,7 @@ def registrer(hass: HomeAssistant) -> None:
         ("lager_taget_op", lager_taget_op, {vol.Required("uid"): cv.string}, S.NONE),
         ("lager_ret", lager_ret, {vol.Required("uid"): cv.string, vol.Optional("navn"): cv.string, vol.Optional("maengde"): cv.string,
                                   vol.Optional("sted"): vol.In(lager.STEDER), vol.Optional("optoening"): vol.In(["1", "2", "frost"]),
-                                  vol.Optional("udloeb"): cv.date}, S.NONE),
+                                  vol.Optional("udloeb"): vol.Any(None, cv.date)}, S.NONE),
         ("tabs_koebt", tabs_koebt, {vol.Required("antal"): vol.All(vol.Coerce(int), vol.Range(1, 1000))}, S.NONE),
         ("tabs_saet", tabs_saet, {vol.Required("antal"): vol.All(vol.Coerce(int), vol.Range(0, 1000))}, S.NONE),
         ("afmeld", afmeld, {vol.Required("person"): cv.string, vol.Required("dato"): cv.date, vol.Optional("spiser_med", default=False): cv.boolean}, S.NONE),
