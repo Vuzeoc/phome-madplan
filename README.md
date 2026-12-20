@@ -70,7 +70,8 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 
 Kort fortalt:
 
-1. Installér via HACS som *custom repository* (`https://github.com/Vuzeoc/phome-madplan`, type *Integration*) – eller kopiér
+1. Søg efter **PHome Madplan** i HACS (Marketplace), og tryk **Download**. Kan du ikke finde den, så tilføj
+   `https://github.com/Vuzeoc/phome-madplan` som *custom repository* (type *Integration*). Du kan også kopiere
    `custom_components/phome_madplan` til `/config/custom_components/`.
 2. Genstart Home Assistant.
 3. Sæt en AI op, der kan lave opgaver (fx **Google Gemini** med en gratis API-nøgle).
