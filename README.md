@@ -5,8 +5,8 @@
 
 ---
 
-PHome Madplan laver hver søndag en aftensmadplan for hele ugen ud fra tilbudsaviserne i de butikker, I vælger, det I har i
-fryseren, og hvad familien spiser. Den skriver indkøbslisten sorteret efter butikkens afdelinger, minder jer om at tage kød op af
+PHome Madplan laver hver søndag en madplan for hele ugen ud fra tilbudsaviserne i de butikker, I vælger, det I har i
+fryseren, og hvad familien spiser. Planen har aftensmad hver dag og, hvis I vil, madpakker og faste varer til morgenmad og frokost. Den skriver indkøbslisten sorteret efter butikkens afdelinger, minder jer om at tage kød op af
 fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangler noget.
 
 ![I aften](docs/billeder/i-aften.png)
@@ -112,7 +112,7 @@ tal med jeres læge.
 
 ## English summary
 
-PHome Madplan is a Home Assistant custom integration that plans the family's dinners for the week with an AI (any AI Task
+PHome Madplan is a Home Assistant custom integration that plans the family's meals for the week – dinners and, if you want, packed lunches and breakfast/lunch staples – with an AI (any AI Task
 entity, e.g. Google Gemini on the free tier), based on this week's offers in Danish supermarkets (from eTilbudsavis, no key
 needed; optional free keys from ShelfAtlas and Prej as backup), your freezer stock and your
 family's ages – and the staples you pick from a catalogue (sauces, spices, oils, dry goods), which it uses actively without putting
