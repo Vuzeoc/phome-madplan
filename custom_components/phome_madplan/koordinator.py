@@ -220,7 +220,7 @@ class Madplan:
         """Smagsregler (altid) og familiens feedback til AI'en – ens i ugeplan og byt ret (én ret: kun smag)."""
         kur = any(p.get("kur") for p in self.personer())
         return "\n".join(x for x in (prompt.hensyn_tekst(self.entry.data.get(CONF_SPISER_IKKE, ""), self.entry.data.get(CONF_ALLERGIER, "")),
-                                     prompt.SMAG, prompt.OPSKRIFT, prompt.GRUNDRET if kur else "",
+                                     prompt.SMAG, prompt.SPRAEL, prompt.OPSKRIFT, prompt.GRUNDRET if kur else "",
                                      prompt.feedback_tekst(self.t["feedback"]) if feedback else "") if x)
 
     async def feedback(self, uid: str, slags: str) -> bool:
@@ -556,7 +556,7 @@ class Madplan:
         tl = tilbud.plan_linjer({b: (await self.tilbud_raa(b))[0] for b in valgte}, i_dag)
         _LOGGER.info("Madplan: tilbud hentet for %s: %s tilbud", us, sum(len(x) for x in tl.values()))
         madplan, indkob = R.alle(), I.alle()
-        sidste = plan.sidste_uges_retter(madplan, i_dag)
+        sidste = plan.sidste_uge(madplan, i_dag, self.t["historik"], us)
         # droppede retter tæller som ikke lavede: deres købte varer er hjemme (kød/fisk kun med en sidste dag)
         dr = self.t["droppet"]
         hl = "\n".join(x for x in (plan.hjemme_linjer(indkob, madplan, i_dag),
@@ -578,7 +578,7 @@ class Madplan:
                                indkob=indkob, hjemme_linjer=hl, rester=rester, pakker=pk,
                                tidligere_uger=plan.tidligere_uger(self.t["historik"], us, {f["ret"] for f in self.t["feedback"] if f["type"] == "favorit"}), favoritter=self.entry.data.get(CONF_FAVORITTER, ""),
                                dage=dage, basisvarer=self.basis_aktive(), tider=self.tider(), uden=uden, dag_portioner=dag_port, flere=bool(self.flere_butikker()), graense=int(self.entry.data.get(CONF_SPAR_GRAENSE, STANDARD_SPAR)),
-                               ekstra="\n".join(x for x in (self.ekstra(), prompt.valg_tekst(self.t["valg"]["laas"], self.t["valg"]["spar"])) if x))
+                               ekstra="\n".join(x for x in (self.ekstra(), prompt.valg_tekst(self.t["valg"]["laas"], self.t["valg"]["spar"]), prompt.ny_ret_tekst(sidste)) if x))
         struktur = {k: v for k, v in copy.deepcopy(ai_struktur.UGEPLAN).items() if k not in uge.NOEGLER or k in plan_dage}
         hverdage = [uge.NAVNE[uge.NOEGLER.index(k)] for k in dage if uge.NOEGLER.index(k) < 5]
         faste_navne = [b["navn"] for b in self.t["faste"]] if self.modul("faste") else []  # hjemme eller allerede på listen
@@ -589,18 +589,18 @@ class Madplan:
         struktur["butik"]["description"] = (f"Ugens butikker adskilt med ' + ' (fx '{' + '.join(flere[:2])}') – kun blandt {', '.join(flere)}." if flere
                                             else f"Den valgte butik for ugen – præcis {' eller '.join(BUTIKKER[b] for b in valgte)}.")
         data = await self.ai("Familiens ugentlige madplan", tekst, struktur)
-        if g := plan.gentaget(sidste, data):
+        if g := plan.ligner(sidste, data):
             _LOGGER.warning("Madplanen gentog sidste uges retter (%s). Spørger igen.", ", ".join(g))
             data = await self.ai("Familiens ugentlige madplan (nyt forsøg)", f"{tekst}\n\nVIGTIGT, NYT FORSØG: Dit første forslag gentog disse "
-                                 f"retter fra sidste uge: {', '.join(g)}. Lav en helt ny plan, hvor INGEN ret ligner sidste uges retter: "
-                                 f"{', '.join(sidste)}.", struktur) or data
+                                 f"retter fra de sidste uger: {', '.join(g)}. Lav en helt ny plan, hvor INGEN ret ligner disse: "
+                                 f"{', '.join(sidste)}. Kødet fra pakkerne må gerne være det samme, men i en anden slags ret med andet tilbehør.", struktur) or data
         har_hjemme = bool(pk or rester.strip() or hl.strip())
         if data is not None and not g and not self._afvist and (fejl := plan.plan_fejl(data, plan.varer(data.get("indkobsliste")), plan_dage, har_hjemme=har_hjemme)):
             _LOGGER.warning("Madplan: AI-svaret blev afvist (%s, %d tegn). Spørger igen.", fejl, len(str(data)))
             data = await self.ai("Familiens ugentlige madplan (nyt forsøg)", f"{tekst}\n\nVIGTIGT, NYT FORSØG: Dit første svar blev afvist, fordi "
                                  f"{fejl}. Skriv HVER dag som en hel opskrift med retten, INGREDIENSER med mængder, FREMGANGSMÅDE i trin og "
                                  "portionerne som i formatet ovenfor – og indkøbslisten med én vare og mængde på hver linje.", struktur) or data
-        stadig = plan.gentaget(sidste, data)
+        stadig = plan.ligner(sidste, data)
         varer = plan.varer((data or {}).get("indkobsliste"))
         aarsag = (self.ai_fejl or "intet svar") if data is None else plan.plan_fejl(data, varer, plan_dage, har_hjemme=har_hjemme)
         if aarsag:
@@ -691,7 +691,7 @@ class Madplan:
         for tag in ("madplan_lavet", "madplan_uge"):  # knapperne gjaldt den gamle uge
             await self.besked(None, "clear_notification", {"tag": tag}, slags="loerdag")
         if stadig:
-            await self.besked("Madplanen ligner sidste uge", f"Selv efter et nyt forsøg minder disse retter om sidste uge: {', '.join(stadig)}. "
+            await self.besked("Madplanen ligner de sidste uger", f"Selv efter et nyt forsøg minder disse retter om dem, I lige har fået: {', '.join(stadig)}. "
                               "Lav madplanen igen, hvis I vil have nye.", slags="plan")
         butik = str(data.get("butik") or "?").strip()
         await self.besked(f"Ny madplan klar · handl i {butik}", f"Familiens madplan for {f'ugen fra {us.isoformat()}' if not fra else uge.NAVNE[fra].lower() + ' til søndag'} er klar. "

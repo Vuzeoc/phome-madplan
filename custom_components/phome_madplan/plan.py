@@ -20,7 +20,7 @@ KOED = re.compile("kød|kylling|okse|svine|kalkun|laks|torsk|fisk|skinke|bacon|p
 FISK = re.compile("(fisk|rødspætt|torsk|laks|kuller|sej|rødfisk|makrel|sild|ørred|pangasius|rejer|tun)")
 KOED_VARE = re.compile("(?i)(kød|kylling|svine|okse|kalv|flæsk|medister|kotelet|mørbrad|schnitzel|fars|bøf|grydesteg|ribbensteg|"
                        "underlår|gullasch|nugget|skinke|bacon|pølse|" + VILDT + ")")
-IKKE_KOED_VARE = re.compile("(?i)(bouillon|fond|pålæg|brød|sauce|sovs|andefedt|gåsefedt)")
+IKKE_KOED_VARE = re.compile("(?i)(bouillon|fond|pålæg|brød|sauce|sovs|andefedt|gåsefedt|cocktailpølse)")  # cocktailpølser er pift, ikke rettens kød
 
 
 def er_koed(t: str) -> bool:
@@ -214,6 +214,45 @@ def gentaget(sidste: list[str], data: dict | None) -> list[str]:
     return unik(ud)
 
 
+# Hvad retten er bygget af, læst i navnet: kødet og det, det serveres i eller med. "Tomatsauce med pasta" og "tomat-flødepasta" har ingen
+# ord til fælles, men er samme ret (28/12: hakket kød med tomat og pasta fire uger i træk).
+KOED_SLAGS = {"hakket": r"hakke[td]|kødsovs|kødsauce|bolognese|millionbøf|lasagne|fars|frikadelle|karbonade|kødbolle", "kylling": r"kylling|nugget",
+              "pølse": r"medister|pølse", "gryde": r"gullasch|gryderet|\bgryde", "kotelet": r"kotelet", "mørbrad": r"mørbrad", "schnitzel": r"schnitzel",
+              "strimler": r"strimler|skinkekød|(?<!hakket )(svine|okse|kalve)kød|\bi tern",
+              "flæsk": r"flæsk|ribben", "bøf": r"hakkebøf|\bbøf|burger|entrecote|\bsteak", "and": r"\band(e\w*)?\b", "fisk": FISK.pattern}
+TIL_SLAGS = {"pasta": r"pasta|spaghetti|lasagne|bolognese|penne|makaroni|kødsovs|kødsauce", "tomat": r"tomat|kødsovs|bolognese|lasagne", "ris": r"\bris\b|risret|risotto",
+             "nudler": r"nudel|nudler|\bwok", "mos": r"mos\b", "flødekartofler": r"flødekartof", "kartofler": r"(?<!fløde)kartof(?!felmos)",
+             "rodfrugter": r"gulerod|gulerødder|rodfrugt", "suppe": r"suppe", "burger": r"burger", "tortilla": r"taco|wrap|tortilla|burrito|fajita|enchilada", "pizza": r"pizza",
+             "hel i ovnen": r"helsteg|ovnsteg|\bhel kylling"}
+
+
+def _slags(navn: str, ord_: dict[str, str]) -> set[str]:
+    return {s for s, m in ord_.items() if re.search(m, navn.lower())}
+
+
+def fars_i_tomat(navn: str) -> bool:
+    """Hakket kød i tomat eller med pasta – den ret, AI'en griber til, når den ikke får andet at vide."""
+    return "hakket" in _slags(navn, KOED_SLAGS) and bool(_slags(navn, TIL_SLAGS) & {"tomat", "pasta"})
+
+
+def ligner(sidste: list[str], data: dict | None) -> list[str]:
+    """Nye retter, der er for tæt på sidste uges: navnet ligner, eller det er samme slags kød med samme tilbehør."""
+    gamle = [(_slags(o, KOED_SLAGS), _slags(o, TIL_SLAGS)) for o in sidste]
+    navne = [ret_navn(str((data or {}).get(k) or "")) for k in NOEGLER]
+    ens = gentaget(sidste, data)
+    return [n for n in unik(navne) if n in ens or any(_slags(n, KOED_SLAGS) & k and _slags(n, TIL_SLAGS) & t for k, t in gamle)]
+
+
+def sidste_uge(madplan: list[dict], i_dag: date, historik: list[dict], us: date) -> list[str]:
+    """Det, planen ikke må ligne: sidste uges retter – også dem, der ikke blev lavet, for deres kød skal bruges i en ny ret. Kun en ikke lavet
+    ret uden råt kød må rykkes med uændret. Fars i tomat eller pasta må ikke komme igen, så længe den står i historikken (4 uger)."""
+    holdbar = {r["summary"].split(" - ", 1)[-1].strip() for r in madplan if _er_ret(r) and r["status"] == "needs_action" and not any(
+        er_koed(x) and not IKKE_KOED_VARE.search(x) for x in ingredienser(r["description"]).split(","))}
+    sidst = (us - timedelta(days=7)).isoformat()
+    return unik([*sidste_uges_retter(madplan, i_dag), *(x for u in historik for x in u["retter"]
+                                                          if (u["uge"] == sidst or fars_i_tomat(x)) and x not in holdbar)])
+
+
 def varer(indkobsliste: str | None) -> list[str]:
     s = str(indkobsliste or "").replace("\r", "").strip()
     # liste på én linje: ", " og "; " deler kun, når hvert stykke har en mængde ("Skinke, kogt - 200 g" er én vare; 1,5 kg har intet
@@ -264,6 +303,10 @@ SOVS = re.compile(r"(?i)sovs|sauce|fløde|fraiche|dressing|yoghurt|skyr|tomat|bo
                   r"ketchup|so[jy]a|teriyaki|hummus|guacamole|tzatziki")
 
 
+# Det, der gør en ret med hakket kød i tomat eller pasta sjov at spise (28/12: "tam og kedelig … det mangler noget spræl").
+PIFT = re.compile(r"(?i)majs|cocktailpølse|bacon|\bost\b|\w+ost\b|mozzarella|parmesan|cheddar|\bfeta|oliven|peberfrugt|champignon|squash|spinat|bønne|"
+                  r"nacho|tortillachips|syltede|sprøde|ristede løg|pesto|ananas")
+
 # "smørdampede kartofler" i navnet: tilberedningen og det, den gælder
 METODE = re.compile(r"(\w*(damp|bag|steg|rist|glaser|mariner|grill|brais|gratin|karamel|sauter|stuv)\w*) (\w{5,})")
 
@@ -281,6 +324,8 @@ def tynde_opskrifter(data: dict) -> dict[str, list[str]]:
         trin = re.split(r"(?:^|\s)\d+[.)]\s", frem)[1:]
         if f := [n for n, d in (("mindst to smagsgivere ud over salt og peber", sum(1 for x in ing if SMAGSGIVER.search(x)) < 2),
                                 ("en sovs, dressing eller dip", not SOVS.search(" ".join([navn, *ing, frem]))),
+                                ("mindst to ting, der giver retten spræl (fx majs, cocktailpølser, peberfrugt eller revet ost)",
+                                 fars_i_tomat(navn) and sum(1 for x in ing if PIFT.search(x)) < 2),
                                 ("6-10 trin, der forklarer hver del", len(trin) < 6)) if d] + [
                 f"et trin, der siger, hvordan man laver {m[0]} {m[2]} (eller et enklere navn)" for m in METODE.findall(navn)
                 if any(m[2][:5] in x for x in ing) and not any(m[2][:5] in x and m[1] in x for x in trin)]:

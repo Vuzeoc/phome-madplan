@@ -35,11 +35,11 @@ T_REGLER = (
 )
 T_LAGER = (
     '\n'
-    'KØDLAGER (midlertidigt, til det er spist – går forud for reglerne om variation og tilbud, når det gælder kød): Familien har kødpakker hjemme. Alt kød og fjerkræ i ugens retter skal komme fra disse pakker:\n'
+    'KØDLAGER (midlertidigt, til det er spist – går forud for tilbud og bestemmer, hvilket kød der bruges, men ikke retten: den skal stadig være ny): Familien har kødpakker hjemme. Alt kød og fjerkræ i ugens retter skal komme fra disse pakker:\n'
 )
 T_LAGER_REGLER = (
     '\n'
-    '- Køb IKKE kød, fjerkræ, pølser eller bacon, så længe der er pakker. Fisk må købes til højst én ret om ugen.\n'
+    '- Køb IKKE kød, fjerkræ, pølser eller bacon, så længe der er pakker (cocktailpølser som pift er i orden). Fisk må købes til højst én ret om ugen.\n'
     '- TILBUD PÅ KØD: Spring alle tilbud på kød, fjerkræ (også and, gås og kalkun), vildt, pølser og bacon over, uanset prisen – kødet kommer fra pakkerne. Tilbuddene gælder kun grønt, tilbehør, mejerivarer og den ene fiskeret.\n'
     '- Brug 5-6 pakker om ugen. En pakke rækker til én ret; to pakker i samme ret er i orden, hvis mængden kræver det. Skriv pakkens mængde i INGREDIENSER.\n'
     '- Pakker på køl har en udløbsdato: brug hver af dem senest på den dato, den der udløber først, bruges først. Udløber en pakke efter ugens sidste dag, må den vente til næste uge.\n'

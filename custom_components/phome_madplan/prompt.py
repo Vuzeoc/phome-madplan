@@ -167,6 +167,13 @@ SMAG = ("SMAG: Hver ret skal smage af noget. Byg en aromatisk base (fx løg, hvi
         "have en sovs, dressing eller dip til, med egne ingredienser og egne trin (fx brun sovs, flødesovs, persillesovs eller en kold dressing). "
         "Afslut med syre eller friske urter, hvor det passer. Brug først de smagsgivere, familien har hjemme (basisvarerne), og køb højst 2 nye smagsgivere om ugen. Retterne skal stadig være børnevenlige: noget stærkt kan stå ved siden "
         "af. Skriv alle smagsgivere i ingredienserne med mængde, og brug dem i fremgangsmåden.")
+SPRAEL = ("SPRÆL: Hver ret skal have noget, der gør den sjov at spise, ud over kød, sovs og kartofler eller pasta – fx majs, cocktailpølser, revet "
+          "ost, peberfrugt, syltede agurker, sprøde løg, salsa eller nachos. Skriv det i ingredienserne med mængde, og brug det i "
+          "fremgangsmåden.\nFARS OG HAKKET KØD kan blive til meget andet end tomatsovs: frikadeller, karbonader, krebinetter, hakkebøffer, boller i karry, "
+          "farsbrød med ost, forloren hare, fyldte peberfrugter, köfte med tzatziki, svenske kødboller, asiatiske kødboller med nudler, wok, "
+          "burgere, tacos, burritos, pitabrød, pizza, biksemad, cottage pie, moussaka, kålfad eller tærte. Vælg en ny slags hver gang, og lav aldrig to "
+          "ens i samme uge. Fars i tomatsovs eller med pasta må højst komme én gang hver 4. uge, og så med mindst to ting, der giver spræl "
+          "(fx majs og cocktailpølser).")
 FEEDBACK = {"igen": "Vil gerne have igen (tidligst 4 uger efter, i en ny udgave)",
             "favorit": "Familiefavoritter – må gerne komme igen allerede efter 2 uger (aldrig to uger i træk)", "kedelig": "Var for kedelige – giv retter i den stil mere smag",
             "lang": "Tog for lang tid – vælg hurtigere retter i den stil", "boern": "Børnene kunne lide"}
@@ -191,6 +198,14 @@ OPSKRIFT = ("OPSKRIFTERNE: FORBEREDELSESTID er den tid, man selv arbejder (snitt
             "(fx 300 g af et bæger på 500 g), så brug gerne resten i en anden ret samme uge.")
 GRUNDRET = ("ÉN GRUNDRET: Personer på kur spiser samme ret som resten af familien. Tilpas kun mængden og tilbehøret i MIN PORTION "
             "(fx mere grønt og mindre ris, pasta eller kartofler) – lav aldrig en særret.")
+
+
+def ny_ret_tekst(sidste: list[str]) -> str:
+    """Sidst i prompten, for lageret og de ikke lavede retter trak ellers sidste uges retter med ind (28/12: 4 af 5 lignede)."""
+    return ("DE HAR FÅET FOR NYLIG – familien vil slet ikke have noget, der ligner dem, så kort efter: " + ", ".join(sidste) + ".\nEn ret ligner, når "
+            "det er samme slags kød med samme tilbehør, også under et nyt navn. Det gælder også, når kødet kommer fra en pakke, eller retten "
+            "ikke blev lavet: brug kødet i en HELT anden slags ret med andet tilbehør. Blev kyllingelår med gulerødder ikke lavet, så lav fx "
+            "kylling i karry med ris. Eneste undtagelse er en ikke lavet ret uden råt kød og rå fisk, som rykkes med.") if sidste else ""
 
 
 def bedre_tekst(opskrifter: dict[str, str], fejl: dict[str, list[str]], indkob: str, basisvarer: list[str] | None, ekstra: str) -> str:
