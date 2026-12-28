@@ -21,6 +21,15 @@ FISK = re.compile("(fisk|rødspætt|torsk|laks|kuller|sej|rødfisk|makrel|sild|�
 KOED_VARE = re.compile("(?i)(kød|kylling|svine|okse|kalv|flæsk|medister|kotelet|mørbrad|schnitzel|fars|bøf|grydesteg|ribbensteg|"
                        "underlår|gullasch|nugget|skinke|bacon|pølse|" + VILDT + ")")
 IKKE_KOED_VARE = re.compile("(?i)(bouillon|fond|pålæg|brød|sauce|sovs|andefedt|gåsefedt)")
+
+
+def er_koed(t: str) -> bool:
+    """Kød eller fisk, der ikke holder sig: ingrediensen, rettens vare eller det, familien har skrevet. Fisk på dåse tæller ikke."""
+    t = t.lower()
+    return bool(KOED.search(t) or (KOED_VARE.search(t) and not IKKE_KOED_VARE.search(t)) or re.search(r"\bgris|\blever", t)
+                or (any(map(FISK.match, t.split())) and not re.search("dåse|glas", t)))
+
+
 BRUGES = re.compile(r"Bruges (\d{4}-\d{2}-\d{2}): ([^\n]+)")
 
 
@@ -134,8 +143,33 @@ def hjemme_linjer(indkob: list[dict], madplan: list[dict], i_dag: date) -> str:
     k, linjer = kant(i_dag).isoformat(), []
     for r in madplan:
         if _er_ret(r) and r["status"] != "completed" and _d(r, "due") < k:
-            linjer += [f"- {l} ({r['summary'].split(' - ')[0]})" for l in ret_koebt(indkob, r) if not KOED.search(l.lower())]
+            linjer += [f"- {l} ({r['summary'].split(' - ')[0]})" for l in ret_koebt(indkob, r) if not er_koed(l)]
     return "\n".join(linjer)
+
+
+def koebt_til_overs(indkob: list[dict], madplan: list[dict], i_dag: date) -> list[str]:
+    """Som hjemme_linjer, men kun varerne: det købte til retter, der ikke blev lavet – uden kød/fisk."""
+    return [re.sub(r"^- | \([^()]*\)$", "", l) for l in hjemme_linjer(indkob, madplan, i_dag).split("\n") if l]
+
+
+def rester_fra(rester: str, udloeb: str, fra: str, ferie: bool = False) -> str:
+    """Det, familien har skrevet er hjemme, uden det, der er udløbet før datoen fra. ferie: en uge springes over, så kød og fisk skal
+    have en dato, der holder, eller stå i fryseren – ellers regnes det som kasseret."""
+    datoer: dict[str, str] = {}
+    for p in udloeb.split(";"):
+        v, _, d = (x.strip() for x in p.partition("="))
+        if (v := vare.norm(v)) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):  # "fredag" eller "31/03" er ikke en dato, der holder
+            datoer[v] = max(datoer.get(v, ""), d)
+
+    def holder(x: str) -> bool:
+        if "frys" in x.lower():
+            return True
+        n, koed = vare.norm(x), er_koed(x)
+        d = [d for v, d in datoer.items() if vare.hel(v, n) and (er_koed(v) or not koed)]  # risens dato redder ikke "kylling med ris"
+        return max(d) >= fra if d else not (ferie and koed)
+
+    dele = [x.strip() for x in re.split(r";|\n|,(?!\d)", rester) if x.strip()]
+    return rester if all(map(holder, dele)) else "; ".join(filter(holder, dele))
 
 
 def udloebet(p: dict, i_dag: date) -> str:

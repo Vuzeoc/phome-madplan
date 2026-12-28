@@ -21,8 +21,8 @@ DAG = vol.In(["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "S�
 
 
 def _mp(hass: HomeAssistant, skriver: bool = False) -> Madplan:
-    """skriver: kun importen afvises, mens planen laves (den erstatter hele lister). Alt andet må ændres imens – planen skriver
-    ind i listerne, som de er, når AI'en har svaret."""
+    """skriver: det, planen har læst og nulstiller bagefter (svaret, resterne og valgene), afvises, mens den laves. Listerne må ændres
+    imens – planen skriver ind i dem, som de er, når AI'en har svaret. Det må Ferie også (planen ser efter til sidst)."""
     e = hass.config_entries.async_loaded_entries(DOMAIN)
     if not e:
         raise ServiceValidationError("Madplanen er ikke sat op")
@@ -42,7 +42,7 @@ def registrer(hass: HomeAssistant) -> None:
         return {"resultat": await _mp(hass).lav_plan("manuel")}
 
     async def behandl_svar(c: ServiceCall):
-        return {"status": await _mp(hass).behandl_svar(c.data.get("svar"), c.data["alt"], c.data.get("ikke"), c.data.get("hjemme"), c.data.get("udloeb"))}
+        return {"status": await _mp(hass, True).behandl_svar(c.data.get("svar"), c.data["alt"], c.data.get("ikke"), c.data.get("hjemme"), c.data.get("udloeb"))}
 
     async def drop_ret(c: ServiceCall):
         return await _mp(hass).drop_ret(c.data["dag"], c.data["uid"], c.data.get("fjern") or [], c.data.get("udloeb"), c.data.get("rest", ""),
@@ -147,7 +147,7 @@ def registrer(hass: HomeAssistant) -> None:
         return {"butik": BUTIKKER[bid], "tilbud": t, "kilde": kilde}
 
     async def gem_rester(c: ServiceCall):
-        mp = _mp(hass)
+        mp = _mp(hass, True)
         mp.t["rester"] = c.data["tekst"].strip()[:255]
         await mp._gem()  # noqa: SLF001
 
@@ -210,7 +210,9 @@ def registrer(hass: HomeAssistant) -> None:
 
     async def planvalg(c: ServiceCall):
         try:
-            await _mp(hass).planvalg(c.data.get("laas"), c.data.get("spar"), c.data.get("dag"), c.data.get("grund"))
+            await _mp(hass, c.data.get("uge_valg") != "ferie").planvalg(c.data.get("laas"), c.data.get("spar"), c.data.get("dag"), c.data.get("grund"))
+            if "uge" in c.data:
+                await _mp(hass).vaelg_uge(c.data["uge"], c.data["uge_valg"])
         except HomeAssistantError as e:
             raise ServiceValidationError(str(e)) from e
 
@@ -240,7 +242,8 @@ def registrer(hass: HomeAssistant) -> None:
         ("en_ret", en_ret, {vol.Required("har"): cv.string, vol.Optional("oenske"): cv.string}, S.ONLY),
         ("butikker", butikker, {}, S.ONLY),
         ("planvalg", planvalg, {vol.Optional("laas"): vol.All(cv.ensure_list, [cv.string], vol.Length(max=3)), vol.Optional("spar"): cv.boolean,
-                                vol.Inclusive("dag", "dag"): cv.date, vol.Inclusive("grund", "dag"): vol.In(["", "ingen", "ude", "selv", "rester"])}, S.NONE),
+                                vol.Inclusive("dag", "dag"): cv.date, vol.Inclusive("grund", "dag"): vol.In(["", "ingen", "ude", "selv", "rester"]),
+                                vol.Inclusive("uge", "uge"): cv.date, vol.Inclusive("uge_valg", "uge"): vol.In(["hel", "dage", "ferie"])}, S.NONE),
         ("feedback", feedback, {vol.Required("uid"): cv.string, vol.Required("type"): vol.In(["igen", "favorit", "kedelig", "lang", "boern"])}, S.OPTIONAL),
         ("basisvare", basisvare, {vol.Required("handling"): vol.In(["tilfoej", "omdoeb", "fjern", "tom", "fyldt", "fra_lager", "rytme"]),
                                   vol.Optional("liste", default="basis"): vol.In(["basis", "faste"]),

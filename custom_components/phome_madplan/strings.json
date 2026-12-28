@@ -564,7 +564,7 @@
     },
     "planvalg": {
       "name": "Valg til næste plan",
-      "description": "Gælder næste madplan (søndag kl. 7 eller Lav ny plan nu): låste varer, spar-uge og dage uden aftensmad.",
+      "description": "Gælder næste madplan (søndag kl. 7 eller Lav ny plan nu): låste varer, spar-uge, dage uden aftensmad og ferie.",
       "fields": {
         "laas": {
           "name": "Låste varer",
@@ -581,6 +581,14 @@
         "grund": {
           "name": "Grund",
           "description": "ingen, ude (spiser ude), selv (finder selv) eller rester. Tom = dagen får aftensmad igen."
+        },
+        "uge": {
+          "name": "Uge",
+          "description": "Mandagen i den uge, valget gælder (sammen med ugevalg)."
+        },
+        "uge_valg": {
+          "name": "Ugevalg",
+          "description": "hel (madplan til alle dage), dage (kun de dage, der ikke er slået fra) eller ferie (ingen madplan og ingen faste varer)."
         }
       }
     },

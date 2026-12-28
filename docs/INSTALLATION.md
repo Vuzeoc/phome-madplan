@@ -284,6 +284,7 @@ Beskederne er:
 |---|---|
 | Ny madplan klar | Når planen er lavet (søndag kl. 7, eller når I laver den). |
 | Lørdagsspørgsmålet | Lørdag kl. 19: hvilke retter blev ikke lavet? Tryk *Alt blev lavet* eller *Ingen blev lavet*, vælg retterne i panelet, eller skriv et svar. |
+| Spørgsmålet om næste uge | Lørdag kl. 19, når retterne er besvaret: *Hel uge*, *Vælg dage* eller *Ferie*. Svarer I ikke, laves planen søndag kl. 7 til de dage, der ikke er slået fra. |
 | Påmindelse om at krydse af | Hver time kl. 8–21, hvis planen venter på svar. |
 | Tag kød op | Kl. 19 dagen før (eller 2 dage før), når en ret bruger noget fra fryseren. |
 | Påmindelse i butikken | Når man har stået i en dagligvarebutik i 3 minutter (afsnit 8). |
@@ -408,7 +409,7 @@ lide den*. AI'en bruger det i de næste planer (tryk igen for at fjerne det). En
 |---|---|
 | **Søndag kl. 7** | Ugens plan (mandag–søndag) og indkøbslisten laves. Er sidste uges retter ikke krydset af, venter den på svar. Var Home Assistant slukket kl. 7, laves planen ved næste hele time (kl. 8–21). |
 | **Hver dag kl. 19** | Påmindelse om at tage kød op til i morgen. Pakker til retter, der er lavet, krydses af. |
-| **Lørdag kl. 19** | Hvilke retter blev ikke lavet? Svaret tages med i næste uges plan. |
+| **Lørdag kl. 19** | Hvilke retter blev ikke lavet? Svaret tages med i næste uges plan. Bagefter spørges der, om I skal bruge madplan hele næste uge, nogle dage eller slet ikke. |
 | **Mandag kl. 0.05** | "Næste søndag" bliver til "Søndag". |
 | **Når I handler** | Påmindelse i butikken. |
 
@@ -421,11 +422,15 @@ Under **Madplan → Ugeplan → Næste plan**:
 
 - **Dage uden aftensmad** – tryk på en dag og vælg *Ingen aftensmad*, *Spiser ude*, *Finder selv* eller *Rester*. Planen springer
   dagen over.
+- **Ferie hele ugen** – der laves ingen madplan den uge, I bliver ikke rykket for svar, og faste varer kommer ikke på
+  indkøbslisten. Lørdagen efter spørges der igen. Kommer I hjem før tid, så slå dagene til, og tryk **Lav ny plan nu**.
 - **Hvem spiser med** (modulet) – i samme vindue slår I personerne til og fra den dag (afsnit 11).
 - **Lås op til 3 varer**, fx *spinat, feta* – de bruges i næste plan.
 - **Spar-uge** – de samme friske varer bruges i flere retter, så der købes mindre.
 
-Valgene gælder den næste plan.
+Valgene gælder den næste plan. Lørdag aften kan I vælge dagene på et kort øverst under **I aften**:
+
+<img src="billeder/loerdag.png" alt="Lørdagens spørgsmål om næste uge" width="300">
 
 ### Når aftensmaden ikke bliver til noget
 

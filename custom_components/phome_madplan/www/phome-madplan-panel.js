@@ -48,7 +48,6 @@
       .map(r => DAGE.indexOf(String(r.summary || '').split(' - ')[0].replace(/^Næste søndag$/, 'Søndag'))).filter(i => i >= 0).sort((a, b) => a - b).map(i => DAGE[i].slice(0, 3).toLowerCase() + '.'); };
 
   // ---------- Tilbud: avisens overskrift ("Hakket grisekød eller medister") sammenlignet med varen ----------
-  const BUTIK = b => /rema/i.test(b || '') ? '11deC' : /lidl/i.test(b || '') ? '71c90' : null;
   const STOP = new Set('i med og til af på eller den det en et stk pk frisk friske økologisk økologiske øko dansk danske hel hele naturel lille stor store magert mager lækkert nemt rema madværket lidl'.split(' '));
   // Ord i tilbuddet, der gør det til en anden vare, når de ikke står på listen.
   const ANDEN = new Set('søde røget røgede vegetar vegansk vegetarisk plante soltørrede syltede chips confiteret confiterede stegte pulled is kakao tørrede tørret smeltet smøre fintskåret varmrøget varmrøgede koldrøget gravad mini grøntsager'.split(' '));
@@ -167,7 +166,7 @@
   const butikAf = (s, navne = []) => { const p = [...String(s).matchAll(/\(([^)]*)\)/g)].map(x => x[1].trim().toLowerCase()).reverse().find(x => navne.some(n => n.toLowerCase() === x));
     return p ? navne.find(n => n.toLowerCase() === p) : null; };
   const udenButik = (s, navne = []) => navne.length ? String(s).replace(new RegExp(`\\s*\\((?:${navne.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\)`, 'gi'), '').trim() : String(s);
-  const KØD = /kød|kylling|okse|svine|kalkun|laks|torsk|fisk|skinke|bacon|pølse|rejer|fars/i;
+  const KØD = /kød|kylling|okse|svine|kalkun|kalv|laks|torsk|fisk|skinke|bacon|pølse|rejer|fars|flæsk|medister|kotelet|mørbrad|schnitzel|bøf|rødspætt|kuller|makrel|ørred|\bgris|\blever|\blam|\bandebryst/i;
   // Hele pakninger: varens mængde ('300 g') mod tilbuddets pakning (maengde i kg/l) → {antal, over}. Kun når enhederne passer.
   const pakning = (mg, t) => { const m = String(mg).match(/(\d+(?:[.,]\d+)?)\s*(kg|g|l|dl|cl|ml)\b/i), e = m && m[2].toLowerCase();
     if (!m || !(t?.maengde > 0) || (['kg', 'g'].includes(e) ? 'kg' : 'l') !== t.enhed) return null;
@@ -176,6 +175,13 @@
   const pakTekst = t => t.antal > 1 ? `${t.antal} × ${t.st}` : t.st || '';  // flerpak: '2 × 500 g'
   // Mængderne i opskriftens trin står med fed, så de kan ses med et blik
   const fedMængde = s => esc(s).replace(/(\d+(?:[,.]\d+)?(?:\s*[-–]\s*\d+(?:[,.]\d+)?)?\s*(?:kg|g|dl|ml|l|spsk|tsk|stk|fed|min\.?|minutter|°C|grader)(?![a-zæøå]))/gi, '<b>$1</b>');
+  // Lørdagsspørgsmålet om næste uge: mandagen, der spørges om – kun lørdag aften, søndag, og når planen venter – ellers null
+  // Venter planen midt i ugen, og har ugen ingen retter endnu, er det DENNE uge, der skal laves: dens mandag – ellers null
+  const ventUge = (nu, st, retter) => { const man = iso(plusDage(nu, 1 - nu.getDay())); return st.afventer && nu.getDay() && !retter.some(r => r.due.slice(0, 10) >= man) ? man : null; };
+  const spørgUge = (nu, st, retter) => { const dag = nu.getDay(), man = ventUge(nu, st, retter) || iso(plusDage(nu, 8 - (dag || 7)));
+    return ((dag === 6 && nu.getHours() >= 19) || !dag || (st.afventer && !st.fejlet)) && st.uge_valgt !== man && !retter.some(r => r.due.slice(0, 10) >= man) ? man : null; };
+  // Ugens dage, der kan planlægges: fra i dag – efter kl. 17 fra i morgen (som koordinator._ugen)
+  const planDage = (nu, man) => { const fra = iso(plusDage(nu, nu.getHours() >= 17 ? 1 : 0)); return [0, 1, 2, 3, 4, 5, 6].map(i => iso(plusDage(fraIso(man), i))).filter(x => x >= fra); };
   const næsteUge = (iDag, retter) => { const s = fraIso(iDag); s.setDate(s.getDate() + ((8 - (s.getDay() || 7)) % 7 || 7));
     if (retter.some(r => r.due.slice(0, 10) >= iso(s))) s.setDate(s.getDate() + 7);
     return Array.from({length: 7}, (_, i) => { const x = new Date(s); x.setDate(s.getDate() + i); return iso(x); }); };
@@ -393,7 +399,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         if (this.R.getElementById('lag').innerHTML && !history.state?.phmLag) this._luk(true);
         this._hc();
       };
-      this._hc = () => { const x = location.hash.slice(1); if (x === 'svar') { this.S.fane = 'i-aften'; this._vis(); } else if (FANER.some(f => f[0] === x)) { this.S.fane = x; this._vis(); } };
+      this._hc = () => { const x = location.hash.slice(1); if (x === 'svar' || x === 'uge') { this.S.fane = 'i-aften'; this._vis(); } else if (FANER.some(f => f[0] === x)) { this.S.fane = x; this._vis(); } };
       this.R.querySelector('[data-menu]').hidden = !this._narrow;
       this._abonner();
       this._statusAendret(this._hass);
@@ -423,7 +429,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     _todo(handling, entity_id, data) { return this._ok(this._kald(handling, data && {...data, entity_id} || {entity_id}, false, 'todo')); }
     _ok(p) { return p.then(() => true, () => false); }
     // lørdagssvaret: kvitteringen som en kort besked – kortet forsvinder, når svaret er givet (fejl og "skriv først …" står stadig i kortet)
-    async _svar(data) { const r = await this._kald('behandl_svar', data, true).catch(() => null); if (!r) return false; if (String(r.status || '').startsWith('✓')) this._toast(r.status); return true; }
+    async _svar(data) { const r = await this._kald('behandl_svar', data, true).catch(() => null); if (!r) return false; if (/^✓|ikke brugt/.test(r.status || '')) this._toast(r.status); return true; }
     _fejl(t) { this.R.getElementById('besked').innerHTML = `<p class="fejl" role="alert">${esc(t)}</p>`; setTimeout(() => { const b = this.R.getElementById('besked'); if (b) b.innerHTML = ''; }, 8000); }
     _toast(tekst, fortryd) {
       this.R.querySelector('.toast')?.remove(); clearTimeout(this._tt);
@@ -483,6 +489,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
           ${kød.map((i, n) => `<label class="dæmp" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="hidden" name="h${n}" value="${esc(del(udenButik(i.summary, bb)).join(' ').trim())}">${esc(del(udenButik(i.summary, bb)).join(' · '))} <input type="date" name="d${n}" aria-label="Sidste dag for ${esc(del(i.summary)[0])}"></label>`).join('')}
           <button class="knap lille" style="margin-top:6px">Send – ${valgt.length} sprunget over, resten lavet</button></form>` : ''}`;
     }
+    // Dagene med aftensmad i ugen: ikke slået fra, og nogen spiser med
+    _medMad(uge) { const uden = this._st().uden_ret || {}; return uge.filter(x => !uden[x] && !(h => h && !h.folk.some(f => f[2]))(this._hv(x))); }
+    _ugeKort() {
+      const st = this._st(), man = spørgUge(new Date(), st, this._retter()); if (!man) return '';
+      const uge = planDage(new Date(), man), åbne = this._retter().some(r => r.status !== 'completed' && r.due.slice(0, 10) < uge[0]) && !st.svar_givet, med = this._medMad(uge), dm = x => `${fraIso(x).getDate()}/${fraIso(x).getMonth() + 1}`;
+      return `<section class="kort rav" id="uge"><p class="et">${ik('mdi:calendar-week')}Skal I bruge madplan ${dm(uge[0])}–${dm(uge.at(-1))}?</p>
+        <p class="dæmp">Tryk på de dage, I <b>ikke</b> skal bruge aftensmad. ${st.afventer ? 'Vælg dagene, før I svarer på retterne.' : åbne ? 'Planen laves søndag kl. 7 til de grønne dage, når I har svaret på ugens retter herunder.' : 'Svarer I ikke, laves planen søndag kl. 7 til de grønne dage.'}</p>
+        <div class="lfaner">${uge.map(x => `<button class="${med.includes(x) ? 'on' : ''}" aria-pressed="${med.includes(x)}" data-${med.includes(x) || (st.uden_ret || {})[x] ? 'dagfra' : 'hvem'}="${x}">${dagNavn(x).slice(0, 3)} ${fraIso(x).getDate()}${med.includes(x) ? '' : `<small>${esc(GRUNDE[(st.uden_ret || {})[x]] || 'Ingen spiser med')}</small>`}</button>`).join('')}</div>
+        <div class="knapper" style="margin-top:10px">${med.length ? `<button class="knap lille" data-ugevalg="${man}|dage">${ik('mdi:check')}${med.length === uge.length ? 'Alle dage' : `Madplan til ${med.length} ${med.length === 1 ? 'dag' : 'dage'}`}</button>` : ''}
+          <button class="knap sek lille" data-ugevalg="${man}|ferie">${ik('mdi:beach')}Ferie, ingen madplan</button></div></section>`;
+    }
     _retLinje(r, d) {
       const navn = r.summary.split(' - ').slice(1).join(' - ');
       return `<button class="rk klik ${r.due.slice(0, 10) === d ? 'idag' : r.due.slice(0, 10) < d ? 'før' : ''}" data-opskrift="${esc(r.uid)}"><span class="dm">${dagNavn(r.due).slice(0, 3)}<i>${fraIso(r.due).getDate()}</i></span>
@@ -514,7 +531,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
           ${dr.rest ? `<p class="stor">${esc(dr.rest)}</p>` : ''}<p class="dæmp"><b style="color:var(--tekst)">Forslag:</b> ${esc(dr.forslag)}</p></section>`
         : `<section class="kort"><p class="et">${ik('mdi:silverware-fork-knife')}I aften</p><p class="stor">Ingen ret på madplanen i aften.</p><p class="dæmp">Den nye plan laves søndag kl. 7 ud fra ugens tilbud.</p></section>`)((st.droppet || []).find(x => x.dato === d));
       const kom = this._retter().filter(x => x !== r);  // hele ugen småt under aftenens ret, så alle opskrifter kan åbnes herfra
-      return `<div class="aften"><div class="kol a">${svar}${kort}</div>
+      return `<div class="aften"><div class="kol a">${this._ugeKort()}${svar}${kort}</div>
         <section class="kort r sm"><p class="et">${ik('mdi:calendar-week')}Ugens andre retter</p>${kom.map(x => this._retLinje(x, d)).join('') || '<p class="dæmp">Ingen andre retter. Den nye plan kommer søndag kl. 7.</p>'}</section>
         <div class="kol s"><section class="kort"><p class="et">${ik('mdi:cart-outline')}Indkøb<span class="pill tu">${m.length} mangler</span></p>
           ${m.slice(0, 3).map(v => { const [n, mg] = del(udenButik(v.summary, st.flere_butikker)), t = this._tilbudPaa(v.summary); return `<div class="rk"><span class="tx"><b>${esc(n)}${mg ? ' · ' + esc(mg) : ''}</b>${t ? `<small>${kr(t.pris)} i ${esc(t.butik || this.tilbudButik || '')} · til ${dato(t.til)}</small>` : ''}</span></div>`; }).join('')}
@@ -523,14 +540,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
             <button class="knap lille" data-taget="${esc(p.uid)}">${ik('mdi:check')}Taget op</button>`).join('')}</section>` : ''}</div></div>`;
     }
     _ugeplan() {
-      const d = this._iDag(), st = this._st(), alle = this._retter(), uge = næsteUge(d, alle), uden = st.uden_ret || {};
+      const d = this._iDag(), st = this._st(), alle = this._retter(), vent = ventUge(new Date(), st, alle), uge = vent ? planDage(new Date(), vent) : næsteUge(d, alle), man = vent || uge[0], uden = st.uden_ret || {};
       const gg = gengangere(alle, (st.basis || []).map(b => b.navn)), pt = paaTilbud(alle);
       const tomme = [...Object.keys(uden).filter(x => x < uge[0] && x >= d && !alle.some(r => r.due.slice(0, 10) === x)).map(x => ({due: x, uden: uden[x]})),
         ...(st.droppet || []).filter(x => x.dato && !alle.some(r => r.due.slice(0, 10) === x.dato)).map(x => ({due: x.dato, uden: 'droppet', dr: x})),
         ...Object.keys(st.hvem || {}).filter(x => x < uge[0] && !uden[x] && this._hv(x) && !this._hv(x).folk.some(f => f[2]) && !alle.some(r => r.due.slice(0, 10) === x)).map(x => ({due: x, uden: 'ingen', hv: 1}))];
       return `<div class="grid"><div class="kol"><section class="kort"><p class="et">${ik('mdi:calendar-week')}Ugens retter${st.butik ? `<span class="pill rav">${esc(st.butik)}</span>` : ''}</p>
         ${gg.length || pt.length ? `<p class="dæmp" style="margin:0 0 8px">${gg.length ? `<b>Gengangere:</b> ${gg.map(([n, c]) => `${esc(n)} ×${c}`).join(' · ')}` : ''}${gg.length && pt.length ? '<br>' : ''}${pt.length ? `<b>På tilbud:</b> ${pt.map(esc).join(' · ')}${st.butik ? ' i ' + esc(st.butik) : ''}` : ''}</p>` : ''}
-        ${[...alle, ...tomme].sort((a, b) => a.due.localeCompare(b.due)).map(r => r.uden ? `<div style="border-top:1px solid var(--kant);padding:6px 0"><div class="rk" style="opacity:.75"><span class="dm">${dagNavn(r.due).slice(0, 3)}<i>${fraIso(r.due).getDate()}</i></span><span class="tx">${r.dr ? `<b>Droppet: ${esc(r.dr.navn)}</b><small>${esc(r.dr.rest ? r.dr.rest + ' ' : '')}${esc(r.dr.forslag)}</small>` : `<b>${r.hv ? 'Ingen spiser med' : esc(GRUNDE[r.uden] || GRUNDE.ingen)}</b><small>Ingen ret planlagt</small>`}</span></div>${r.hv ? `<div class="knapper" style="padding-left:56px"><button class="knap sek lille" data-hvem="${esc(r.due)}">${ik('mdi:account-multiple-outline')}Hvem spiser med</button></div>` : ''}</div>` : (r => { const dag = r.summary.split(' - ')[0], åben = r.status === 'needs_action', g = gaester(r.description);
+        ${[...alle, ...tomme].sort((a, b) => a.due.localeCompare(b.due)).map(r => r.uden ? `<div style="border-top:1px solid var(--kant);padding:6px 0"><div class="rk" style="opacity:.75"><span class="dm">${dagNavn(r.due).slice(0, 3)}<i>${fraIso(r.due).getDate()}</i></span><span class="tx">${r.dr ? `<b>Droppet: ${esc(r.dr.navn)}</b><small>${esc(r.dr.rest ? r.dr.rest + ' ' : '')}${esc(r.dr.forslag)}</small>` : `<b>${r.hv ? 'Ingen spiser med' : esc(GRUNDE[r.uden] || GRUNDE.ingen)}</b><small>Ingen ret planlagt</small>`}</span></div>${r.hv ? `<div class="knapper" style="padding-left:56px"><button class="knap sek lille" data-hvem="${esc(r.due)}">${ik('mdi:account-multiple-outline')}Hvem spiser med</button></div>` : r.dr ? '' : `<div class="knapper" style="padding-left:56px"><button class="knap sek lille" data-uden="${esc(r.due)}">Vi skal have aftensmad</button></div>`}</div>` : (r => { const dag = r.summary.split(' - ')[0], åben = r.status === 'needs_action', g = gaester(r.description);
           const mpk = (st.moduler || []).includes('madpakker') && (st.madpakker || {})[r.due.slice(0, 10)];
           return `<div style="border-top:1px solid var(--kant);padding:6px 0">${this._retLinje(r, d)}${mpk ? `<p class="mpk">${ik('mdi:food-takeout-box-outline')} Madpakke: ${esc(mpk)}</p>` : ''}${this._kun(r.due.slice(0, 10))}${åben && DAGE.includes(dag) ? `<div class="knapper" style="padding-left:56px;gap:6px">
             <button class="knap sek lille" data-bytret="${esc(r.uid)}">${ik('mdi:swap-horizontal')}Byt ret</button>
@@ -544,9 +561,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
           <div class="felt"><input name="oenske" placeholder="Ønske (valgfrit)" aria-label="Ønske"><button class="knap">Find en ret</button></div></form><div id="enret">${this.S.enret || ''}</div></section>
         <section class="kort"><p class="et">${ik('mdi:home-outline')}Rester og varer hjemme</p><p class="dæmp">${st.rester_gaet ? 'AI\'ens gæt: ' + esc(st.rester_gaet) : 'AI\'en gætter selv rester, når planen laves.'}</p>
           <form class="felt" data-form="rester"><input name="tekst" value="${esc(st.rester || '')}" placeholder="Det ved vi er hjemme (valgfrit)" aria-label="Rester"><button class="knap sek">Gem</button></form></section>
-        <section class="kort"><p class="et">${ik('mdi:clock-outline')}Næste plan</p><p class="dæmp" style="margin:0 0 12px">Søndag kl. 7 ud fra ugens tilbud. Lørdag kl. 19 spørges der, hvad der ikke blev lavet.</p>
-          <p class="dæmp" style="margin:0 0 6px">Dage uden aftensmad i ugen fra ${fraIso(uge[0]).getDate()}/${fraIso(uge[0]).getMonth() + 1}:</p>
+        <section class="kort"><p class="et">${ik('mdi:clock-outline')}Næste plan</p><p class="dæmp" style="margin:0 0 12px">Søndag kl. 7 ud fra ugens tilbud. Lørdag kl. 19 spørges der, hvad der ikke blev lavet, og om I skal bruge madplan hele næste uge.</p>
+          <p class="dæmp" style="margin:0 0 6px">Dage uden aftensmad i ugen fra ${fraIso(man).getDate()}/${fraIso(man).getMonth() + 1}:</p>
           <div class="lfaner">${uge.map(x => `<button class="${uden[x] ? 'on' : ''}" aria-pressed="${!!uden[x]}" data-uden="${x}">${dagNavn(x).slice(0, 3)} ${fraIso(x).getDate()}${uden[x] ? `<small>${esc(GRUNDE[uden[x]] || '')}</small>` : (h => h && h.folk.some(f => !f[2]) ? `<small>${h.folk.filter(f => f[2]).length} af ${h.folk.length} spiser med</small>` : '')(this._hv(x))}</button>`).join('')}</div>
+          <button class="knap sek lille" style="margin:10px 0 12px" data-ugevalg="${man}|${uge.every(x => uden[x]) ? 'hel' : 'ferie'}">${uge.every(x => uden[x]) ? 'Hel uge igen' : `${ik('mdi:beach')}Ferie hele ugen`}</button>
           <form data-form="planvalg" style="margin:0 0 12px"><div class="felt"><input name="laas" value="${esc((st.valg?.laas || []).join(', '))}" placeholder="Lås op til 3 varer, fx spinat, feta" aria-label="Låste varer – bruges i næste plan"></div>
             <label class="dæmp" style="display:block;margin:10px 0"><input type="checkbox" name="spar" ${st.valg?.spar ? 'checked' : ''}> Spar-uge – samme friske varer i flere retter</label>
             <button class="knap sek lille">Gem til næste plan</button></form>
@@ -873,7 +891,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         <div class="lfaner">${Object.entries(GRUNDE).map(([k, n]) => `<button data-udengrund="${d.uden}|${k}">${n}</button>`).join('')}<button data-udengrund="${d.uden}|">Med aftensmad</button></div>
         ${this._hvemKnapper(d.uden)}<button class="knap sek" data-luk>Annullér</button>`, 'Dag uden aftensmad');
       if (d.udengrund !== undefined) { const [dag, g] = d.udengrund.split('|'); this._luk();
-        if (await this._ok(this._kald('planvalg', {dag, grund: g}))) this._toast(g ? `${dagNavn(dag)}: ${GRUNDE[g]}` : `${dagNavn(dag)} får aftensmad`); return; }
+        if (await this._ok(this._kald('planvalg', {dag, grund: g}))) this._toast(g ? `${dagNavn(dag)}: ${GRUNDE[g]}` : `${dagNavn(dag)} får aftensmad${dag < næsteUge(this._iDag(), this._retter())[0] ? ' – tryk Lav ny plan nu' : ''}`); return; }
+      if (d.dagfra) { const fri = (this._st().uden_ret || {})[d.dagfra]; return this._ok(this._kald('planvalg', {dag: d.dagfra, grund: fri ? '' : 'ingen'})); }
+      if (d.ugevalg) { const [uge, uge_valg] = d.ugevalg.split('|');
+        if (await this._ok(this._kald('planvalg', {uge, uge_valg}))) this._toast(uge_valg === 'ferie' ? 'Ferie – der laves ingen madplan i ugen' : this._st().afventer ? 'Gemt – gælder den plan, der venter' : !new Date().getDay() && new Date().getHours() >= 7 ? 'Gemt – tryk Lav ny plan nu under Ugeplan' : 'Gemt – planen laves søndag kl. 7'); return; }
       if (d.hvem) return this._hvemArk(d.hvem);
       if (d.afmeld) { const [iso, id, med] = d.afmeld.split('|');
         if (!await this._ok(this._kald('afmeld', {person: id, dato: iso, spiser_med: med === '1'}))) return;
@@ -921,8 +942,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         if (!await this._ok(this._kald('lager_ret', data))) return; this._luk(); return this._toast(`${navn} er rettet`); }
       if (hvad === 'retret') { const ae = (fd.aendring || '').trim(); if (!ae) return; this.S.aendring = ae; this._nr = (this._nr || 0) + 1; return this._bytRet(form.dataset.uid, ae); }
       if (hvad === 'bomdoeb') { const navn = (fd.navn || '').trim(); if (!navn) return; if (!await this._ok(this._kald('basisvare', {handling: 'omdoeb', id: form.dataset.bid, navn}))) return; this._luk(); return; }
-      if (hvad === 'lager') { const data = {navn: fd.navn.trim(), sted: fd.sted, ...(fd.maengde ? {maengde: fd.maengde} : {}), ...(fd.sted === 'fryser' ? {optoening: fd.optoening} : {}), ...(fd.sted === 'koel' && fd.udloeb ? {udloeb: fd.udloeb} : {})};
-        if (!data.navn) return; if (!await this._ok(this._kald('lager_tilfoej', data))) return; form.reset(); return this._toast(`${data.navn} er skrevet ind`); }
       if (hvad === 'vaegt') { const kg = Number(String(fd.kg).replace(',', '.')); if (!(kg > 30 && kg < 300)) return this._fejl('Skriv vægten i kg, fx 82,4');
         if (!await this._ok(this._kald('registrer_vaegt', {person: form.dataset.person, kg}))) return; form.reset(); return this._toast('Vejning registreret'); }
       if (hvad === 'enret') { const nr = this._enNr = (this._enNr || 0) + 1; this.S.enret = '<p class="dæmp">AI\'en tænker …</p>'; this._vis();
@@ -1031,6 +1050,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     }
   }
   const kort = r => r ? r.summary.split(' - ').slice(1).join(' - ').split(' med ')[0] : '';
-  Object.assign(PHomeMadplanPanel, {varenavn, udenMængde, mængdeAf, naar, kurPortioner, afdeling, bedsteTilbud, medGaester, gaester, brugesPaa, felter, hvorfor, lagerSted, laesTilbud, gengangere, paaTilbud, næsteUge, butikAf, udenButik, pakning, pakTekst, fedMængde, setGrund: g => { GRUND = g; }});
+  Object.assign(PHomeMadplanPanel, {varenavn, udenMængde, mængdeAf, naar, kurPortioner, afdeling, bedsteTilbud, medGaester, gaester, brugesPaa, spørgUge, ventUge, planDage, felter, hvorfor, lagerSted, laesTilbud, gengangere, paaTilbud, næsteUge, butikAf, udenButik, pakning, pakTekst, fedMængde, setGrund: g => { GRUND = g; }});
   if (!customElements.get('phome-madplan-panel')) customElements.define('phome-madplan-panel', PHomeMadplanPanel);
 })();

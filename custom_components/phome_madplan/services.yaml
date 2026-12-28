@@ -72,6 +72,8 @@ planvalg:
     spar: {selector: {boolean: {}}}
     dag: {selector: {date: {}}}
     grund: {selector: {select: {options: ["", ingen, ude, selv, rester]}}}
+    uge: {selector: {date: {}}}
+    uge_valg: {selector: {select: {options: [hel, dage, ferie]}}}
 feedback:
   fields:
     uid: {required: true, selector: {text: {}}}

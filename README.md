@@ -44,6 +44,8 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
   i panelet. Opskrifter og indkøb laves til dem, der spiser med den dag.
 - **Lørdagsspørgsmålet** – lørdag kl. 19 spørger den, hvilke retter der ikke blev lavet, så resterne kommer med i næste uge. Ét tryk
   på "Alt blev lavet" eller "Ingen blev lavet" er nok, eller vælg det, I sprang over.
+- **Hel uge, nogle dage eller ferie** – bagefter spørger den om næste uge. Vælg hele ugen, kun de dage I har brug for, eller ferie.
+  På en ferieuge laves der ingen madplan, og der kommer ingen faste varer på indkøbslisten. Svarer I ikke, laves planen som ellers.
 - **Byt dag, byt ret, ret retten, gæster og "én ret af det, vi har"** – AI'en foreslår, I bestemmer. *Ret retten* beholder
   dagens ret og ændrer kun det, I skriver, fx "uden rødkål".
 - **Flyt eller drop dagens ret** – bliver det ikke til noget i aften, kan retten flyttes eller droppes. Ved drop foreslår AI'en,
@@ -64,7 +66,7 @@ fryseren, og giver en besked, når I står i en dagligvarebutik og stadig mangle
 | **Vægt og kost** | |
 | ![Vægt og kost](docs/billeder/vaegt.png) | |
 
-<p align="center"><img src="docs/billeder/mobil-i-aften.png" alt="På mobilen" width="300">&nbsp;&nbsp;<img src="docs/billeder/mobil-indkob.png" alt="Indkøb på mobilen" width="300"></p>
+<p align="center"><img src="docs/billeder/mobil-i-aften.png" alt="På mobilen" width="270">&nbsp;&nbsp;<img src="docs/billeder/mobil-indkob.png" alt="Indkøb på mobilen" width="270">&nbsp;&nbsp;<img src="docs/billeder/loerdag.png" alt="Lørdagens spørgsmål om næste uge" width="270"></p>
 
 ## Installation
 
@@ -117,7 +119,7 @@ entity, e.g. Google Gemini on the free tier), based on this week's offers in Dan
 needed; optional free keys from ShelfAtlas and Prej as backup), your freezer stock and your
 family's ages – and the staples you pick from a catalogue (sauces, spices, oils, dry goods), which it uses actively without putting
 them on the list. It writes the shopping list by store section, reminds you to thaw meat, asks on Saturday which dishes were not
-made, and pings only the person standing in a grocery store. Optional: diet tracking per person, dishwasher-tab counting and who eats with you each day (fixed absence, calendar or opt-out).
+made and whether you need a plan for the whole next week, some days or none (holiday), and pings only the person standing in a grocery store. Optional: diet tracking per person, dishwasher-tab counting and who eats with you each day (fixed absence, calendar or opt-out).
 Everything is set up in the UI (config flow, one subentry per family member). The app and the AI prompts are in Danish; the
 setup screens are translated to English. See the [installation guide](docs/INSTALLATION.md) (Danish).
 

@@ -564,7 +564,7 @@
     },
     "planvalg": {
       "name": "Choices for the next plan",
-      "description": "Used by the next meal plan (Sunday 7:00 or Make new plan now): locked items, budget week and days without dinner.",
+      "description": "Used by the next meal plan (Sunday 7:00 or Make new plan now): locked items, budget week, days without dinner and holiday.",
       "fields": {
         "laas": {
           "name": "Locked items",
@@ -581,6 +581,14 @@
         "grund": {
           "name": "Reason",
           "description": "ingen (no dinner), ude (eating out), selv (fend for yourselves) or rester (leftovers). Empty = the day gets dinner again."
+        },
+        "uge": {
+          "name": "Week",
+          "description": "The Monday of the week the choice applies to (together with week choice)."
+        },
+        "uge_valg": {
+          "name": "Week choice",
+          "description": "hel (plan every day), dage (only the days not turned off) or ferie (holiday: no plan and no weekly staples)."
         }
       }
     },

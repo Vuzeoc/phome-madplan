@@ -6,8 +6,6 @@ from datetime import date
 from .plan import AI_RET, ingredienser
 from .uge import kant
 
-UGEDAGE = ("søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag")
-
 
 def _foer_kant(r: dict, i_dag: date) -> bool:
     return (r.get("due") or "") < kant(i_dag).isoformat()

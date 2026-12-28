@@ -55,7 +55,7 @@ class Status(_Basis):
         # kopi: listerne (basisvarer, historik) ændres på stedet – samme objekt = HA ser ingen ændring, og panelet opdateres ikke
         return copy.deepcopy({k: t[k] for k in ("afventer", "fejlet", "svar_givet", "svar", "svar_status", "rester", "udloeb", "rester_gaet", "butik", "begrundelse", "historik")} | {
             "skygge": self.mp.skygge, "portioner": self.mp.portioner(), "basis": t.get("basis"),
-            "moduler": [m for m in MODULER if self.mp.modul(m)], "hvem": self.mp.hvem(), "ret_port": t["ret_port"], "feedback": t["feedback"], "faste": t["faste"], "madpakker": t["madpakker"], "uden_ret": t["uden_ret"], "valg": t["valg"], "flere_butikker": self.mp.flere_butikker(), "butikker": self.mp.butik_navne(), "droppet": [{k: v for k, v in d.items() if k not in ("description", "koebt")} for d in t["droppet"]],
+            "moduler": [m for m in MODULER if self.mp.modul(m)], "hvem": self.mp.hvem(), "ret_port": t["ret_port"], "feedback": t["feedback"], "faste": t["faste"], "madpakker": t["madpakker"], "uden_ret": t["uden_ret"], "uge_valgt": t["uge_valgt"], "valg": t["valg"], "flere_butikker": self.mp.flere_butikker(), "butikker": self.mp.butik_navne(), "droppet": [{k: v for k, v in d.items() if k not in ("description", "koebt")} for d in t["droppet"]],
             "basis_daekker": sorted(basis.daekker(self.mp.basis_aktive())),
             "entiteter": {k: er.async_get(self.hass).async_get_entity_id("todo", DOMAIN, f"{self.mp.entry.entry_id}_{k}") or v
                           for k, v in ENTITETER.items()}} | ({
